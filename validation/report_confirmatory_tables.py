@@ -238,7 +238,7 @@ def summary_table(contrasts: dict[str, dict[str, object]]) -> list[str]:
     for label, name in CONFIRMATORY.items():
         c = contrasts[name]
         rows, claims = c["rows"].values(), c["claims"]
-        count = lambda outcome: sum(r["outcome"] == outcome for r in rows)  # noqa: E731
+        count = lambda outcome: sum(r["outcome"] == outcome for r in rows)  # noqa: B023 -- called in this iteration
         joint = "holds" if claims["joint_claim_equivalent_on_all_endpoints"] else "not established"
         out.append(
             f"| {label} | {joint} | {claims['n_equivalent_unadjusted']} / {claims['n_equivalent_holm']} | "
@@ -459,7 +459,7 @@ def splice(report: str, blocks: dict[str, list[str]]) -> str:
         if len(pattern.findall(report)) != 1:
             msg = f"the report must hold exactly one marker pair for {name!r}"
             raise ReportError(msg)
-        report = pattern.sub(lambda m, body="\n".join(lines): f"{m.group(1)}{body}\n{m.group(2)}", report)
+        report = pattern.sub(lambda m, body="\n".join(lines): f"{m.group(1)}{body}\n{m.group(2)}", report)  # noqa: B008 -- binds lines now
     return report
 
 

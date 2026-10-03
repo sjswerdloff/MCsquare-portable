@@ -148,9 +148,11 @@ NE_OUTCOMES = ("failed", "absent")
 
 # What ties a case-P endpoint value to its Dose files: nothing in the collection (the case-F limit is in RecordSchema).
 P_ENDPOINTS_NOT_VERIFIABLE = (
-    "endpoint values: endpoints.json is written on the run host from the Dose files; the collector verifies the Dose "
-    "files against out/sha256.txt and the shape of endpoints.json, and no hash ties the values to the Dose files, so "
-    "they are taken as written",
+    (
+        "endpoint values: endpoints.json is written on the run host from the Dose files; the collector verifies the Dose "
+        "files against out/sha256.txt and the shape of endpoints.json, and no hash ties the values to the Dose files, so "
+        "they are taken as written"
+    ),
 )
 IDENTITY_SOURCE = (
     "Run identity comes from the frozen workflow run lists at the acquisition commit and is validated against "

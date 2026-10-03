@@ -41,11 +41,11 @@ def main(root: str, cases: list[str]) -> None:
         half = side / 2
         a, f, b = (load(f"{root}/out_{case}_{v}") for v in ("before_A", "after_A", "before_B"))
         fb = load(f"{root}/out_{case}_after_B") if os.path.exists(f"{root}/out_{case}_after_B/Dose.raw") else None
-        cax = lambda d: d[C - 5:C + 5, :, C - 5:C + 5].mean(axis=(0, 2))  # noqa: E731
+        cax = lambda d: d[C - 5:C + 5, :, C - 5:C + 5].mean(axis=(0, 2))
         ca, cf, cb = cax(a), cax(f), cax(b)
         cfb = cax(fb) if fb is not None else None
         ipk = int(np.argmax(ca))
-        depth = lambda iy: (N - iy - 0.5) * SP  # noqa: E731
+        depth = lambda iy: (N - iy - 0.5) * SP
         picks = {"mid-range": (N + ipk) // 2, "80% peak": N - int(0.8 * (N - ipk)), "peak": ipk}
         for label, iy in picks.items():
             print(f"{case:10} {'CAX ' + label:>12} {depth(iy):5.0f} {'':>6} {'':>8} "

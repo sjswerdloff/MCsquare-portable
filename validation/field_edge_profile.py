@@ -11,8 +11,7 @@ voxels (127 and 201 mm deep), so rows from two platforms refer to the same voxel
 import sys
 
 import numpy as np
-
-from field_edge_analyse import C, N, OFFSETS_MM, SP, load, side_profile
+from field_edge_analyse import OFFSETS_MM, SP, C, N, load, side_profile
 
 
 def main(root: str, case: str, version: str) -> None:
