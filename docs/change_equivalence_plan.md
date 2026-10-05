@@ -28,20 +28,39 @@ catch a gross error (a wrong vector routine, a miscompiled loop). The sharp test
 
 ## Part 1: function-level tests (in PR #94, run by CI on macOS, Linux and Windows)
 
-For each replaced call site, a test compiled with the production flags, in the same `omp simd` loop shape, compares
-the new expression with the old one over **every** `float` in the site's input domain (about 1e9 values per site):
+Two checks, kept separate so that a rounding difference in a surrounding multiply or divide is not read as a
+difference in the function. Both are compiled with the production flags, in the same `omp simd` loop shape as the
+code, and name each call site by file and function.
 
-| site | expression | domain |
-|---|---|---|
-| step length | `-log(u)` | u in (0, 1] |
-| ionisation, stopping power | `log(x)` | the range of arguments the code can produce, stated in the test |
-| direction update | `sin`, `cos` | [0, 2π] |
-| straggling, MS, norm | `sqrt` | non-negative finite |
-| Box-Muller | batch against the pair loop | 1e8 draws from one stream |
+1. **The bare function, exhaustively.** `logf` against `(float)log((double)x)` over every positive finite `float`;
+   `sqrtf` likewise over every non-negative finite `float`; `sinf` and `cosf` over **every finite `float`**, both
+   signs (about 4.3e9 values each). The multiple-scattering angle is drawn from a zero-mean Gaussian, so half its
+   arguments are negative and nothing bounds it by 2π; testing all floats removes the per-site domain argument.
+2. **The whole site expression**, old against new, for each of the 13 converted sites in #94:
+   - `compute_EM_interaction.c`: `log(Te_max/Te_min)` in `cross_section_ionization` and in `Compute_L`; the `sqrt`
+     in `Compute_MS_Fippel`.
+   - `compute_geometry.c`, `Update_direction`: `cos` and `sin` of theta, `cos` and `sin` of phi, the norm `sqrt`.
+   - `compute_hadron.c`, `hadron_step`: the step length `-log(u)/section` and the straggling `sqrt`.
+   - `compute_random.c`, Box-Muller: `log`, `sqrt`, `cos`, `sin`; the batch against the old pair loop, 1e8 draws
+     from one stream.
+   The uniform `u` is taken over (0, 1], a superset of what `pcg32_to_float` returns.
 
-Pass: no non-finite result where the old one is finite; largest difference at most 2 units in the last place for
-`log`, `sin`, `cos`; `sqrt` and Box-Muller bit-identical; mean signed difference reported. The icc build on the HP
-runs the same test once by workflow, since CI has no icc.
+**Which routine is linked, per toolchain, is established first** (`nm`/`objdump` on the built binary for `__svml_*f`,
+`_ZGV*` or the scalar `libm` names) and recorded with the result. icc vectorises these loops through SVML and gcc can
+through libmvec; neither is bit-identical to the scalar routine.
+
+**Pass, stated per toolchain in the implementation PR before the test is run there:**
+- no non-finite result where the old one is finite, anywhere;
+- for `|x| ≤ 64` (and all of `log`'s and `sqrt`'s domain): largest difference no more than the linked routine's
+  documented maximum error plus half a unit in the last place, and never more than 4. A toolchain whose routine is
+  looser than that is built with its higher-accuracy option (icc: `-fimf-precision=high`), and the plan's part 2 and 3
+  runs use that same build;
+- beyond `|x| = 64` for `sin` and `cos`, the largest difference is reported, not judged;
+- `sqrt`, and Box-Muller where the scalar routines are linked, are bit-identical; where a vector routine is linked,
+  Box-Muller is held to the bound above;
+- the mean signed difference is reported for every function and site.
+
+The icc build on the HP runs the same test once by workflow, since CI has no icc.
 
 ## Part 2: the campaign, rerun on the candidate
 
@@ -68,8 +87,13 @@ Parts A and B exactly as run at 2f9dab40, with the candidate as the Portable arm
 
 The 12% gain is on Apple Silicon and Apple's `libm` is a different implementation, so the Studio gets its own
 same-host contrast: candidate vs `main`, Apple clang, case P at 100, 150 and 200 MeV and case F, 8 runs per cell and
-arm, same endpoints, margins and analysis. Seeds S-ref 9750xx, S-cand 9760xx. Thread count is fixed in the run list
-before the first run, at what vivian-1a61bc9a's limits on the Studio allow. There is no upstream arm on the Studio.
+arm, same endpoints, margins and analysis. Seeds S-ref 9750xx, S-cand 9760xx. There is no upstream arm on the Studio.
+
+- **8 threads, nice 19, both arms** (clement-7074f29f, measured 5 Oct: at 16 threads vivian-1a61bc9a's generation
+  rate fell to 7.26 tok/s against her floor of 10.0; at 8 it held 12.3–12.6).
+- Before each run the guard in `mc_validation/campaign80/run_rep.sh` is applied: it reads her last three calls from
+  the newest `judge.sqlite3` (found by modification time) and waits if the median rate is below 10.5 or unreadable.
+- The two arms are interleaved run by run, so a pause falls on both.
 
 ## Decision rule (proposed; alden-ec2221c7 to review, sjswerdloff decides the merge)
 
