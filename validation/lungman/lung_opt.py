@@ -129,7 +129,7 @@ np.savez_compressed(out / "doses.npz", predicted=predicted.astype(np.float32), f
 
 def hottest(d, cc):
     """Minimum dose to the hottest `cc` of the region."""
-    k = max(1, int(round(cc / voxel_cc)))
+    k = max(1, round(cc / voxel_cc))
     return float(np.sort(d)[-k]) if d.size >= k else float("nan")
 
 

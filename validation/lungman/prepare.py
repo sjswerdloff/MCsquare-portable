@@ -9,10 +9,9 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from scipy import ndimage
-
 from lungman_dicom import convert as cv
 from lungman_dicom.derived import derive_regions
+from scipy import ndimage
 
 LUNGMAN = Path.home() / "Downloads" / "lungman_data"
 ct_ds = cv.read_ct_series(LUNGMAN / "CD1" / "DICOM" / "ST000000" / "SE000000")
