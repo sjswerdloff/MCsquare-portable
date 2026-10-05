@@ -13,7 +13,9 @@ the phantom data and OpenTPS are not part of this repository.
 ## What they need
 
 - **Phantom data** under `~/Downloads/lungman_data` (`CD1/DICOM/...` and `SEGMENTATION/`). `prepare.py` only.
-- **`lungman_dicom`** (The_Kindled/lungman-dicom) and `scipy`. `prepare.py` only.
+- **`lungman_dicom`** (The_Kindled/lungman-dicom) at 8ca66fcc276106f5988d77f5e78db6fe3d9d6bec or later, and `scipy`.
+  `prepare.py` only. It imports `lungman_dicom.derived`, which is on `cora/derived-lungs-body` (lungman-dicom PR #8)
+  and not yet on that repository's `main`. The lungs and body in the `.npz` are defined by that commit's rules.
 - **OpenTPS** with its MCsquare binary replaced by a Portable build. The beam model and CT calibration are
   whatever `DoseCalculationConfig()` points at; record the beam model file's sha256 with every result, because
   OpenTPS's `BDL_default_DN_RangeShifter.txt` (50 lines) and this repository's (49 lines) differ.
@@ -21,6 +23,15 @@ the phantom data and OpenTPS are not part of this repository.
 ## Record with every result
 
 The MCsquare-portable SHA the binary was built from, the OpenTPS commit, the beam model sha256, and the sha256
-of the prepared `.npz`.
+of the prepared `.npz`, and the lungman-dicom commit that `prepare.py` ran with.
+
+## Limits
+
+- **Gantry angles are not machine angles for this scan.** Both planning scripts hand OpenTPS a bare array with no
+  patient position, and the arc script's truncation walk assumes head-first supine. The phantom was scanned
+  feet-first supine. The plans are self-consistent on patient axes, but gantry 350, 320 and 20 are head-first
+  angles on the anatomy and are not comparable with gantry angles quoted for the scan as acquired.
+- **HU is averaged before calibration.** A coarse voxel that is half lung and half chest wall gets a soft-tissue
+  HU and so a soft-tissue material.
 
 `lenovo_cb740674c38f_vs_studio.json` is the output of `../lungman_compare.py` for the forward-dose comparison.

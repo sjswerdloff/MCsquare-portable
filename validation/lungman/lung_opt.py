@@ -24,7 +24,7 @@ from opentps.core.processing.planOptimization.planOptimization import IntensityM
 from scipy import ndimage
 
 data = np.load(sys.argv[1])
-out = Path(sys.argv[2])
+out = Path(sys.argv[2]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 n_beamlet, n_forward = float(sys.argv[3]), float(sys.argv[4])
 PRESCRIPTION = 48.0  # Gy(RBE) total, 4 fractions
