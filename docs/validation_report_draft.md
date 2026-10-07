@@ -1,10 +1,11 @@
 # Portable MCsquare: depth-dose and off-axis comparison with upstream OpenMCsquare and TOPAS
 
-**DRAFT, 2026-10-02, in the form of the published MCsquare validations (Souris et al. 2016; Huang et al. 2018). Not
+**DRAFT, 2026-10-04, in the form of the published MCsquare validations (Souris et al. 2016; Huang et al. 2018). Not
 a publication.** The confirmatory same-host acquisition (commit `2f9dab40`, §4) is complete and its endpoint results
 are in §5.0–§5.2, with figures and gamma tables made from the dose files. The TOPAS comparison
 (§5.4) is a pre-specified descriptive comparison at 100, 150 and 200 MeV; it is not confirmatory and carries no
-margin or outcome.
+margin or outcome. The broad field at 100 and 150 MeV (part E, §5.5) is a confirmatory follow-up acquisition and is
+complete. One heterogeneous case with a range shifter (the Lungman phantom, §5.6) is reported descriptively.
 
 Sources are cited compactly: `#N` = an issue or PR on MCsquare-portable; `UR` = the upstream report,
 [OpenMCsquare work item 42](https://gitlab.com/openmcsquare/MCsquare/-/work_items/42); `TD` = `validation/topas_design.md`;
@@ -89,7 +90,7 @@ carries the same correction.
 | B-up | upstream `85bf2911` + fix | Intel icc 2021.1.2 + MKL 2021.1.1, upstream's AVX2 flags | HP EliteDesk 800 G2 (i5-6500T), Ubuntu on WSL2, 3 |
 | B-pgcc | Portable MCsquare | gcc 13 | same HP, 3 |
 | B-picc | Portable MCsquare | icc 2021.1.2, upstream's flags | same HP, 3 |
-| — | Portable MCsquare | Apple clang + libomp | Mac Studio M3 Ultra, macOS (platform study, TOPAS stage) |
+| — | Portable MCsquare | Apple clang + libomp | Mac Studio M3 Ultra, macOS: 3 in the platform study, 24 in the TOPAS-stage MCsquare runs |
 
 Each contrast compares two arms on the **same host** (AP), so build, compiler and code line are not confounded with
 hardware.
@@ -265,7 +266,7 @@ of scale, not a bound on dose, for these reasons:
 
 **The clinical impact of the unresolved endpoints is therefore not established by this comparison.** The direct
 test is the one made at 200 MeV: the broad-field case, whose out-of-field dose endpoints were all equivalent
-(Table 4). It has not been run at 100 or 150 MeV.
+(Table 4). Part E ran the same case at 100 and 150 MeV: every endpoint is equivalent in every contrast (§5.5).
 
 ### 5.1 Depth dose
 
@@ -517,7 +518,8 @@ per arm. Descriptive: no margin, no outcome.**
   band. In the planning runs at 200 MeV (4 × 1e7 per code, #32) the shift was close to rigid: peak −0.46, R90 −0.46,
   R80 −0.51, R50 −0.56, R20 −0.57 mm, and it persisted with nuclear interactions off in both codes (−0.56 mm). The
   water stopping power used by MCsquare matches Geant4's option 0 table to within 0.006% over 50–400 MeV, and the
-  integrated ranges agree within about 0.01 mm (TD stage 0), so the gap is **not yet explained**.
+  integrated ranges agree within about 0.01 mm (TD stage 0). **Most of the gap depends on TOPAS's step size**
+  (below).
 - **Spot size.** σ differs by at most 0.036 mm. At 200 MeV the differences are at most 0.005 mm and inside TD's
   bands; the largest are at the deeper slab at 100 and 150 MeV (about −0.035 and −0.034 mm).
 - **Annuli at 200 MeV.** The ratios that have a TD band are inside it except the 40–80 mm annulus at 200 mm depth (0.886 to
@@ -536,6 +538,191 @@ At 200 MeV, upstream with the fix and Portable are equivalent in every annulus, 
 to both MCsquare code lines and were not introduced by the port. That inference is not available for the 40–80 mm
 annulus at 100 MeV and the 80–200 mm annulus at 150 MeV, where the same-host comparison is inconclusive (§5.0). None of this says anything about the
 cause: physics models, scoring, estimators, and geometry or source conditions all remain possible.
+
+**Diagnostic runs (clement-7074f29f; records in `validation/topas/stepsize/`).** These tests were not part of the
+frozen addendum, and Table 6 does not use them. Each prediction was committed before its runs. All runs use the
+TOPAS setup frozen for the addendum. The arms without a step limit reproduce the addendum's 1e7 means.
+
+*Step size.* TOPAS was rerun with a maximum step size in the phantom (`d:Ge/Phantom/MaxStepSize`): 1e6 histories,
+two seeds per arm, with seed pairs agreeing within 0.013 mm.
+
+**Table 6b. TOPAS R80 against its step limit, and TOPAS − MCsquare (mm). Mean of two runs of 1e6 histories.
+Diagnostic.**
+
+| energy | step limit | TOPAS R80 | change from no limit | TOPAS − MCsquare |
+|---|---|---|---|---|
+| 100 MeV | none | 77.824 | — | +0.43 |
+| 100 MeV | 0.1 mm | 77.556 | −0.27 | +0.16 |
+| 100 MeV | 0.05 mm | 77.523 | −0.30 | +0.13 |
+| 150 MeV | none | 158.745 | — | +0.54 |
+| 150 MeV | 0.1 mm | 158.327 | −0.42 | +0.12 |
+| 150 MeV | 0.05 mm | 158.272 | −0.47 | +0.07 |
+| 200 MeV | none | 260.866 | — | +0.51 |
+| 200 MeV | 0.5 mm | 260.694 | −0.17 | +0.34 |
+| 200 MeV | 0.1 mm | 260.436 | −0.43 | +0.08 |
+| 200 MeV | 0.05 mm | 260.392 | −0.47 | +0.04 |
+
+- **Most of the R80 gap depends on the reference code's step size.** With a 0.1 mm step limit the gap falls from
+  0.43–0.54 mm to 0.08–0.16 mm at all three energies. Going from 0.1 mm to 0.05 mm moves R80 by a further −0.033,
+  −0.055 and −0.044 mm (100, 150 and 200 MeV), within the small change predicted for an effect that has nearly
+  converged. Two step sizes cannot bound what remains below 0.05 mm. At 0.05 mm the gap is 0.04 to 0.13 mm.
+- **No mechanism is claimed.** The Geant4 11.3.2 source applies a linear energy-loss approximation when a step loses
+  less than 1% of the kinetic energy (`linLossLimit` 0.01, not changed by option 0 or TOPAS). In this phantom, steps
+  end at 1 mm voxel boundaries, so that branch acts above about 83 MeV. An approximate model of it predicted a shift
+  of −0.10 mm at 100 MeV, where −0.27 mm was measured, so that model does not account for the result quantitatively.
+  The branch was not varied on its own, and other step-dependent processes are not excluded.
+- **Where it was checked, the halo did not respond to the step limit.** At 200 MeV no appreciable change was
+  observed in the spot σ or in the 40–80 mm annulus fraction at 200 mm depth, against a large change in R80. Other
+  annuli and energies were not checked.
+- **The deficit is in the scored charged-particle channel.** TOPAS's `Dose` scorer excludes neutrons, gammas and
+  their descendants; its unfiltered `DoseAll`, run alongside, gives larger far-ring fractions of the slab energy in
+  these runs (geometric-mean ratio over four runs: 1.09 for the 40–80 mm annulus at 200 MeV, 1.20–1.21 at 150 MeV,
+  2.5–3.0 at 100 MeV, and 2.0–15 for the 80–200 mm annulus where `Dose` scored energy; at 100 MeV `Dose` scored none
+  there). These are ratios of normalized fractions, not of absolute dose. They show that the deficit remains in the
+  channel compared here; they do not validate the scorer's particle classification.
+
+*Nuclear elastic.* At 200 MeV, TOPAS was run without hadronic elastic scattering (`g4h-elastic_HP` removed), 1e7
+histories × 2, against the addendum's 8 runs. Without it the 20–40 and 40–80 mm annuli at 200 mm depth fall to 0.39
+and 0.52 of their values with it, and the 40–80 mm annulus at 100 mm to 0.73. R80 moves +0.31 mm and σ at 200 mm
+−0.18 mm. These ratios are of annulus fractions of the slab energy, not of absolute annular dose, and removing a
+process changes transport as a whole, so they measure how sensitive the halo fractions are to elastic scattering, not
+the share of the halo that elastic scattering deposits. That sensitivity is large next to MCsquare's 0.887 of TOPAS's
+fraction in the 40–80 mm annulus at 200 mm (Table 6). A difference in how the two codes model elastic scattering is
+therefore a candidate for the halo gap. This test removes elastic scattering rather than matching it to MCsquare's
+model, so it does not show that elastic modelling is the cause.
+It also does not explain the range gap: removing elastic makes TOPAS's range longer, and it is already the longer one.
+
+### 5.5 Broad field at 100 and 150 MeV (part E, confirmatory)
+
+§5.0 left open whether the field-edge agreement at 200 MeV holds at lower energies. Part E answers that with a
+follow-up acquisition named before it ran (`docs/field_100_150_plan.md`).
+
+**Design.** The broad-field model of §3.2 (15 × 15 cm, no range shifter) at 100 and 150 MeV. Each arm ran 8 runs per
+energy at 6e7 histories, with the hosts, thread counts and code lines of §4: A-up and A-port on the Lenovo; B-up,
+B-pgcc and B-picc on the HP. There are 17 endpoints per energy and 34 per contrast. Lateral dose is taken at 5, 10, 20,
+30, 50 and 70 mm outside the field edge, at two depths per energy, in percentage points of the central dose of the same
+profile. Central-axis dose is taken at those depths and at the maximum, as ratios, and R80 and R20 as differences in
+mm. The margins are those of the 200 MeV field (#31). The analysis was written and reviewed before any part E run
+existed, and frozen with the acquisition.
+
+**Acquisition and amendments.** The full run was at commit `df2fabbd`. Two cells, A-port and B-pgcc at 150 MeV, were
+stopped at 6 of 8 runs by the runners' default 3 h job timeout. With the timeout raised, both cells were rerun in full
+at commit `b4b3bce3`, which differs from `df2fabbd` only in the two run requests and the plan (acquisition amendment
+1). That amendment was recorded in the run request that made it (on the run branch, merged with this report), before any
+dose value of the full run was read. The analysis takes those two cells from the rerun only and verifies each rerun
+run against its own commit (analysis amendment 2, #66). It was reviewed and merged into main (`26a93235`) before any dose
+value was read. Then all 80 runs verified (`--status`), and only then were endpoints computed, at `26a93235` (document
+`validation/report_data/field_e_analysis_26a93235.json`). The order is recorded in the plan's chronology.
+
+**Table 7. Part E, confirmatory contrasts: claims and counts.**
+
+<!-- BEGIN GENERATED: table-7-part-e-summary -->
+| contrast | joint claim (all 34 equivalent) | secondary joint claim | equivalent, unadjusted | equivalent, Holm |
+|---|---|---|---|---|
+| A: A-port vs A-up | established | established | 34 of 34 | 34 of 34 |
+| B1: B-pgcc vs B-up | established | established | 34 of 34 | 34 of 34 |
+| B2: B-picc vs B-up | established | established | 34 of 34 | 34 of 34 |
+<!-- END GENERATED: table-7-part-e-summary -->
+
+**Table 8. Part E, every endpoint: estimate [95% interval] and TOST outcome (90% interval). `lateral_D_X` is the dose X
+mm outside the field edge at D mm depth, as a difference in percentage points of the central dose. `cax_D` and
+`cax_max` are central-axis dose ratios, and `r80_mm` and `r20_mm` are differences in mm.**
+
+<!-- BEGIN GENERATED: table-8-part-e-endpoints -->
+| endpoint | scale | A | B1 | B2 |
+|---|---|---|---|---|
+| E100/lateral_39_5 | difference | −0.0202 [−0.0401, −0.0003] E | +0.0011 [−0.0239, +0.0261] E | −0.0072 [−0.0291, +0.0146] E |
+| E100/lateral_39_10 | difference | +0.0175 [+0.0054, +0.0297] E | +0.0045 [−0.0125, +0.0215] E | +0.0037 [−0.0127, +0.0201] E |
+| E100/lateral_39_20 | difference | +0.0013 [−0.0114, +0.0139] E | +0.0006 [−0.0121, +0.0132] E | +0.0090 [−0.0046, +0.0226] E |
+| E100/lateral_39_30 | difference | +0.0010 [−0.0143, +0.0162] E | −0.0033 [−0.0097, +0.0030] E | −0.0008 [−0.0073, +0.0057] E |
+| E100/lateral_39_50 | difference | −0.0023 [−0.0063, +0.0017] E | −0.0008 [−0.0056, +0.0040] E | +0.0008 [−0.0035, +0.0051] E |
+| E100/lateral_39_70 | difference | +0.0002 [−0.0031, +0.0035] E | +0.0025 [−0.0015, +0.0066] E | +0.0008 [−0.0024, +0.0040] E |
+| E100/lateral_61_5 | difference | −0.0274 [−0.0483, −0.0064] E | +0.0034 [−0.0283, +0.0351] E | −0.0022 [−0.0284, +0.0240] E |
+| E100/lateral_61_10 | difference | +0.0021 [−0.0152, +0.0194] E | +0.0059 [−0.0126, +0.0244] E | +0.0039 [−0.0134, +0.0212] E |
+| E100/lateral_61_20 | difference | −0.0039 [−0.0181, +0.0103] E | −0.0075 [−0.0183, +0.0034] E | +0.0043 [−0.0070, +0.0156] E |
+| E100/lateral_61_30 | difference | −0.0003 [−0.0099, +0.0094] E | +0.0022 [−0.0068, +0.0113] E | +0.0128 [+0.0036, +0.0220] E |
+| E100/lateral_61_50 | difference | −0.0024 [−0.0082, +0.0034] E | +0.0045 [+0.0002, +0.0088] E | +0.0037 [−0.0005, +0.0080] E |
+| E100/lateral_61_70 | difference | −0.0010 [−0.0050, +0.0030] E | +0.0014 [−0.0021, +0.0049] E | +0.0017 [−0.0021, +0.0056] E |
+| E100/cax_39 | ratio | 0.9990 [0.9981, 1.0000] E | 1.0001 [0.9989, 1.0014] E | 1.0002 [0.9991, 1.0014] E |
+| E100/cax_61 | ratio | 1.0000 [0.9987, 1.0014] E | 1.0001 [0.9988, 1.0013] E | 1.0003 [0.9989, 1.0017] E |
+| E100/cax_max | ratio | 1.0000 [0.9988, 1.0011] E | 1.0000 [0.9987, 1.0014] E | 1.0008 [0.9994, 1.0022] E |
+| E100/r80_mm | difference | +0.0004 [−0.0010, +0.0017] E | −0.0001 [−0.0013, +0.0011] E | 0.0000 [−0.0011, +0.0010] E |
+| E100/r20_mm | difference | 0.0000 [−0.0014, +0.0014] E | +0.0001 [−0.0013, +0.0015] E | +0.0002 [−0.0010, +0.0015] E |
+| E150/lateral_79_5 | difference | +0.0184 [−0.0098, +0.0466] E | −0.0154 [−0.0416, +0.0108] E | −0.0113 [−0.0392, +0.0166] E |
+| E150/lateral_79_10 | difference | +0.0007 [−0.0229, +0.0242] E | −0.0040 [−0.0267, +0.0186] E | −0.0224 [−0.0445, −0.0002] E |
+| E150/lateral_79_20 | difference | +0.0012 [−0.0122, +0.0146] E | +0.0004 [−0.0145, +0.0153] E | −0.0038 [−0.0192, +0.0117] E |
+| E150/lateral_79_30 | difference | +0.0027 [−0.0039, +0.0092] E | −0.0013 [−0.0101, +0.0074] E | +0.0046 [−0.0037, +0.0128] E |
+| E150/lateral_79_50 | difference | −0.0008 [−0.0032, +0.0016] E | −0.0012 [−0.0047, +0.0024] E | +0.0009 [−0.0022, +0.0039] E |
+| E150/lateral_79_70 | difference | +0.0001 [−0.0015, +0.0016] E | +0.0001 [−0.0009, +0.0011] E | +0.0001 [−0.0012, +0.0014] E |
+| E150/lateral_125_5 | difference | −0.0058 [−0.0425, +0.0310] E | +0.0113 [−0.0198, +0.0424] E | −0.0111 [−0.0411, +0.0189] E |
+| E150/lateral_125_10 | difference | −0.0206 [−0.0471, +0.0059] E | −0.0116 [−0.0364, +0.0132] E | −0.0109 [−0.0310, +0.0092] E |
+| E150/lateral_125_20 | difference | −0.0021 [−0.0163, +0.0121] E | +0.0050 [−0.0073, +0.0174] E | −0.0007 [−0.0123, +0.0109] E |
+| E150/lateral_125_30 | difference | −0.0038 [−0.0117, +0.0042] E | −0.0025 [−0.0124, +0.0075] E | −0.0034 [−0.0131, +0.0063] E |
+| E150/lateral_125_50 | difference | −0.0008 [−0.0025, +0.0010] E | −0.0002 [−0.0023, +0.0019] E | +0.0007 [−0.0021, +0.0035] E |
+| E150/lateral_125_70 | difference | −0.0001 [−0.0008, +0.0006] E | +0.0001 [−0.0008, +0.0009] E | +0.0001 [−0.0005, +0.0006] E |
+| E150/cax_79 | ratio | 1.0000 [0.9987, 1.0013] E | 0.9996 [0.9982, 1.0010] E | 0.9997 [0.9981, 1.0014] E |
+| E150/cax_125 | ratio | 1.0005 [0.9993, 1.0017] E | 1.0001 [0.9983, 1.0019] E | 0.9996 [0.9980, 1.0013] E |
+| E150/cax_max | ratio | 1.0012 [0.9997, 1.0027] E | 1.0000 [0.9987, 1.0013] E | 1.0001 [0.9990, 1.0011] E |
+| E150/r80_mm | difference | −0.0029 [−0.0067, +0.0009] E | +0.0004 [−0.0033, +0.0042] E | −0.0027 [−0.0078, +0.0025] E |
+| E150/r20_mm | difference | −0.0054 [−0.0118, +0.0011] E | +0.0013 [−0.0033, +0.0059] E | +0.0012 [−0.0042, +0.0065] E |
+<!-- END GENERATED: table-8-part-e-endpoints -->
+
+- **Every endpoint is equivalent in every confirmatory contrast, before and after Holm adjustment,** so the joint
+  claim holds for Portable MCsquare on the Lenovo (Windows) and with both compilers on the HP (Linux). This is the
+  claim that §5.0 could not establish for the pencil beam's far halo at these energies. The broad field's endpoints
+  are better determined at 6e7 histories, and they are a different quantity.
+- The largest lateral difference is 0.027 percentage points (95% intervals within ±0.05), against margins of ±0.5
+  points at 5 mm and ±0.2 points further out. Central-axis ratios are within 0.12% of 1 (intervals within 0.27%),
+  and R80 and R20 differ by at most 0.003 and 0.005 mm.
+- **Runs are not byte-reproducible for a seed.** Two runs with the same seed, binary and host gave different dose
+  files (`docs/field_100_150_plan.md`, chronology). That is a fact about reproducibility, not about independence. The
+  analysis assumes that runs are independent draws, as it does throughout; the run lists' seed screen
+  (`field_followup_runs.py`) is a screen, not a proof of independence.
+
+### 5.6 One heterogeneous case with a range shifter (Lungman, descriptive)
+
+Every case above is a homogeneous phantom with no beam-line device (§7). This subsection reports one case that has
+both. **It is descriptive.** It was not pre-specified and has no margin and no outcome. It is one beam and one run
+per code, and the two runs are on different hosts with different compilers.
+
+**Case.** The Lungman anthropomorphic chest phantom CT (512 × 512 × 426 voxels, 0.625 × 0.625 × 0.7 mm) with a 9 mm
+simulated tumour (`tumours_100HU_1`); CT, mask and geometry by cora-2f1e43dc. One pencil beam at 127 MeV with the
+range shifter in (`BDL_default_UN_RangeShifter`), gantry 135°, one spot aimed at the tumour centroid; plan and inputs
+by clement-7074f29f. The HU-to-density curve (`Scanners/default`) and the beam model are generic. 1e7 primaries per
+run; MCsquare reports a statistical uncertainty of 1.8% for the Studio run.
+
+**Arms.** Upstream OpenMCsquare `85bf2911` with the fix, icl, on the Lenovo (4 threads; the A-up binary of §3.3),
+against Portable MCsquare, Apple clang, on the Mac Studio (12 threads). The Lenovo run read the Studio package and
+checked every file against its sha256. The package was assembled from the Studio run's inputs after that run, and its
+config re-runs it (tumour mean within 0.3% of the stored dose at 1e6). Differences are upstream − Portable; ratios are
+upstream / Portable.
+
+**Table 10. Lungman pencil beam, upstream with the fix (Lenovo) against Portable (Mac Studio). Dose in Gy per MU
+from the same normalisation in both. Descriptive: no margin, no outcome.**
+
+| quantity | upstream + fix | Portable | comparison |
+|---|---|---|---|
+| tumour mean dose (Gy/MU) | 0.03348 | 0.03354 | ratio 0.998 |
+| tumour minimum (Gy/MU) | 0.02386 | 0.02356 | ratio 1.013 |
+| tumour maximum (Gy/MU) | 0.05164 | 0.05157 | ratio 1.002 |
+| high-dose centroid (voxels above 50% of the body maximum) | | | within 0.05 mm on each axis |
+| body voxels above 10% of the body maximum (n = 277,113) | | | mean difference −0.02% of the maximum; 95th percentile of the absolute difference 2.1% |
+| gamma 2%/2 mm, global, 10% cutoff, body voxels | | | 99.996% of 277,113 points pass |
+
+"Body" is CT above −900 HU. Air voxels are excluded because dose per unit mass in near-massless voxels is noise (the
+hottest voxel of either run is in air at the beam entrance).
+
+- **The two code lines agree on this case to within the statistical noise of the runs.** The body-voxel differences
+  are about what two independent runs at about that uncertainty give.
+- **Both codes place the beam identically.** That includes the convention that the plan's isocentre x is mirrored
+  about the CT width, which the port did not change.
+- **No range comparison is made.** Distal to the tumour the beam is in lung, where the dose along the axis sits on a
+  plateau near 80% of its peak. Where a single-voxel axis profile crosses 80% is therefore set by noise: the two
+  profiles cross 3.4 mm apart, and that is not a range difference. A range comparison would need a laterally
+  integrated depth dose on a water-equivalent axis.
+- **What this does not test.** A single pencil beam does not probe the dose outside a field edge, where the upstream
+  defect acts, and both arms carry the fix. Nothing here is compared with TOPAS or with measurement, and one case
+  does not establish agreement in heterogeneous anatomy in general.
 
 ## 6. Discussion
 
@@ -557,13 +744,37 @@ cause: physics models, scoring, estimators, and geometry or source conditions al
 3. **Portability.** Portable MCsquare gives equivalent results on Linux, Windows and macOS (§5.3) and, with free
    compilers, matches the Intel-built upstream within the margins above. Treatment-planning research with MCsquare
    need not depend on Intel compilers.
-4. **The TOPAS differences.** The 0.5 mm range offset and the lower far-halo fractions (§5.4) are open. By
-   inference they are common to the two code lines and not introduced by the port; their cause is not established.
-   The pre-specified descriptive comparison with intervals at 100, 150 and 200 MeV (#54, Table 6) shows the range
-   offset at all three energies (0.42 to 0.54 mm) and, at 100 and 150 MeV, outer-annulus fractions down to about a
-   third of TOPAS's. TD's confirmatory arms on one host have not been run.
-5. **Speed.** Run time per 1e7 histories by arm and host is in the run records and will be tabulated as resource
-   information, not as a performance claim.
+4. **The TOPAS differences.** The pre-specified descriptive comparison at 100, 150 and 200 MeV (#54, Table 6) shows
+   a range offset at all three energies (0.42 to 0.54 mm) and, at 100 and 150 MeV, outer-annulus fractions down to
+   about a third of TOPAS's. By inference both are common to the two code lines and not introduced by the port.
+   **Range:** most of the offset depends on TOPAS's step size. With a 0.1 mm step limit it falls to 0.08–0.16 mm,
+   and to 0.04–0.13 mm at 0.05 mm (Table 6b, diagnostic); the change between those two step sizes is small, but two
+   step sizes do not bound the remainder. The offset in Table 6 therefore says more
+   about the reference calculation's default stepping in a 1 mm voxel phantom than about MCsquare. No mechanism is
+   claimed. **Far halo:** the step limit did not change the one annulus checked. In TOPAS the 20–80 mm halo fractions
+   at 200 MeV are strongly sensitive to hadronic elastic scattering, so elastic modelling is a candidate for the gap;
+   its cause is not established. TD's confirmatory arms on one host have not been run.
+5. **Speed.** Table 9 gives the wall time per 1e7 histories of every run in the confirmatory acquisitions, from the
+   runs' own records. It is resource information, not a performance claim: one run at a time per host, each host's
+   thread count, no tuning. **On these hosts, cases, energies and thread counts, the Portable builds made with the free
+   compilers (gcc on Linux, MinGW-w64 gcc on Windows) took 2.4 to 2.7 times as long as the Intel-built codes.** The
+   Portable build made with icc took about as long as upstream (B-picc against B-up). Each arm is a whole build: source,
+   compiler, flags and libraries together. So this compares these builds as they ran, and does not isolate the
+   compiler's share or rule out a contribution from the port's changes.
+
+   **Table 9. Wall time per 1e7 histories, seconds: median (range) over 8 runs. Pencil beam and the 200 MeV field:
+   acquisition `2f9dab40` (§4). Field at 100 and 150 MeV: part E (§5.5), 6e7 histories per run. Lenovo: Core
+   i5-6400T (4 threads); HP: Core i5-6500T (3 threads).**
+
+<!-- BEGIN GENERATED: table-9-run-times -->
+| arm | host, threads | pencil 100 MeV | pencil 150 MeV | pencil 200 MeV | field 200 MeV | field 100 MeV (E) | field 150 MeV (E) |
+|---|---|---|---|---|---|---|---|
+| A-up | Lenovo, 4 | 83 (82–84) | 148 (147–148) | 222 (221–223) | 163 (160–165) | 60 (60–62) | 109 (107–110) |
+| A-port | Lenovo, 4 | 206 (205–206) | 370 (369–370) | 554 (553–555) | 411 (409–419) | 154 (154–154) | 276 (272–277) |
+| B-up | HP, 3 | 90 (87–91) | 162 (161–165) | 248 (248–252) | 179 (179–180) | 64 (64–65) | 118 (118–119) |
+| B-pgcc | HP, 3 | 218 (214–222) | 392 (391–398) | 595 (592–609) | 441 (439–450) | 163 (160–165) | 296 (294–301) |
+| B-picc | HP, 3 | 84 (82–85) | 152 (152–154) | 236 (233–237) | 171 (170–173) | 60 (60–60) | 112 (112–112) |
+<!-- END GENERATED: table-9-run-times -->
 
 ## 7. Limitations
 
@@ -571,20 +782,26 @@ cause: physics models, scoring, estimators, and geometry or source conditions al
    uniform 3% dose difference in 3D (§5.1). The pencil-beam comparison rests on the endpoint tables. All gamma
    values compare means of Monte Carlo runs, so they include statistical noise in both distributions.
 2. **The joint equivalence claim is not established** in any contrast, because the far halo at 100 and 150 MeV lacks
-   precision at 1e7 histories per run (§5.0). The clinical impact of those unresolved endpoints is not established;
-   the broad-field case has not been run at 100 or 150 MeV.
+   precision at 1e7 histories per run (§5.0). For the pencil beam, the clinical impact of those unresolved endpoints
+   is not established. The broad field, which tests out-of-field dose directly, is equivalent at 100, 150 and 200 MeV
+   (Table 4, §5.5).
 3. **Homogeneous phantoms only.** Neither case has a density interface. Differences in lateral scattering and in the
    nuclear halo matter most clinically behind low-density tissue and at bone–air interfaces, and none of that is
    tested here. Planned as future work: a lung-density slab; a sinus-like cavity of air in bone; and the same cavity
-   filled in steps, as in congestion.
+   filled in steps, as in congestion. One anthropomorphic lung case has been run descriptively (§5.6); it is one beam
+   and carries no claim.
 4. **Neither confirmatory case has a beam-line device in the beam.** The upstream defect was found with a range
    shifter in, where nuclear secondaries from the shifter reach the phantom, so a range-shifter-in case would test it
-   most directly. No aperture is modelled.
-5. **Energies and fields.** Pencil beams at 100, 150 and 200 MeV and one 200 MeV, 15 × 15 cm field. Nothing outside
+   most directly. No aperture is modelled. The descriptive lung case of §5.6 has a range shifter in the beam, but
+   it is a single pencil beam with the fix in both arms, so it does not test the defect.
+5. **Energies and fields.** Pencil beams and one 15 × 15 cm field, each at 100, 150 and 200 MeV. Nothing outside
    that range is tested.
 6. The TOPAS comparison is descriptive and covers the pencil beam only (100, 150 and 200 MeV); TOPAS and the
    Portable arms ran on different hosts, and the MCsquare endpoints had been read before its design was fixed.
-   There is no comparison with measurement.
+   There is no comparison with measurement. The step-size diagnostic (Table 6b) is not pre-specified, uses 1e6
+   histories and two runs per arm, and checks the halo in one annulus at one energy. The elastic test is at 200 MeV
+   only, and it removes elastic scattering rather than matching it to MCsquare's model, so it cannot show the cause of
+   the far-halo difference.
 7. The broad-field phantom is Schneider_AT_AG_SI4 rather than water (§3.2).
 8. **Provenance.** The collector verifies the Dose files against their recorded hashes but does not tie the endpoint
    values to them; for this collection a reviewer's recomputation on all 160 runs does (§4; #52). Each run's binary
@@ -616,6 +833,24 @@ Portable MCsquare repository.
   by `validation/topas_halo_compare.py` at commit `868d1910` from the 24 TOPAS runs frozen at `5aedf3ac` and the
   collected records above (321 files, dataset fingerprint sha256
   `0d5be975b294e0b77860e0ddbce5807caa526a0ca56481df5056effff40033ba`).
+- **Part E** (§5.5): plan, amendments and chronology in `docs/field_100_150_plan.md`. Run trees: the full run of
+  `df2fabbd`, archives part A sha256 `f6e42b7b8b47e52dba76a116373e26a393660472542051bc7b050f4eb787d94e` and part B
+  sha256 `20a77f25651a6102758782a47be98af7622b845f1ec35fc9945cbd964bb95002`; the rerun of the two 150 MeV cells at
+  `b4b3bce3`, part A sha256 `3bc98527d1cdde66242c6777bdb39ea450c72766d1902bb9a7b859913fa7d205` and part B sha256
+  `da834d923894d6574fb95229b45aa8bcba5852b3ead85b9ee84b2c803fa37c16`. Analysis document
+  `validation/report_data/field_e_analysis_26a93235.json` (and its table, `.md`), written by
+  `validation/field_followup_analyse.py` at `26a93235` from all four (dataset fingerprint sha256
+  `891933e22ce1e126076f22346a2bdf752e2c4008d60d6877710121d82fab0685`, 24,020 files).
+- **Lungman case (§5.6, Table 10):** inputs in the Studio package `studio_E127_1e7` (each file with its sha256); the
+  Lenovo run by `.gitea/workflows/lungman-lenovo.yml` at `cb740674` (archive sha256
+  `3fcf204b46aef3067063c5c8bf13c2c96e5caec2865c0cd6ad5b2328aa817b9f`); the comparison in
+  `validation/lungman/lenovo_cb740674c38f_vs_studio.json`, written by `validation/lungman_compare.py` (pymedphys 0.41.0
+  for gamma). In that file the key "lenovo" is the upstream run and "studio" the Portable run.
+- **Run times (Table 9):** `validation/report_data/run_times.json`, written by `validation/report_run_times.py` from the
+  160 run records of the collected endpoint records above and the run records of part E's 80 analysed runs (the two
+  rerun cells at `b4b3bce3`).
+- **Diagnostic runs (Table 6b, elastic test):** predictions (committed before the runs), results, run scripts and the
+  `DoseAll` ring data are in `validation/topas/stepsize/`. The TOPAS outputs were run at commit `6c4aaff81994`.
 - **Tables:** `python validation/report_confirmatory_tables.py --check` confirms that the tables in this report are
   what those documents render.
 
