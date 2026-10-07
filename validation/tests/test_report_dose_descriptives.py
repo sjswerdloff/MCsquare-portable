@@ -41,7 +41,7 @@ class SerialExecutor(Executor):
         future: Future[object] = Future()
         try:
             future.set_result(fn(*args, **kwargs))
-        except BaseException as e:  # mirrors Executor semantics: the error is delivered by result()
+        except BaseException as e:  # noqa: BLE001 -- mirrors Executor semantics: the error is delivered by result()
             future.set_exception(e)
         return future
 

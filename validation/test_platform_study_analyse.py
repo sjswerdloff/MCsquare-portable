@@ -14,7 +14,7 @@ import pytest
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
-import platform_study_analyse as A  # noqa: E402
+import platform_study_analyse as A
 
 PLATFORMS = ("windows", "linux", "macos")
 BIN = {"windows": "a" * 64, "linux": "b" * 64, "macos": "c" * 64}
@@ -73,7 +73,7 @@ def run(tmp_path: Path, recs: list[dict], look: int, verdicts: Path | None = Non
     if not w2.exists():
         write_wave2(tmp_path, None)
     return subprocess.run([sys.executable, str(analyzer or HERE / "platform_study_analyse.py"), str(data), str(look), str(v),
-                           "--manifest", str(m), "--wave2", str(w2)], capture_output=True, text=True)
+                           "--manifest", str(m), "--wave2", str(w2)], capture_output=True, text=True, check=False)
 
 
 def refused(p: subprocess.CompletedProcess, why: str) -> bool:

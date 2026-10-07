@@ -11,9 +11,9 @@ import pytest
 
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
-import platform_study_analyse as A  # noqa: E402
-import platform_study_manifest as G  # noqa: E402
-import platform_study_record as R  # noqa: E402
+import platform_study_analyse as A
+import platform_study_manifest as G
+import platform_study_record as R
 
 
 def test_generator_constants_equal_the_analyzers():

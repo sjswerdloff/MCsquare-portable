@@ -90,7 +90,7 @@ def extract_pdd(dose: np.ndarray, axes: tuple, axis: int = 2) -> tuple[np.ndarra
         (depths, doses) along the central axis
     """
     # Central indices for the non-depth axes
-    nz, ny, nx = dose.shape
+    _nz, ny, nx = dose.shape
     cy, cx = ny // 2, nx // 2
     pdd = dose[:, cy, cx]
     depths = axes[axis]
@@ -117,7 +117,7 @@ def extract_profile(
     z_axis = axes[2]
     z_idx = int(np.argmin(np.abs(z_axis - depth_mm)))
 
-    nz, ny, nx = dose.shape
+    _nz, ny, nx = dose.shape
     if direction == "x":
         cy = ny // 2
         profile = dose[z_idx, cy, :]
@@ -311,8 +311,8 @@ def main():
 
     # PDD summary
     print("=== Depth-Dose (Central Axis) ===")
-    depths_ref, pdd_ref = extract_pdd(dose_ref, axes_ref)
-    depths_eval, pdd_eval = extract_pdd(dose_eval, axes_eval)
+    _depths_ref, pdd_ref = extract_pdd(dose_ref, axes_ref)
+    _depths_eval, pdd_eval = extract_pdd(dose_eval, axes_eval)
     if pdd_ref.max() > 0:
         pdd_diff_pct = 100.0 * np.max(np.abs(pdd_ref - pdd_eval)) / pdd_ref.max()
         print(f"  Max PDD difference: {pdd_diff_pct:.3f}% of max dose")

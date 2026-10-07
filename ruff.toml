@@ -1,0 +1,2 @@
+# Line length is the household standard (127). Formatting (ruff format) is not enforced yet.
+line-length = 127
