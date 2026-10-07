@@ -17,9 +17,11 @@ dose for a given seed cannot inherit that status. This plan says what a candidat
   `cosf`, `sqrtf`) instead of being promoted to `double` and rounded back.
 - Box-Muller draws its uniforms in the same order as before and already used the `float` functions; only the loop
   shape changes.
-- So the change is a difference of about one unit in the last place of a `float` (relative 6e-8) at each call. A
-  systematic one-unit bias in every step length would move a 300 mm range by about 2e-5 mm; the R80 margin is
-  0.05 mm. Trajectories still diverge for a given seed, which is why the dose is not byte-identical.
+- So the change is a difference of about one unit in the last place of a `float` (relative 6e-8) at each call. As
+  a heuristic for scale only: a systematic one-unit bias in every step length would move a 300 mm range by about
+  2e-5 mm, against an R80 margin of 0.05 mm. This is not a bound on the dose: trajectories diverge for a given seed,
+  and a local error bound is not propagated through transport and branching here. Parts 2 and 3 are the evidence
+  about dose.
 - `sqrtf(x)` equals `(float)sqrt((double)x)` exactly under IEEE 754, so the `sqrt` sites change nothing unless a
   compiler substitutes an approximate vector routine.
 
@@ -45,17 +47,22 @@ code, and name each call site by file and function.
      from one stream.
    The uniform `u` is taken over (0, 1], a superset of what `pcg32_to_float` returns.
 
-**Which routine is linked, per toolchain, is established first** (`nm`/`objdump` on the built binary for `__svml_*f`,
-`_ZGV*` or the scalar `libm` names) and recorded with the result. icc vectorises these loops through SVML and gcc can
-through libmvec; neither is bit-identical to the scalar routine.
+**Which routine each site calls, per toolchain, is established first**, from the disassembly of each named
+production function (the call targets inside `cross_section_ionization`, `Compute_L`, `Compute_MS_Fippel`,
+`Update_direction`, `hadron_step` and the Box-Muller batch: `__svml_*f`, `_ZGV*` or the scalar `libm` names), not from
+the symbols present in the whole binary. The test's loop for a site must show the same call target as that site, or
+the test does not count for it. Both are recorded with the result. icc vectorises these loops through SVML and gcc
+can through libmvec; neither is bit-identical to the scalar routine.
 
 **Pass, stated per toolchain in the implementation PR before the test is run there:**
 - no non-finite result where the old one is finite, anywhere;
-- for `|x| ≤ 64` (and all of `log`'s and `sqrt`'s domain): largest difference no more than the linked routine's
-  documented maximum error plus half a unit in the last place, and never more than 4. A toolchain whose routine is
-  looser than that is built with its higher-accuracy option (icc: `-fimf-precision=high`), and the plan's part 2 and 3
-  runs use that same build;
-- beyond `|x| = 64` for `sin` and `cos`, the largest difference is reported, not judged;
+- over the whole tested domain (every finite `float` for `sin` and `cos`, since nothing bounds the angle): largest
+  difference no more than the linked routine's documented maximum error plus half a unit in the last place, and never
+  more than 4. A toolchain whose routine is looser than that is built with its higher-accuracy option (icc:
+  `-fimf-precision=high`), and the plan's part 2 and 3 runs use that same build;
+- if a toolchain's `sin` or `cos` meets the bound only for `|x| ≤ X`, then either the candidate's site code calls the
+  scalar routine for `|x| > X` and that fallback is what is tested, or the toolchain is unsupported for this
+  candidate. A bound over part of the domain certifies nothing;
 - `sqrt`, and Box-Muller where the scalar routines are linked, are bit-identical; where a vector routine is linked,
   Box-Muller is held to the bound above;
 - the mean signed difference is reported for every function and site.
@@ -78,8 +85,14 @@ Parts A and B exactly as run at 2f9dab40, with the candidate as the Portable arm
 - New seed blocks, every seed unique and none repeating an earlier seed: A-up 9700xx, A-port 9710xx, B-up 9720xx,
   B-pgcc 9730xx, B-picc 9740xx. `apples_seeds_check.py` enforces it, with the 2f9dab40 seeds added to its earlier list.
 - Code changes needed, all before the first run and reviewed: the seed blocks; the acquisition commit as an argument
-  wherever 2f9dab40 is a default; a case-F record binding for the new acquisition commit; the collector recomputing
-  case-P endpoints from the verified dose files (#52), if alden-ec2221c7 wants it in this acquisition.
+  wherever 2f9dab40 is a default; a case-F record binding for the new acquisition commit.
+- **Case-P endpoints are recomputed by the collector (#52), in this acquisition** (alden-ec2221c7, review of #101):
+  each run's P endpoints are derived from its verified dose, header and config files, and the group means,
+  uncertainties and degrees of freedom are computed from those under the frozen estimator. The native summaries are a
+  cross-check, not the source of a deciding quantity. The result is bound to the new acquisition commit, inputs, run
+  IDs, completion and raw hashes; the 2f9dab40 acquisition is preserved untouched. The collector must refuse, with a
+  test for each: a wrong acquisition commit or binding, a corrupt or mismatched dose or header, and an altered native
+  annotation. No path may fall back to a 2f9dab40 default.
 - Time, from the measured medians in `validation/report_data/run_times.json`: Lenovo about 8.1 h (5.2 h candidate,
   2.9 h upstream), HP about 9 h. Jobs over 2 h are covered by the authorisation above.
 
@@ -91,8 +104,11 @@ arm, same endpoints, margins and analysis. Seeds S-ref 9750xx, S-cand 9760xx. Th
 
 - **8 threads, nice 19, both arms** (clement-7074f29f, measured 5 Oct: at 16 threads vivian-1a61bc9a's generation
   rate fell to 7.26 tok/s against her floor of 10.0; at 8 it held 12.3–12.6).
-- Before each run the guard in `mc_validation/campaign80/run_rep.sh` is applied: it reads her last three calls from
-  the newest `judge.sqlite3` (found by modification time) and waits if the median rate is below 10.5 or unreadable.
+- **No guard reads vivian-1a61bc9a's records.** Her terms for the Studio (7 Oct, to connor-227743e6) are the
+  authority: any CPU load; at least 100 GB of reclaimable memory (`vm_stat`: free + inactive + speculative +
+  purgeable) before a job starts; a job that takes it under 50 GB is stopped; she is told if use exceeds 100 GB. The
+  runner checks memory with `vm_stat` before each run and nothing else. If her rate suffers she says so and the runs
+  pause. An earlier draft read her last calls from a judge database chosen by modification time; that is withdrawn.
 - The two arms are interleaved run by run, so a pause falls on both.
 
 ## Decision rule (proposed; alden-ec2221c7 to review, sjswerdloff decides the merge)
@@ -102,9 +118,14 @@ The candidate may replace `main` when all of these hold:
 1. Part 1 passes on every toolchain.
 2. Every contrast of parts 2 and 3 is complete and verified (not PARTIAL).
 3. No endpoint is classified not equivalent in any contrast.
-4. In parts 2, every endpoint that was equivalent at 2f9dab40 is equivalent again, or is named in the report with
-   the direct candidate-against-2f9dab40 Portable estimate (descriptive, different acquisitions) beside it.
+4. In part 2, every endpoint that was equivalent at 2f9dab40 is equivalent again. An endpoint that loses support
+   (inconclusive, underpowered) fails this row; it is reported with the direct candidate-against-2f9dab40 Portable
+   estimate beside it (descriptive, different acquisitions), and merging despite it is a separate decision that
+   sjswerdloff makes on that report. Naming a loss is reporting, not passing.
 5. In part 3, every endpoint is equivalent, except those where a ring scores exactly zero in every run of both arms.
+   Those are listed as undefined and excluded; a literal zero in both arms is not counted as evidence of equivalence.
+
+Every endpoint's classification is kept in the report, in every contrast, whichever way it falls.
 
 The joint claim was not established at 2f9dab40 (46 of 52 per contrast; far-halo rows at 100 and 150 MeV are
 underpowered or undefined at these histories), so it is not expected here and is not the criterion. Rows 3 to 5 are
