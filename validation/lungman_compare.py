@@ -73,7 +73,7 @@ out["axis_profile"] = {"step_mm": 0.5, "from_mm": float(s_ok[0]), "to_mm": float
 
 # Gamma 2%/2 mm, global, 10% cutoff, Studio as reference, on the box holding every body voxel above 10% of the body
 # maximum; pass rate over body voxels (HU > -900) only (air voxels carry dose-per-gram noise; cora-2f1e43dc).
-import pymedphys  # noqa: E402
+import pymedphys
 
 sel10 = body & (ds > 0.1 * ds[body].max())
 lo, hi = np.argwhere(sel10).min(0) - 5, np.argwhere(sel10).max(0) + 6
