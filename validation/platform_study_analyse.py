@@ -88,12 +88,12 @@ def values(recs: list[dict], ep: str) -> tuple[np.ndarray, str | None]:
     for r in recs:
         v = r["metrics"].get(ep)
         if v is None:
-            return np.array([]), "missing (no crossing) in seed %d" % r["seed"]
+            return np.array([]), f"missing (no crossing) in seed {r['seed']:d}"
         if not math.isfinite(v):
-            return np.array([]), "non-finite value in seed %d" % r["seed"]
+            return np.array([]), f"non-finite value in seed {r['seed']:d}"
         if ep in CAX:
             if not v > 0:
-                return np.array([]), "invalid dose in seed %d" % r["seed"]
+                return np.array([]), f"invalid dose in seed {r['seed']:d}"
             v = math.log(v)
         out.append(float(v))
     return np.array(out), None
@@ -258,12 +258,12 @@ def main(path: str, look: int, verdict_path: str, manifest_path: Path | str | No
     else:
         if not os.path.exists(verdict_path):
             refuse(f"look 2 needs look 1's verdicts at {verdict_path}")
-        state = json.load(open(verdict_path))
+        state = json.load(open(verdict_path))  # noqa: SIM115 -- read once; closed on collection
         frozen = state.get("verdicts", {}) if isinstance(state, dict) else {}
         continuing = {p for p in COMPARED if frozen.get(p, "").startswith("CONTINUE")}
         if not continuing:
             refuse("no comparison continued at look 1; there is no look 2")
-    recs = [json.loads(line) for line in open(path) if line.strip()]
+    recs = [json.loads(line) for line in open(path) if line.strip()]  # noqa: SIM115 -- read once
     validate(recs, look, continuing, manifest, load_wave2_commit(wave2_path or WAVE2_PATH))
     if look == 2:
         check_binding(state, recs, manifest_path)
@@ -297,7 +297,7 @@ def main(path: str, look: int, verdict_path: str, manifest_path: Path | str | No
             p = 2 * stats.t.sf(abs(d) / se, df) if se > 0 else (0.0 if d else 1.0)
             ci = (d - t95 * se, d + t95 * se)
             sim = (d - tsim * se, d + tsim * se)
-            rows.append((plat, ep, dict(d=d, se=se, df=df, ci=ci, sim=sim, p=p), None, lo_m, hi_m))
+            rows.append((plat, ep, {"d": d, "se": se, "df": df, "ci": ci, "sim": sim, "p": p}, None, lo_m, hi_m))
             pvals.append((p, len(rows) - 1))
     # Holm across all analysable endpoint-comparisons, at the per-look alpha.
     holm = set()

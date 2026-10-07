@@ -47,7 +47,7 @@ def _profile(depth: np.ndarray, r80_true: float) -> np.ndarray:
 @pytest.mark.parametrize("spacing", [1.0, 0.1])
 def test_r80_recovers_a_known_crossing_with_the_beam_entering_at_high_y(tmp_path, spacing):
     offset = 280.0
-    n = int(round(70.0 / spacing))
+    n = round(70.0 / spacing)
     y_centre = offset + (np.arange(n) + 0.5) * spacing
     depth = 350.0 - y_centre  # index 0 is the DEEPEST bin: the file is stored in +y order
     rec = _record(_run(_write(tmp_path, _profile(depth, 40.8), spacing, offset)))

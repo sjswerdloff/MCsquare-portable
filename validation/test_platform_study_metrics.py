@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0] if "/" in __file__ else ".")
-from platform_study_metrics import distal_level  # noqa: E402
+from platform_study_metrics import distal_level
 
 z = (np.arange(150) + 0.5) * 2.0  # voxel-centre depths 1, 3, ..., 299 mm
 failures = 0
