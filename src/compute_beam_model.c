@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_beam_model.h"
+#include "include/compute_aperture.h"
 
 
 double ConvertMuToProtons(double weight, double energy)
@@ -535,6 +536,13 @@ void BEV_to_CT_frame(Hadron_buffer *hadron, machine_parameters *mac, field_param
 
 
 
+// The stopping power of air (eV/cm) that MCsquare charges on a particle's straight path through air, for kinetic energy T
+// (eV). Air scatters nothing here; the aperture's opening charges the same loss (Simulate_Aperture).
+double Air_stopping_power(double T, double charge, double mass){
+  double energy = T / (UMeV*mass);
+  return charge * (9.6139e-9*pow(energy,4) - 7.0508e-6*pow(energy,3) + 2.0028e-3*pow(energy,2) - 2.7615e-1*energy + 2.0082e1) * 1.20479E-3 * 1E6;
+}
+
 void Transport_to_CT(Hadron_buffer *hadron, VAR_DATA CT_Length[3], DATA_config *config){
 
   if(hadron->x >= 0 && hadron->y >= 0 && hadron->z >= 0 && hadron->x <= CT_Length[0] && hadron->y <= CT_Length[1] && hadron->z <= CT_Length[2]) return;
@@ -579,9 +587,7 @@ void Transport_to_CT(Hadron_buffer *hadron, VAR_DATA CT_Length[3], DATA_config *
   hadron->y = new_position[1];
   hadron->z = new_position[2];
 
-  double energy = hadron->T / (UMeV*hadron->mass);
-  double SP_air = hadron->charge * (9.6139e-9*pow(energy,4) - 7.0508e-6*pow(energy,3) + 2.0028e-3*pow(energy,2) - 2.7615e-1*energy + 2.0082e1) * 1.20479E-3 * 1E6;
-  double dE = SP_air * Translation[i];
+  double dE = Air_stopping_power(hadron->T, hadron->charge, hadron->mass) * Translation[i];
   
   hadron->T = hadron->T - dE;
   if(hadron->T < (config->Ecut_Pro * UMeV)) hadron->type = Unknown;
@@ -669,9 +675,11 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
   ALIGNED_(64) int v_ControlPoint_index[VLENGTH];
   ALIGNED_(64) int v_spot_index[VLENGTH];
 
-  Hadron_buffer New_hadrons[100];
-  field_parameters *New_hadrons_field[100];
-  ControlPoint_parameters *New_hadrons_layer[100];
+  // Primaries plus the secondaries the range shifter and the aperture make (Simulate_Aperture refuses to overrun it)
+  enum { NEW_HADRONS_CAPACITY = 1024 };
+  Hadron_buffer New_hadrons[NEW_HADRONS_CAPACITY];
+  field_parameters *New_hadrons_field[NEW_HADRONS_CAPACITY];
+  ControlPoint_parameters *New_hadrons_layer[NEW_HADRONS_CAPACITY];
   int Nbr_New_hadrons = VLENGTH;
 
   int use_RS = 0;
@@ -700,7 +708,9 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
 
   // Aperture: after the range shifter (so its secondaries are collimated too), before the patient
   if(use_aperture == 1){
-    int removed = Apply_Aperture(New_hadrons, New_hadrons_layer, New_hadrons_field, Nbr_New_hadrons, machine);
+    int removed;
+    if(machine->Aperture_Material < 0) removed = Apply_Aperture(New_hadrons, New_hadrons_layer, New_hadrons_field, Nbr_New_hadrons, machine);
+    else removed = Simulate_Aperture(New_hadrons, New_hadrons_layer, New_hadrons_field, &Nbr_New_hadrons, NEW_HADRONS_CAPACITY, config, machine, material, RNG_Stream);
     #pragma omp atomic
     config->Particle_Absorbed_by_aperture += removed;
   }

@@ -127,6 +127,10 @@ struct machine_parameters
     int *RS_Material;
     double *RS_WET;
 
+    // Aperture: its material, or Aperture_Material < 0 for a black absorber (see Simulate_Aperture, Apply_Aperture)
+    int Aperture_Material;
+    double Aperture_Density;
+
     // Loic Grevillot beam model
     int mEnergy_order;
     double mEnergy_poly[poly_size];

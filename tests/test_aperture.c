@@ -9,6 +9,7 @@
 #include "include/struct.h"
 #include "include/compute_beam_model.h"
 #include "include/data_beam_model.h"
+#include "include/compute_aperture.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -33,6 +34,7 @@ static machine_parameters machine(void) {
   m.mDistanceSourcePatient = 410.0;  // mm
   m.mDistanceSMXToIsocenter = 1850.0;
   m.mDistanceSMYToIsocenter = 1850.0;
+  m.Aperture_Material = -1;  // as read_machine_parameters leaves it without Aperture parameters: a black absorber
   return m;
 }
 
@@ -253,6 +255,69 @@ static void test_plan_tags(void) {
   if (ok) Free_Plan_Parameters(ok);
 }
 
+// The opening at plane z is the isocentre polygon scaled by (SAD - z) / SAD.
+static void test_the_opening_shrinks_toward_the_source(void) {
+  machine_parameters m = machine();
+  double z = 20.0, k = (1850.0 - 200.0) / 1850.0;  // cm; the plane's scale
+  CHECK(Point_in_aperture_at(2.9 * k, 0, z, &square, &m), "just inside the scaled right edge");
+  CHECK(!Point_in_aperture_at(3.01 * k, 0, z, &square, &m), "just outside the scaled right edge");
+  CHECK(!Point_in_aperture_at(2.95, 0, z, &square, &m), "inside at the isocentre, outside up here");
+}
+
+static void test_the_safety_is_the_distance_to_the_nearest_wall(void) {
+  machine_parameters m = machine();
+  double cos_tilt = 1850.0 / hypot(1850.0, hypot(30.0, 20.0));
+  CHECK(fabs(Aperture_wall_safety(0, 0, 0, &square, &m) - 2.0 * cos_tilt) < 1e-9, "centre: the long edges, 20 mm away");
+  CHECK(fabs(Aperture_wall_safety(4.0, 0, 0, &square, &m) - 1.0 * cos_tilt) < 1e-9, "outside: 10 mm from the right edge");
+  CHECK(fabs(Aperture_wall_safety(4.0, 3.0, 0, &square, &m) - hypot(1.0, 1.0) * cos_tilt) < 1e-9, "past a corner: to the vertex");
+  double k = (1850.0 - 200.0) / 1850.0;
+  CHECK(fabs(Aperture_wall_safety(0, 0, 20.0, &square, &m) - 2.0 * k * cos_tilt) < 1e-9, "the distance scales with the plane");
+  double cos_tilt_ell = 1850.0 / hypot(1850.0, hypot(40.0, 20.0));  // its farthest vertex
+  CHECK(fabs(Aperture_wall_safety(1.0, 3.0, 0, &ell, &m) - 1.0 * cos_tilt_ell) < 1e-9, "in the L's upper arm: 10 mm to its sides");
+}
+
+// The property the stepper relies on: no straight segment shorter than the safety crosses a wall. Sampled densely along
+// segments in random directions from random points in and around the L, through the aperture's whole depth.
+static void test_no_step_within_the_safety_crosses_a_wall(void) {
+  machine_parameters m = machine();
+  unsigned int seed = 12345;
+  int crossings = 0, tried = 0;
+  for (int n = 0; n < 20000; n++) {
+    seed = seed * 1103515245u + 12345u; double x = -1.0 + 6.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double y = -1.0 + 6.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double z = 17.4 + 10.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double ct = -1.0 + 2.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double ph = 2 * M_PI * (seed >> 8) / 16777216.0;
+    double st = sqrt(1 - ct * ct), u = st * cos(ph), v = st * sin(ph), w = ct;
+    double s = Aperture_wall_safety(x, y, z, &ell, &m);
+    int inside = Point_in_aperture_at(x, y, z, &ell, &m);
+    tried++;
+    for (int k = 1; k <= 200; k++) {
+      double t = s * k / 200.0 * 0.999999;
+      if (Point_in_aperture_at(x + u * t, y + v * t, z + w * t, &ell, &m) != inside) { crossings++; break; }
+    }
+  }
+  CHECK(tried == 20000 && crossings == 0, "a step within the safety never changes inside/outside");
+
+  // Positive control: the same search with the safety doubled must find crossings, or it could not see one.
+  crossings = 0; seed = 12345;
+  for (int n = 0; n < 2000; n++) {
+    seed = seed * 1103515245u + 12345u; double x = -1.0 + 6.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double y = -1.0 + 6.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double z = 17.4 + 10.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double ct = -1.0 + 2.0 * (seed >> 8) / 16777216.0;
+    seed = seed * 1103515245u + 12345u; double ph = 2 * M_PI * (seed >> 8) / 16777216.0;
+    double st = sqrt(1 - ct * ct), u = st * cos(ph), v = st * sin(ph), w = ct;
+    double s = 2.0 * Aperture_wall_safety(x, y, z, &ell, &m);
+    int inside = Point_in_aperture_at(x, y, z, &ell, &m);
+    for (int k = 1; k <= 200; k++) {
+      double t = s * k / 200.0;
+      if (Point_in_aperture_at(x + u * t, y + v * t, z + w * t, &ell, &m) != inside) { crossings++; break; }
+    }
+  }
+  CHECK(crossings > 100, "with twice the safety, the search finds crossings");
+}
+
 int main(void) {
   test_point_in_polygon();
   test_rays_from_the_source_project_to_their_isocentre_point();
@@ -261,6 +326,9 @@ int main(void) {
   test_a_particle_not_moving_toward_the_isocentre_does_not_pass();
   test_a_particle_past_the_face_stops_the_run();
   test_plan_tags();
+  test_the_opening_shrinks_toward_the_source();
+  test_the_safety_is_the_distance_to_the_nearest_wall();
+  test_no_step_within_the_safety_crosses_a_wall();
   if (failures) {
     printf("%d check(s) failed\n", failures);
     return 1;

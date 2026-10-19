@@ -29,6 +29,8 @@ int read_machine_parameters(char* machine_name, machine_parameters *mac){
     fclose(machine);
 
     mac->RS_number = 0;
+    mac->Aperture_Material = -1;
+    mac->Aperture_Density = 0.0;
 
     int error;
 
@@ -177,6 +179,37 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  }
 */
 	  else break;
+	}
+    }
+    else if(strcmp(read, "Aperture parameters\n") == 0){
+	while(1){
+	  if(fgets(read,500,file) == NULL) break;
+	  read_token = strtok(read, "= \t#\r\n");
+	  if(read_token == NULL) break;
+	  else if(strcmp(read_token, "Aperture_material") == 0){
+	    read_token = strtok(NULL, "= \t#\r\n");
+	    if(read_token == NULL || !isUnsignedInt(read_token)){
+		printf("\n Error: \"%s\" is not a valid value for Aperture_material in \"%s\"\n\n", read_token, machine_name);
+		return 1;
+	    }
+	    mac->Aperture_Material = atoi(read_token);
+	  }
+	  else if(strcmp(read_token, "Aperture_density") == 0){
+	    read_token = strtok(NULL, "= \t#\r\n");
+	    if(read_token == NULL || !isUnsignedFloat(read_token) || !(atof(read_token) > 0)){
+		printf("\n Error: \"%s\" is not a valid value for Aperture_density in \"%s\"\n\n", read_token, machine_name);
+		return 1;
+	    }
+	    mac->Aperture_Density = atof(read_token);
+	  }
+	  else{
+	    printf("\n Error: unknown Aperture parameter \"%s\" in \"%s\"\n\n", read_token, machine_name);
+	    return 1;
+	  }
+	}
+	if(mac->Aperture_Material < 0 || mac->Aperture_Density <= 0){
+	  printf("\n Error: Aperture parameters need both Aperture_material and Aperture_density in \"%s\"\n\n", machine_name);
+	  return 1;
 	}
     }
     else if(strcmp(read, "Beam parameters\n") == 0){
@@ -678,7 +711,11 @@ static aperture_parameters* read_aperture(FILE *plan_file, const char *plan_name
 // Every control point with an aperture needs its field's aperture geometry: downstream of the nozzle exit and of the
 // virtual sources, and downstream of the range shifter in that layer, since particles are checked at the aperture's
 // faces after the range shifter. 0 when the plan is consistent.
-static int check_apertures(plan_parameters *plan, machine_parameters *machine, const char *plan_name){
+static int check_apertures(plan_parameters *plan, machine_parameters *machine, DATA_config *config, const char *plan_name){
+  if(machine->Aperture_Material == 0 || machine->Aperture_Material >= (int)config->Num_Materials){
+    printf("\n Error: Aperture_material %d is not a loaded material (1 to %u)\n\n", machine->Aperture_Material, config->Num_Materials - 1);
+    return 1;
+  }
   for(int l = 0; l < plan->NumberOfFields; l++){
     field_parameters *f = &plan->fields[l];
     for(int j = 0; j < f->NumberOfControlPoints; j++){
@@ -1098,7 +1135,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 
     fclose(plan_file);
 
-    if(check_apertures(plan, machine, plan_name) != 0) return NULL;
+    if(check_apertures(plan, machine, config, plan_name) != 0) return NULL;
 
     return plan;
 }
