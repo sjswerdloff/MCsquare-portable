@@ -1,0 +1,270 @@
+/*
+ * Tests of the fixed-aperture absorber (src/compute_beam_model.c: Point_in_aperture, Passes_aperture_face,
+ * Apply_Aperture) and of its plan tags (src/data_beam_model.c: ###ApertureIsocenterDistance, ###ApertureThickness,
+ * ####ApertureVertices).
+ *
+ * Built by `make test_aperture` with UBSan, as the other C tests.
+ */
+#include "include/define.h"
+#include "include/struct.h"
+#include "include/compute_beam_model.h"
+#include "include/data_beam_model.h"
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include <fcntl.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static int failures = 0;
+
+#define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL: %s (%s:%d)\n", msg, __FILE__, __LINE__); failures++; } } while (0)
+
+static double SQ_X[] = {-30, 30, 30, -30}, SQ_Y[] = {-20, -20, 20, 20};
+static aperture_parameters square = {4, SQ_X, SQ_Y};
+
+// An L: the square [0,40]x[0,40] without its top-right quarter [20,40]x[20,40].
+static double L_X[] = {0, 40, 40, 20, 20, 0}, L_Y[] = {0, 0, 20, 20, 40, 40};
+static aperture_parameters ell = {6, L_X, L_Y};
+
+static machine_parameters machine(void) {
+  machine_parameters m;
+  memset(&m, 0, sizeof m);
+  m.mDistanceSourcePatient = 410.0;  // mm
+  m.mDistanceSMXToIsocenter = 1850.0;
+  m.mDistanceSMYToIsocenter = 1850.0;
+  return m;
+}
+
+// A proton at the nozzle exit (41 cm) aimed from the virtual source at the isocentre-plane point (X, Y) mm.
+static Hadron_buffer aimed_at(double X, double Y) {
+  Hadron_buffer h;
+  memset(&h, 0, sizeof h);
+  double z = 410.0, sad = 1850.0;
+  h.x = X * (sad - z) / sad / 10.0;
+  h.y = Y * (sad - z) / sad / 10.0;
+  h.z = z / 10.0;
+  double u = X / sad, v = Y / sad, n = sqrt(u * u + v * v + 1.0);
+  h.u = u / n; h.v = v / n; h.w = -1.0 / n;
+  h.T = 100.0f * UMeV; h.M = 1; h.charge = 1; h.mass = 1;
+  h.type = Proton;
+  return h;
+}
+
+static void test_point_in_polygon(void) {
+  CHECK(Point_in_aperture(0, 0, &square), "centre of the square is inside");
+  CHECK(Point_in_aperture(29.9, 19.9, &square), "near a corner, inside");
+  CHECK(!Point_in_aperture(30.1, 0, &square), "just past the right edge is outside");
+  CHECK(!Point_in_aperture(0, -20.1, &square), "just below the bottom edge is outside");
+  CHECK(Point_in_aperture(10, 30, &ell), "the L's upper arm is inside");
+  CHECK(Point_in_aperture(30, 10, &ell), "the L's right arm is inside");
+  CHECK(!Point_in_aperture(30, 30, &ell), "the L's missing quarter is outside");
+  CHECK(!Point_in_aperture(-1, 10, &ell), "left of the L is outside");
+}
+
+// A ray from the virtual source is at the same isocentre-plane point at every face, so the faces agree.
+static void test_rays_from_the_source_project_to_their_isocentre_point(void) {
+  machine_parameters m = machine();
+  Hadron_buffer in = aimed_at(29.0, 0.0), out = aimed_at(31.0, 0.0);
+  for (double face = 17.4; face <= 27.4 + 1e-9; face += 5.0) {
+    CHECK(Passes_aperture_face(&in, &square, face, &m), "aimed 1 mm inside the edge passes every face");
+    CHECK(!Passes_aperture_face(&out, &square, face, &m), "aimed 1 mm outside the edge passes no face");
+  }
+}
+
+// A ray parallel to the axis is not from the source: its isocentre-plane projection grows upstream, so the two faces
+// disagree near the edge, and a black absorber needs both.
+static void test_the_faces_disagree_for_a_ray_not_from_the_source(void) {
+  machine_parameters m = machine();
+  Hadron_buffer h = aimed_at(0.0, 0.0);
+  h.x = 3.0;  // 30 mm off axis, moving along -z
+  // At 174 mm: 30 * 1850 / 1676 = 33.1 mm; at 274 mm: 30 * 1850 / 1576 = 35.2 mm. A 34 mm half-width splits them.
+  double X[] = {-34, 34, 34, -34}, Y[] = {-34, -34, 34, 34};
+  aperture_parameters a = {4, X, Y};
+  CHECK(Passes_aperture_face(&h, &a, 17.4, &m), "inside at the downstream face");
+  CHECK(!Passes_aperture_face(&h, &a, 27.4, &m), "outside at the upstream face");
+
+  ControlPoint_parameters cp;
+  memset(&cp, 0, sizeof cp);
+  cp.Aperture = &a;
+  field_parameters f;
+  memset(&f, 0, sizeof f);
+  f.Aperture_IsocenterDist = 17.4;
+  f.Aperture_Thickness = 10.0;
+  ControlPoint_parameters *layer[1] = {&cp};
+  field_parameters *field[1] = {&f};
+  CHECK(Apply_Aperture(&h, layer, field, 1, &m) == 1 && h.type == Unknown, "outside at the upstream face is absorbed");
+
+  // The other way round: steeper than the divergence, inside at the upstream face (projects to 30 mm) and outside at
+  // the downstream face (40 mm). Only the downstream check catches it.
+  double slope = (40.0 * 1676.0 / 1850.0 - 30.0 * 1576.0 / 1850.0) / 100.0;  // dx/dz, mm per mm
+  Hadron_buffer g = aimed_at(0.0, 0.0);
+  g.x = (30.0 * 1576.0 / 1850.0 - slope * (410.0 - 274.0)) / 10.0;
+  g.u = slope / sqrt(1 + slope * slope); g.v = 0; g.w = -1 / sqrt(1 + slope * slope);
+  CHECK(Passes_aperture_face(&g, &a, 27.4, &m), "inside at the upstream face");
+  CHECK(!Passes_aperture_face(&g, &a, 17.4, &m), "outside at the downstream face");
+  CHECK(Apply_Aperture(&g, layer, field, 1, &m) == 1 && g.type == Unknown, "outside at the downstream face is absorbed");
+}
+
+static void test_apply_removes_only_what_is_outside(void) {
+  machine_parameters m = machine();
+  Hadron_buffer h[4] = {aimed_at(0, 0), aimed_at(40, 0), aimed_at(40, 0), aimed_at(40, 0)};
+  h[3].type = Unknown;
+  ControlPoint_parameters with, without;
+  memset(&with, 0, sizeof with);
+  memset(&without, 0, sizeof without);
+  with.Aperture = &square;
+  without.Aperture = NULL;
+  field_parameters f;
+  memset(&f, 0, sizeof f);
+  f.Aperture_IsocenterDist = 17.4;
+  f.Aperture_Thickness = 10.0;
+  ControlPoint_parameters *layer[4] = {&with, &with, &without, &with};
+  field_parameters *field[4] = {&f, &f, &f, &f};
+  int removed = Apply_Aperture(h, layer, field, 4, &m);
+  CHECK(removed == 1, "one particle removed");
+  CHECK(h[0].type == Proton, "inside: kept");
+  CHECK(h[1].type == Unknown, "outside: removed");
+  CHECK(h[2].type == Proton, "a layer without an aperture: kept, wherever it is");
+  CHECK(h[3].type == Unknown, "already unknown: not counted again");
+}
+
+// A particle moving away from the isocentre, or across the beam, never reaches the face: it does not pass.
+static void test_a_particle_not_moving_toward_the_isocentre_does_not_pass(void) {
+  machine_parameters m = machine();
+  Hadron_buffer back = aimed_at(0, 0), across = aimed_at(0, 0);
+  back.u = 0; back.v = 0; back.w = 1;
+  across.u = 1; across.v = 0; across.w = 0;
+  CHECK(!Passes_aperture_face(&back, &square, 17.4, &m), "moving upstream: does not pass");
+  CHECK(!Passes_aperture_face(&across, &square, 17.4, &m), "moving across the beam: does not pass");
+}
+
+// A particle already past the face cannot be checked; the absorber refuses rather than guess.
+static void test_a_particle_past_the_face_stops_the_run(void) {
+  machine_parameters m = machine();
+  Hadron_buffer h = aimed_at(0, 0);
+  h.z = 10.0;
+  fflush(stdout);
+  pid_t pid = fork();
+  if (pid == 0) {
+    freopen("/dev/null", "w", stdout);
+    Passes_aperture_face(&h, &square, 17.4, &m);
+    _exit(0);
+  }
+  int status = 0;
+  waitpid(pid, &status, 0);
+  CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 1, "past the face: exit 1");
+}
+
+/* ---- plan tags ---- */
+
+static const char *PLAN_HEAD =
+    "#TREATMENT-PLAN-DESCRIPTION\n#PlanName\nt\n#NumberOfFractions\n1\n##FractionID\n1\n##NumberOfFields\n1\n"
+    "###FieldsID\n1\n#TotalMetersetWeightOfAllFields\n1.0\n\n#FIELD-DESCRIPTION\n###FieldID\n1\n"
+    "###FinalCumulativeMeterSetWeight\n1.0\n###GantryAngle\n0\n###PatientSupportAngle\n0\n###IsocenterPosition\n0 0 0\n";
+
+static plan_parameters *read_plan(const char *field_tags, const char *cp_tags) {
+  char path[] = "/tmp/test_aperture_plan_XXXXXX";
+  int fd = mkstemp(path);
+  FILE *f = fdopen(fd, "w");
+  fprintf(f, "%s%s###NumberOfControlPoints\n1\n\n#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####SpotTunnedID\n1\n"
+             "####CumulativeMetersetWeight\n0\n####Energy (MeV)\n100\n%s####NbOfScannedSpots\n1\n####X Y Weight\n0 0 1\n",
+          PLAN_HEAD, field_tags, cp_tags);
+  fclose(f);
+  static DATA_config config;
+  memset(&config, 0, sizeof config);
+  machine_parameters m = machine();
+  m.Beam_Model = UPenn;
+  static VAR_DATA E[2] = {90, 110}, P[2] = {1e8, 1e8};
+  m.Number_Energies = 2;
+  m.Nominal_Energies = E;
+  m.Proton_Per_MU = P;
+  fflush(stdout);
+  int saved = dup(1), devnull = open("/dev/null", O_WRONLY);
+  dup2(devnull, 1);
+  plan_parameters *plan = read_plan_parameters(path, &config, &m);
+  fflush(stdout);
+  dup2(saved, 1);
+  close(saved);
+  close(devnull);
+  unlink(path);
+  return plan;
+}
+
+static const char *GEOMETRY = "###ApertureIsocenterDistance\n174\n###ApertureThickness\n100\n";
+static const char *SQUARE = "####ApertureVertices\n4\n-30 -20\n30 -20\n30 20\n-30 20\n";
+
+static void test_plan_tags(void) {
+  plan_parameters *p = read_plan(GEOMETRY, SQUARE);
+  CHECK(p != NULL, "a plan with an aperture is read");
+  if (p) {
+    aperture_parameters *a = p->fields[0].ControlPoints[0].Aperture;
+    CHECK(a != NULL && a->NbVertices == 4 && a->X[1] == 30 && a->Y[3] == 20, "vertices as written, in mm");
+    CHECK(fabs(p->fields[0].Aperture_IsocenterDist - 17.4) < 1e-12 && fabs(p->fields[0].Aperture_Thickness - 10.0) < 1e-12,
+          "geometry in cm");
+    CHECK(p->NumberOfApertures == 1 && p->Apertures[0] == a, "the plan owns it");
+
+    plan_parameters *beam = Select_beam(p, 0);
+    CHECK(beam->fields[0].ControlPoints[0].Aperture == a && beam->Apertures == NULL && beam->NumberOfApertures == 0,
+          "a beam sub-plan borrows the aperture");
+    CHECK(beam->fields[0].Aperture_IsocenterDist == p->fields[0].Aperture_IsocenterDist
+          && beam->fields[0].Aperture_Thickness == p->fields[0].Aperture_Thickness, "and its geometry");
+    Free_Plan_Parameters(beam);
+
+    plan_parameters *spot = Init_single_spot_plan(p);
+    CHECK(spot->fields[0].ControlPoints[0].Aperture == NULL && spot->Apertures == NULL, "a beamlet starts without one");
+    Select_spot(p, spot, 0, 0, 0);
+    CHECK(spot->fields[0].ControlPoints[0].Aperture == a && spot->fields[0].Aperture_Thickness == p->fields[0].Aperture_Thickness,
+          "and borrows its spot's");
+    Free_Plan_Parameters(spot);
+    CHECK(p->fields[0].ControlPoints[0].Aperture->NbVertices == 4, "freeing the sub-plans left the aperture alone");
+    Free_Plan_Parameters(p);
+  }
+
+  plan_parameters *none = read_plan("", "");
+  CHECK(none != NULL && none->fields[0].ControlPoints[0].Aperture == NULL && none->NumberOfApertures == 0,
+        "a plan without aperture tags has none");
+  if (none) Free_Plan_Parameters(none);
+
+  struct { const char *field, *cp, *why; } bad[] = {
+      {GEOMETRY, "####ApertureVertices\n2\n0 0\n1 1\n", "two vertices"},
+      {GEOMETRY, "####ApertureVertices\n3\n0 0\n1 nan\n1 0\n", "a NaN vertex"},
+      {GEOMETRY, "####ApertureVertices\n3\n0 0\n1 1e999\n1 0\n", "an infinite vertex"},
+      {GEOMETRY, "####ApertureVertices\n3\n0 0\n1 1 1\n1 0\n", "a vertex with three numbers"},
+      {GEOMETRY, "####ApertureVertices\n3\n0 0\n1 1\n", "too few vertex lines"},
+      {GEOMETRY, "####ApertureVertices\n3\n0 0\n1 1\n1 0\n####ApertureVertices\n3\n0 0\n1 1\n1 0\n", "two apertures on one control point"},
+      {"", SQUARE, "vertices without the field's geometry"},
+      {"###ApertureIsocenterDistance\n174\n###ApertureThickness\n0\n", SQUARE, "zero thickness"},
+      {"###ApertureIsocenterDistance\n-1\n###ApertureThickness\n100\n", SQUARE, "a negative distance"},
+      {"###ApertureIsocenterDistance\n350\n###ApertureThickness\n100\n", SQUARE, "upstream of the nozzle exit"},
+      {GEOMETRY, "####RangeShifterSetting\nIN\n####IsocenterToRangeShifterDistance\n200\n####RangeShifterWaterEquivalentThickness\n50\n####ApertureVertices\n4\n-30 -20\n30 -20\n30 20\n-30 20\n",
+       "a range shifter downstream of the aperture's upstream face"},
+  };
+  for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+    char msg[160];
+    snprintf(msg, sizeof msg, "refused: %s", bad[i].why);
+    CHECK(read_plan(bad[i].field, bad[i].cp) == NULL, msg);
+  }
+
+  // The same range shifter upstream of the aperture is accepted (positive control for the refusal above).
+  plan_parameters *ok = read_plan(GEOMETRY, "####RangeShifterSetting\nIN\n####IsocenterToRangeShifterDistance\n300\n"
+                                            "####RangeShifterWaterEquivalentThickness\n50\n####ApertureVertices\n4\n-30 -20\n30 -20\n30 20\n-30 20\n");
+  CHECK(ok != NULL, "a range shifter upstream of the aperture is accepted");
+  if (ok) Free_Plan_Parameters(ok);
+}
+
+int main(void) {
+  test_point_in_polygon();
+  test_rays_from_the_source_project_to_their_isocentre_point();
+  test_the_faces_disagree_for_a_ray_not_from_the_source();
+  test_apply_removes_only_what_is_outside();
+  test_a_particle_not_moving_toward_the_isocentre_does_not_pass();
+  test_a_particle_past_the_face_stops_the_run();
+  test_plan_tags();
+  if (failures) {
+    printf("%d check(s) failed\n", failures);
+    return 1;
+  }
+  printf("test_aperture: all checks passed\n");
+  return 0;
+}

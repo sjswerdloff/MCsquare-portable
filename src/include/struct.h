@@ -349,6 +349,7 @@ struct DATA_config{
 
 	// Internal variables
 	unsigned int Particle_Generated_outside;
+	unsigned int Particle_Absorbed_by_aperture;
 	VAR_DATA Num_delivered_protons;
 	unsigned int Num_4DCT_phases;
 	unsigned int TotalNbrSpots;

@@ -121,6 +121,8 @@ plan_parameters* Spot_Sorting(DATA_config *config, int phase, plan_parameters *P
     partial_plan->fields[i].IsocenterPositionZ = Plan->fields[i].IsocenterPositionZ;
     partial_plan->fields[i].NumberOfControlPoints = Plan->fields[i].NumberOfControlPoints;
     partial_plan->fields[i].RS_Type = Plan->fields[i].RS_Type;
+    partial_plan->fields[i].Aperture_IsocenterDist = Plan->fields[i].Aperture_IsocenterDist;
+    partial_plan->fields[i].Aperture_Thickness = Plan->fields[i].Aperture_Thickness;
     partial_plan->fields[i].ControlPoints = (ControlPoint_parameters*)malloc(Plan->fields[i].NumberOfControlPoints * sizeof(ControlPoint_parameters));
     partial_plan->fields[i].ControlPoints_cumulative_PDF = (VAR_DATA*)malloc(Plan->fields[i].NumberOfControlPoints * sizeof(VAR_DATA));
   
@@ -134,6 +136,7 @@ plan_parameters* Spot_Sorting(DATA_config *config, int phase, plan_parameters *P
       partial_plan->fields[i].ControlPoints[j].RS_IsocenterDist = Plan->fields[i].ControlPoints[j].RS_IsocenterDist;
       partial_plan->fields[i].ControlPoints[j].RS_WET = Plan->fields[i].ControlPoints[j].RS_WET;
       partial_plan->fields[i].ControlPoints[j].RS_Thickness = Plan->fields[i].ControlPoints[j].RS_Thickness;
+      partial_plan->fields[i].ControlPoints[j].Aperture = Plan->fields[i].ControlPoints[j].Aperture;
       partial_plan->fields[i].ControlPoints[j].spots = (spot_parameters*)malloc(Plan->fields[i].ControlPoints[j].NbOfScannedSpots * sizeof(spot_parameters));
       partial_plan->fields[i].ControlPoints[j].Spots_cumulative_PDF = (VAR_DATA*)malloc(Plan->fields[i].ControlPoints[j].NbOfScannedSpots * sizeof(VAR_DATA));
 

@@ -637,6 +637,72 @@ void display_machine_parameters (machine_parameters *machine){
 }
 
 
+// A whole token that is a finite number; isFloat checks characters only and passes "1e999".
+static int parse_finite(const char *token, double *value){
+  if(token == NULL || *token == '\0') return 0;
+  char *end;
+  *value = strtod(token, &end);
+  return *end == '\0' && isfinite(*value);
+}
+
+// "####ApertureVertices": a line with the vertex count (3 to 100000), then one "X Y" line per vertex, in mm in the
+// isocentre plane. NULL, with the reason printed, on anything else.
+static aperture_parameters* read_aperture(FILE *plan_file, const char *plan_name){
+  char read[500], *read_token;
+  if(fgets(read, 500, plan_file) == NULL) return NULL;
+  read_token = strtok(read, " \t\r\n");
+  if(!isUnsignedInt(read_token) || atoi(read_token) < 3 || atoi(read_token) > 100000){
+    printf("\n Error: \"%s\" is not a valid vertex count (3 to 100000) for ApertureVertices in \"%s\"\n\n", read_token, plan_name);
+    return NULL;
+  }
+  aperture_parameters *a = (aperture_parameters*)malloc(sizeof(aperture_parameters));
+  a->NbVertices = atoi(read_token);
+  a->X = (double*)malloc(a->NbVertices * sizeof(double));
+  a->Y = (double*)malloc(a->NbVertices * sizeof(double));
+  for(int k = 0; k < a->NbVertices; k++){
+    char *x = NULL, *y = NULL, *extra = NULL;
+    if(fgets(read, 500, plan_file) != NULL){
+      x = strtok(read, " \t\r\n");
+      y = strtok(NULL, " \t\r\n");
+      extra = strtok(NULL, " \t\r\n");
+    }
+    if(!parse_finite(x, &a->X[k]) || !parse_finite(y, &a->Y[k]) || extra != NULL){
+      printf("\n Error: aperture vertex %d of %d is not two finite numbers in \"%s\"\n\n", k + 1, a->NbVertices, plan_name);
+      free(a->X); free(a->Y); free(a);
+      return NULL;
+    }
+  }
+  return a;
+}
+
+// Every control point with an aperture needs its field's aperture geometry: downstream of the nozzle exit and of the
+// virtual sources, and downstream of the range shifter in that layer, since particles are checked at the aperture's
+// faces after the range shifter. 0 when the plan is consistent.
+static int check_apertures(plan_parameters *plan, machine_parameters *machine, const char *plan_name){
+  for(int l = 0; l < plan->NumberOfFields; l++){
+    field_parameters *f = &plan->fields[l];
+    for(int j = 0; j < f->NumberOfControlPoints; j++){
+      ControlPoint_parameters *cp = &f->ControlPoints[j];
+      if(cp->Aperture == NULL) continue;
+      double upstream = f->Aperture_IsocenterDist + f->Aperture_Thickness;  // cm
+      if(f->Aperture_IsocenterDist < 0 || f->Aperture_Thickness <= 0){
+        printf("\n Error: field %d has aperture vertices but no ApertureIsocenterDistance and ApertureThickness in \"%s\"\n\n", f->FieldID, plan_name);
+        return 1;
+      }
+      if(upstream * 10 >= machine->mDistanceSourcePatient || upstream * 10 >= machine->mDistanceSMXToIsocenter
+         || upstream * 10 >= machine->mDistanceSMYToIsocenter){
+        printf("\n Error: field %d's aperture (%.1f mm to its upstream face) is not downstream of the nozzle exit and the sources in \"%s\"\n\n", f->FieldID, upstream * 10, plan_name);
+        return 1;
+      }
+      if(cp->RS_setting == RS_IN && cp->RS_WET > 0 && cp->RS_IsocenterDist < upstream){
+        printf("\n Error: field %d control point %d: the range shifter (%.1f mm) is not upstream of the aperture (%.1f mm) in \"%s\"\n\n", f->FieldID, cp->ControlPointIndex, cp->RS_IsocenterDist * 10, upstream * 10, plan_name);
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
+
 plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, machine_parameters *machine)
  {
 
@@ -663,6 +729,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
     plan->fields = NULL;
     plan->Fields_cumulative_PDF = NULL;
     plan->FieldsID = NULL;
+    plan->NumberOfApertures = 0;
+    plan->Apertures = NULL;
 
     // init plan
     strcpy(plan->PlanName, "");
@@ -744,6 +812,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	plan->fields[l].NumberOfControlPoints = 0;
 	plan->fields[l].RS_Type = none;
 	plan->fields[l].RS_num = -1;
+	plan->fields[l].Aperture_IsocenterDist = -1.0;
+	plan->fields[l].Aperture_Thickness = 0.0;
 
 	while(fgets(read, 500, plan_file) != NULL){
 	  read_token = strtok(read, " \t\r\n");
@@ -762,6 +832,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	    plan->fields[l].NumberOfControlPoints = 0;
 	    plan->fields[l].RS_Type = none;
 	    plan->fields[l].RS_num = -1;
+	    plan->fields[l].Aperture_IsocenterDist = -1.0;
+	    plan->fields[l].Aperture_Thickness = 0.0;
 	  }
 
 	  if(strcmp(read_token, "###FieldID") == 0){
@@ -834,6 +906,19 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	      printf("\n Error: \"%s\" is not a valid value for RangeShifterType in \"%s\"\n\n", read_token, plan_name);
 	    }
 	  }
+	  else if(strcmp(read_token, "###ApertureIsocenterDistance") == 0 || strcmp(read_token, "###ApertureThickness") == 0){
+	    int is_distance = strcmp(read_token, "###ApertureIsocenterDistance") == 0;
+	    double value;
+	    fgets(read, 500, plan_file);
+	    read_token = strtok(read, " \t\r\n");
+	    if(!parse_finite(read_token, &value) || value < 0 || (!is_distance && value == 0)){
+	      printf("\n Error: \"%s\" is not a valid value for %s in \"%s\"\n\n", read_token, is_distance ? "ApertureIsocenterDistance" : "ApertureThickness", plan_name);
+	      fclose(plan_file);
+	      return NULL;
+	    }
+	    if(is_distance) plan->fields[l].Aperture_IsocenterDist = value / 10.0;
+	    else plan->fields[l].Aperture_Thickness = value / 10.0;
+	  }
 	  else if(strcmp(read_token, "###NumberOfControlPoints") == 0){
 	    fgets(read, 500, plan_file);
 	    read_token = strtok(read, " \t\r\n");
@@ -869,6 +954,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 		    plan->fields[l].ControlPoints[j].RS_setting = RS_OUT;
 		    plan->fields[l].ControlPoints[j].RS_IsocenterDist = 40.0;
 		    plan->fields[l].ControlPoints[j].RS_WET = 0.0;
+		    plan->fields[l].ControlPoints[j].Aperture = NULL;
 		  }
 	  	}
 		else if(strcmp(read_token, "####SpotTunnedID") == 0){
@@ -920,6 +1006,20 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	    	  }
 	    	  else plan->fields[l].ControlPoints[j].RS_WET = atof(read_token) / 10.0;
 	  	}
+		else if(strcmp(read_token, "####ApertureVertices") == 0){
+		  aperture_parameters *a = read_aperture(plan_file, plan_name);
+		  if(a == NULL || plan->fields[l].ControlPoints[j].Aperture != NULL){
+		    if(a != NULL){
+		      printf("\n Error: control point %d has more than one ApertureVertices in \"%s\"\n\n", plan->fields[l].ControlPoints[j].ControlPointIndex, plan_name);
+		      free(a->X); free(a->Y); free(a);
+		    }
+		    fclose(plan_file);
+		    return NULL;
+		  }
+		  plan->Apertures = (aperture_parameters**)realloc(plan->Apertures, (plan->NumberOfApertures + 1) * sizeof(aperture_parameters*));
+		  plan->Apertures[plan->NumberOfApertures++] = a;
+		  plan->fields[l].ControlPoints[j].Aperture = a;
+		}
 		else if(strcmp(read_token, "####NbOfScannedSpots") == 0){
 	    	  fgets(read, 500, plan_file);
 	    	  read_token = strtok(read, " \t\r\n");
@@ -998,6 +1098,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 
     fclose(plan_file);
 
+    if(check_apertures(plan, machine, plan_name) != 0) return NULL;
+
     return plan;
 }
 
@@ -1073,6 +1175,13 @@ void Free_Plan_Parameters(plan_parameters *plan){
   if(plan->Fields_cumulative_PDF != NULL) free(plan->Fields_cumulative_PDF);
 
   if(plan->FieldsID != NULL) free(plan->FieldsID);
+
+  for(i = 0; i < plan->NumberOfApertures; i++){
+    free(plan->Apertures[i]->X);
+    free(plan->Apertures[i]->Y);
+    free(plan->Apertures[i]);
+  }
+  if(plan->Apertures != NULL) free(plan->Apertures);
 
   free(plan);
 

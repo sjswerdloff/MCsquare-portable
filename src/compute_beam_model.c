@@ -589,6 +589,52 @@ void Transport_to_CT(Hadron_buffer *hadron, VAR_DATA CT_Length[3], DATA_config *
 }
 
 
+// Even-odd rule: 1 when (x, y) is inside the polygon. A point exactly on an edge may fall either way.
+int Point_in_aperture(double x, double y, const aperture_parameters *a){
+  int inside = 0;
+  for(int i = 0, j = a->NbVertices - 1; i < a->NbVertices; j = i++){
+    if((a->Y[i] > y) != (a->Y[j] > y)
+       && x < (a->X[j] - a->X[i]) * (y - a->Y[i]) / (a->Y[j] - a->Y[i]) + a->X[i]) inside = !inside;
+  }
+  return inside;
+}
+
+// 1 when the particle's straight line crosses the plane face_cm (cm from the isocentre, beam's eye view) inside the
+// aperture. The aperture is given in the isocentre plane, so the crossing is projected there through the virtual
+// sources (SMX, SMY), the projection the spot positions use. A particle not moving toward the isocentre (w >= 0: a
+// wide-angle secondary or scatter from the range shifter) never reaches the face and does not pass. A particle already
+// downstream of the face cannot be checked; check_apertures rules that out, so it is refused here rather than guessed.
+int Passes_aperture_face(const Hadron_buffer *h, const aperture_parameters *a, double face_cm, const machine_parameters *mac){
+  if(h->z < face_cm){
+    printf("\n Error: a particle reached the aperture check at z = %f cm, past the face at %f cm\n", h->z, face_cm);
+    exit(1);
+  }
+  if(!(h->w < 0)) return 0;
+  double s = (h->z - face_cm) / fabs(h->w);
+  double z_mm = face_cm * 10.0;
+  double x_iso = (h->x + h->u * s) * 10.0 * mac->mDistanceSMXToIsocenter / (mac->mDistanceSMXToIsocenter - z_mm);
+  double y_iso = (h->y + h->v * s) * 10.0 * mac->mDistanceSMYToIsocenter / (mac->mDistanceSMYToIsocenter - z_mm);
+  return Point_in_aperture(x_iso, y_iso, a);
+}
+
+// A black absorber: a particle outside the opening at either face is removed (no transmission, no edge scatter).
+// Returns the number removed.
+int Apply_Aperture(Hadron_buffer *hadron, ControlPoint_parameters **layer_data, field_parameters **field_data, int Nbr_hadrons, const machine_parameters *mac){
+  int removed = 0;
+  for(int i = 0; i < Nbr_hadrons; i++){
+    const aperture_parameters *a = layer_data[i]->Aperture;
+    if(a == NULL || hadron[i].type == Unknown) continue;
+    const field_parameters *f = field_data[i];
+    if(!Passes_aperture_face(&hadron[i], a, f->Aperture_IsocenterDist + f->Aperture_Thickness, mac)
+       || !Passes_aperture_face(&hadron[i], a, f->Aperture_IsocenterDist, mac)){
+      hadron[i].type = Unknown;
+      removed++;
+    }
+  }
+  return removed;
+}
+
+
 void Transport_to_RangeShifter(Hadron_buffer *hadron, ControlPoint_parameters **layer_data, int Nbr_hadrons){
 
   int i;
@@ -629,6 +675,7 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
   int Nbr_New_hadrons = VLENGTH;
 
   int use_RS = 0;
+  int use_aperture = 0;
 
   // Generate new particles according to PBS plan
   int i;
@@ -642,12 +689,20 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
     New_hadrons_field[i] = &plan->fields[v_field_index[i]];
     New_hadrons_layer[i] = &plan->fields[v_field_index[i]].ControlPoints[v_ControlPoint_index[i]];
     if(New_hadrons_layer[i]->RS_setting == RS_IN && New_hadrons_layer[i]->RS_WET > 0) use_RS = 1;
+    if(New_hadrons_layer[i]->Aperture != NULL) use_aperture = 1;
   }
 
   // Range shifter simulation
   if(use_RS == 1){
     Transport_to_RangeShifter(New_hadrons, New_hadrons_layer, Nbr_New_hadrons);
     Simulate_RangeShifter(New_hadrons, New_hadrons_layer, New_hadrons_field, &Nbr_New_hadrons, config, machine, material, RNG_Stream);
+  }
+
+  // Aperture: after the range shifter (so its secondaries are collimated too), before the patient
+  if(use_aperture == 1){
+    int removed = Apply_Aperture(New_hadrons, New_hadrons_layer, New_hadrons_field, Nbr_New_hadrons, machine);
+    #pragma omp atomic
+    config->Particle_Absorbed_by_aperture += removed;
   }
 
   // Convert BEV to CT reference frame, simulate setup uncertainties, and translate all particles to CT
@@ -708,6 +763,9 @@ plan_parameters* Init_single_spot_plan(plan_parameters *Plan){
   Beamlet->fields[0].ControlPoints[0].NbOfScannedSpots = 1;
   Beamlet->fields[0].ControlPoints[0].spots = (spot_parameters*)malloc(sizeof(spot_parameters));
   Beamlet->fields[0].ControlPoints[0].Spots_cumulative_PDF = (VAR_DATA*)malloc(sizeof(VAR_DATA));
+  Beamlet->fields[0].ControlPoints[0].Aperture = NULL;
+  Beamlet->NumberOfApertures = 0;
+  Beamlet->Apertures = NULL;
   
   return Beamlet;
 }
@@ -730,6 +788,9 @@ void Select_spot(plan_parameters *Plan, plan_parameters *Beamlet, int FieldID, i
   Beamlet->fields[0].ControlPoints_cumulative_PDF[0] = Plan->fields[FieldID].ControlPoints[ControlPointID].spots[SpotID].Spot_Weight;
   Beamlet->fields[0].RS_Type = Plan->fields[FieldID].RS_Type;
   Beamlet->fields[0].RS_num = Plan->fields[FieldID].RS_num;
+  Beamlet->fields[0].Aperture_IsocenterDist = Plan->fields[FieldID].Aperture_IsocenterDist;
+  Beamlet->fields[0].Aperture_Thickness = Plan->fields[FieldID].Aperture_Thickness;
+  Beamlet->fields[0].ControlPoints[0].Aperture = Plan->fields[FieldID].ControlPoints[ControlPointID].Aperture;
   Beamlet->fields[0].ControlPoints[0].ControlPointIndex = Plan->fields[FieldID].ControlPoints[ControlPointID].ControlPointIndex;
   Beamlet->fields[0].ControlPoints[0].SpotTunnedID = Plan->fields[FieldID].ControlPoints[ControlPointID].SpotTunnedID;
   Beamlet->fields[0].ControlPoints[0].CumulativeMetersetWeight = Plan->fields[FieldID].ControlPoints[ControlPointID].spots[SpotID].Spot_Weight;
@@ -774,6 +835,10 @@ plan_parameters* Select_beam(plan_parameters *Plan, int Beam){
   beam_plan->fields[0].NumberOfControlPoints = Plan->fields[Beam].NumberOfControlPoints;
   beam_plan->fields[0].RS_Type = Plan->fields[Beam].RS_Type;
   beam_plan->fields[0].RS_num = Plan->fields[Beam].RS_num;
+  beam_plan->fields[0].Aperture_IsocenterDist = Plan->fields[Beam].Aperture_IsocenterDist;
+  beam_plan->fields[0].Aperture_Thickness = Plan->fields[Beam].Aperture_Thickness;
+  beam_plan->NumberOfApertures = 0;  // borrowed from Plan, which frees them
+  beam_plan->Apertures = NULL;
   beam_plan->fields[0].ControlPoints = (ControlPoint_parameters*)malloc(Plan->fields[Beam].NumberOfControlPoints * sizeof(ControlPoint_parameters));
   beam_plan->fields[0].ControlPoints_cumulative_PDF = (VAR_DATA*)malloc(Plan->fields[Beam].NumberOfControlPoints * sizeof(VAR_DATA));
 
@@ -788,6 +853,7 @@ plan_parameters* Select_beam(plan_parameters *Plan, int Beam){
     beam_plan->fields[0].ControlPoints[j].RS_IsocenterDist = Plan->fields[Beam].ControlPoints[j].RS_IsocenterDist;
     beam_plan->fields[0].ControlPoints[j].RS_WET = Plan->fields[Beam].ControlPoints[j].RS_WET;
     beam_plan->fields[0].ControlPoints[j].RS_Thickness = Plan->fields[Beam].ControlPoints[j].RS_Thickness;
+    beam_plan->fields[0].ControlPoints[j].Aperture = Plan->fields[Beam].ControlPoints[j].Aperture;
     beam_plan->fields[0].ControlPoints[j].spots = (spot_parameters*)malloc(Plan->fields[Beam].ControlPoints[j].NbOfScannedSpots * sizeof(spot_parameters));
     beam_plan->fields[0].ControlPoints[j].Spots_cumulative_PDF = (VAR_DATA*)malloc(Plan->fields[Beam].ControlPoints[j].NbOfScannedSpots * sizeof(VAR_DATA));
 

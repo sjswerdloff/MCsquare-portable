@@ -117,6 +117,10 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	./test_secondary_angle
 
 
+# The fixed-aperture absorber and its plan tags.
+test_aperture : tests/test_aperture.c $(TEST_SRC)
+	clang -Isrc tests/test_aperture.c $(TEST_SRC) -Xpreprocessor -fopenmp -I/opt/homebrew/opt/libomp/include -L/opt/homebrew/opt/libomp/lib -lomp -lpthread -lm -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -DVERSION='"test"' -o test_aperture
+	./test_aperture
 
 clean:
 	rm -f *~

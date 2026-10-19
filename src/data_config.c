@@ -578,6 +578,7 @@ int Parse_Config(DATA_config *config, char *file_name){
   CreateDir(config->Output_Directory);
 
   config->Particle_Generated_outside = 0;
+  config->Particle_Absorbed_by_aperture = 0;
   config->RangeShifter_enabled = 0;
   config->Water_Material_ID = 17;
   config->Current_Breathing_amplitude = 1.0;
