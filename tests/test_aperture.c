@@ -10,6 +10,9 @@
 #include "include/compute_beam_model.h"
 #include "include/data_beam_model.h"
 #include "include/compute_aperture.h"
+#include "include/compute_treatment_uncertainties.h"
+#include "include/data_config.h"
+#include "include/data_materials.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -219,6 +222,17 @@ static void test_plan_tags(void) {
     CHECK(spot->fields[0].ControlPoints[0].Aperture == a && spot->fields[0].Aperture_Thickness == p->fields[0].Aperture_Thickness,
           "and borrows its spot's");
     Free_Plan_Parameters(spot);
+
+    // The interplay simulation's per-phase plan (a malloc'd struct: every field it does not set is garbage).
+    static DATA_config config;
+    memset(&config, 0, sizeof config);
+    config.Num_4DCT_phases = 1;
+    config.Current_Breathing_period = 4.0;
+    plan_parameters *phase = Spot_Sorting(&config, 0, p);
+    CHECK(phase->Apertures == NULL && phase->NumberOfApertures == 0, "a phase's plan owns no apertures");
+    CHECK(phase->fields[0].ControlPoints[0].Aperture == a
+          && phase->fields[0].Aperture_IsocenterDist == p->fields[0].Aperture_IsocenterDist, "and borrows the plan's");
+    Free_Plan_Parameters(phase);
     CHECK(p->fields[0].ControlPoints[0].Aperture->NbVertices == 4, "freeing the sub-plans left the aperture alone");
     Free_Plan_Parameters(p);
   }
@@ -318,6 +332,84 @@ static void test_no_step_within_the_safety_crosses_a_wall(void) {
   CHECK(crossings > 100, "with twice the safety, the search finds crossings");
 }
 
+// Simulate_Aperture itself, through copper at nickel's stopping density, with the materials loaded as a run loads them.
+static Materials *materials;
+static DATA_config transport_config;
+
+static void load_materials(void) {
+  memset(&transport_config, 0, sizeof transport_config);
+  free(Init_Config(&transport_config));
+  transport_config.Water_Material_ID = 17;
+  materials = Init_materials(&transport_config.Num_Materials, &transport_config.Num_Components, &transport_config);
+}
+
+// One proton through the square aperture (faces at 17.4 and 27.4 cm); returns the number lost, and the list after.
+static int transport(Hadron_buffer *list, int *n, int capacity) {
+  machine_parameters m = machine();
+  m.Aperture_Material = 10;  // copper
+  m.Aperture_Density = 9.356;
+  static ControlPoint_parameters cp;
+  static field_parameters field;
+  memset(&cp, 0, sizeof cp);
+  memset(&field, 0, sizeof field);
+  cp.Aperture = &square;
+  field.Aperture_IsocenterDist = 17.4;
+  field.Aperture_Thickness = 10.0;
+  ControlPoint_parameters *layers[1024];
+  field_parameters *fields[1024];
+  for (int i = 0; i < capacity; i++) { layers[i] = &cp; fields[i] = &field; }
+  pcg32_random_t state;
+  pcg32_srandom_r(&state, 7, 0);
+  return Simulate_Aperture(list, layers, fields, n, capacity, &transport_config, &m, materials, &state);
+}
+
+// A proton at z cm, aimed from the virtual source at the isocentre-plane point (X, Y) mm.
+static Hadron_buffer from_source(double X, double Y, double z_cm, double T_MeV) {
+  Hadron_buffer h = aimed_at(X, Y);
+  double sad = 185.0, scale = (sad - z_cm) / (sad - h.z);
+  h.x *= scale; h.y *= scale; h.z = z_cm;
+  h.T = T_MeV * UMeV;
+  return h;
+}
+
+static void test_a_proton_through_the_opening_drifts_and_loses_only_air(void) {
+  Hadron_buffer list[1024];
+  int n = 1;
+  list[0] = from_source(5.0, -3.0, 30.0, 100.0);
+  Hadron_buffer in = list[0];
+  int lost = transport(list, &n, 1024);
+  Hadron_buffer *out = &list[0];
+  CHECK(lost == 0 && n == 1 && out->type == Proton, "through the opening, nothing is lost or made");
+  CHECK(out->z <= 17.4 && out->z > 17.4 - 3e-4, "it leaves at the downstream face");
+  double path = (in.z - out->z) / fabs(in.w);
+  CHECK(fabs(out->x - (in.x + in.u * path)) < 1e-5 && fabs(out->y - (in.y + in.v * path)) < 1e-5, "on its straight line");
+  CHECK(out->u == in.u && out->v == in.v && out->w == in.w, "with no scatter");
+  double want = Air_stopping_power(in.T, 1, 1) * path;  // the loss over ~13 cm of air, far below the energy's scale
+  double got = in.T - out->T;
+  CHECK(fabs(got - want) < 1e-3 * want, "losing the air's energy over the whole path, the drift above the aperture included");
+}
+
+static void test_a_proton_into_the_metal_far_from_a_wall_is_lost(void) {
+  Hadron_buffer list[1024];
+  int n = 1;
+  list[0] = from_source(0.0, 150.0, 30.0, 50.0);  // 13 cm outside the opening; 50 MeV stops in a few mm of copper
+  int lost = transport(list, &n, 1024);
+  int out = 0;
+  for (int i = 0; i < n; i++) out += list[i].type != Unknown;
+  CHECK(lost >= 1 && list[0].type == Unknown, "the proton is lost in the metal, and counted");
+  CHECK(out == 0, "and nothing it made leaves");
+}
+
+static void test_a_proton_above_the_aperture_not_heading_down_is_lost_untransported(void) {
+  Hadron_buffer list[1024];
+  int n = 1;
+  list[0] = from_source(0.0, 0.0, 30.0, 100.0);
+  list[0].w = -list[0].w;  // heading away from the isocentre
+  Hadron_buffer in = list[0];
+  int lost = transport(list, &n, 1024);
+  CHECK(lost == 1 && list[0].type == Unknown && list[0].z == in.z && list[0].T == in.T, "lost where it was");
+}
+
 int main(void) {
   test_point_in_polygon();
   test_rays_from_the_source_project_to_their_isocentre_point();
@@ -329,6 +421,10 @@ int main(void) {
   test_the_opening_shrinks_toward_the_source();
   test_the_safety_is_the_distance_to_the_nearest_wall();
   test_no_step_within_the_safety_crosses_a_wall();
+  load_materials();
+  test_a_proton_through_the_opening_drifts_and_loses_only_air();
+  test_a_proton_into_the_metal_far_from_a_wall_is_lost();
+  test_a_proton_above_the_aperture_not_heading_down_is_lost_untransported();
   if (failures) {
     printf("%d check(s) failed\n", failures);
     return 1;

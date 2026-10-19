@@ -105,6 +105,8 @@ plan_parameters* Spot_Sorting(DATA_config *config, int phase, plan_parameters *P
   partial_plan->fields = (field_parameters*)malloc(Plan->NumberOfFields * sizeof(field_parameters));
   partial_plan->Fields_cumulative_PDF = (VAR_DATA*)malloc(Plan->NumberOfFields * sizeof(VAR_DATA));
   partial_plan->FieldsID = (int*)malloc(Plan->NumberOfFields * sizeof(int));
+  partial_plan->NumberOfApertures = 0;  // borrowed from Plan, which frees them
+  partial_plan->Apertures = NULL;
 
   int i,j,k;
   for(i=0; i<Plan->NumberOfFields; i++){
