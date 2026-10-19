@@ -21,6 +21,33 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 #include "include/compute_aperture.h"
 
+#ifdef APERTURE_PHASE_SPACE
+// Validation only (build with -DAPERTURE_PHASE_SPACE; the file is $MCSQUARE_APERTURE_PS). For every proton entering the
+// aperture from upstream, a record of where a black absorber would let it reach the isocentre plane; for every proton
+// leaving through the downstream face, a record of where it does. Both drift to z = 0 in vacuum, so the two arms come
+// from the same incoming protons (the pairing of Clement's TOPAS vacuum test). A record is four floats: arm (0 black,
+// 1 transported), x and y at z = 0 (mm, beam's eye view), kinetic energy (MeV), and the direction cosines u and v; only
+// |y| < 10 and 0 <= x < 40 mm.
+#include <stdlib.h>
+static void Record_at_isocentre_plane(float arm, double x, double y, double z, double u, double v, double w, double T, double charge, double mass){
+  if(!(w < 0) || charge != 1 || mass != 1) return;
+  double path = z / -w;
+  float rec[6] = {arm, (float)((x + u * path) * 10.0), (float)((y + v * path) * 10.0), (float)(T / UMeV), (float)u, (float)v};
+  if(fabsf(rec[2]) >= 10.0f || rec[1] < 0.0f || rec[1] >= 40.0f) return;
+  #pragma omp critical(aperture_phase_space)
+  {
+    static FILE *ps = NULL;
+    if(ps == NULL){
+      const char *name = getenv("MCSQUARE_APERTURE_PS");
+      ps = fopen(name != NULL ? name : "aperture_ps.bin", "wb");
+      if(ps == NULL){ printf("\n Error: cannot open the aperture phase-space file\n"); exit(1); }
+    }
+    if(fwrite(rec, sizeof rec, 1, ps) != 1){ printf("\n Error: writing the aperture phase-space file failed\n"); exit(1); }
+    fflush(ps);
+  }
+}
+#endif
+
 // 1 when the point (cm, beam's eye view, z from the isocentre) lies in the opening's cross-section at its own plane.
 int Point_in_aperture_at(double x, double y, double z, const aperture_parameters *a, const machine_parameters *mac){
   double x_iso = x * 10.0 * mac->mDistanceSMXToIsocenter / (mac->mDistanceSMXToIsocenter - 10.0 * z);
@@ -236,6 +263,10 @@ int Simulate_Aperture(Hadron_buffer *hadron_list, ControlPoint_parameters **laye
         }
         else if(hadron.v_z[i] <= v_zd[i]){  // through
           Extract_particle(&hadron_list[Hadron_ID[i]], i, &hadron);
+#ifdef APERTURE_PHASE_SPACE
+          Hadron_buffer *o = &hadron_list[Hadron_ID[i]];
+          Record_at_isocentre_plane(1, o->x, o->y, o->z, o->u, o->v, o->w, o->T, o->charge, o->mass);
+#endif
           hadron.v_type[i] = Unknown;
           v_active[i] = 0;
         }
@@ -275,6 +306,15 @@ int Simulate_Aperture(Hadron_buffer *hadron_list, ControlPoint_parameters **laye
             lost++;
             continue;
           }
+#ifdef APERTURE_PHASE_SPACE
+          // The black arm: through the opening at both faces in a straight line, with the opening's air loss.
+          if(Passes_aperture_face(h, layer_data[j]->Aperture, h->z, machine) &&  // h->z is zu, as stored (float)
+              Passes_aperture_face(h, layer_data[j]->Aperture, zd, machine)){
+            double through = (zu - zd) / fabs(h->w);
+            double T_out = h->T - Air_stopping_power(h->T, h->charge, h->mass) * through;
+            Record_at_isocentre_plane(0, h->x, h->y, h->z, h->u, h->v, h->w, T_out, h->charge, h->mass);
+          }
+#endif
         }
         Insert_particle(&hadron, i, h);
         v_zd[i] = zd;
