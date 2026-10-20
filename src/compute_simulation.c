@@ -337,6 +337,7 @@ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_
   if(config->Robustness_Mode == 0 && config->Beamlet_Mode == 0){
     if(config->Particle_Generated_outside != 0) printf("\nNbr primaries simulated: %lu (%u generated outside the geometry) \n", Num_simulated_primaries, config->Particle_Generated_outside);
     else printf("\nNbr primaries simulated: %lu \n", Num_simulated_primaries);
+    if(config->Particle_Absorbed_by_aperture != 0) printf("Particles absorbed by the aperture: %u \n", config->Particle_Absorbed_by_aperture);
   }
 
   printf("MC computation time: %f s \n", (time_MC-time_init));
