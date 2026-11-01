@@ -47,7 +47,14 @@ jobs:
       - name: Verify build tools
         run: |
           clang --version
-          brew list libomp > /dev/null 2>&1 || brew install libomp
+          # Check for the two files the Makefile links against, not with `brew list`: on the runner's
+          # account brew first refreshes its API data and fails on a lock it cannot write, so a present
+          # libomp read as missing and the install then tried to upgrade it (PR #131, run 12832).
+          if [ -e /opt/homebrew/opt/libomp/lib/libomp.dylib ] && [ -e /opt/homebrew/opt/libomp/include/omp.h ]; then
+            echo "libomp present: $(readlink /opt/homebrew/opt/libomp)"
+          else
+            HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_UPGRADE=1 brew install libomp
+          fi
 
       - name: Build MCsquare_arm64
         run: make MCsquare_arm64
