@@ -9,6 +9,13 @@ on:
   pull_request:
     branches: [main]
 
+# A new push to a PR cancels that PR's run still in progress (Gitea 28 supports concurrency).
+# Pushes to main are never cancelled: their group is the commit, so each runs to the end.
+# The workflow name is in the group so CI and CI Windows never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     name: Lint (pre-commit)
