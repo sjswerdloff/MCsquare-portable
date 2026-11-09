@@ -45,13 +45,15 @@ env:
 jobs:
   build-up:
     name: Build B-up, OpenMCsquare + fix, icc (write-once)
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Build into $HOME/mcsq-builds
         run: |
           set -euo pipefail
@@ -93,11 +95,13 @@ jobs:
 
   build-pgcc:
     name: Build B-pgcc, portable, gcc 13 (write-once)
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Build into $HOME/mcsq-builds/portable-<commit12>
         run: |
           set -euo pipefail
@@ -121,11 +125,13 @@ jobs:
 
   build-picc:
     name: Build B-picc, portable, icc with upstream's flags (write-once)
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Build into $HOME/mcsq-builds/portable-<commit12>
         run: |
           set -euo pipefail
@@ -159,7 +165,7 @@ jobs:
   run:
     name: Run ${{ matrix.arm }} case ${{ matrix.case }}
     needs: [build-up, build-pgcc, build-picc]
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 300
     strategy:
       fail-fast: false
@@ -177,6 +183,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Verify binary, generate the case, run, record
         env:
           ARM: ${{ matrix.arm }}
