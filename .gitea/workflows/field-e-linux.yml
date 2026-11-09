@@ -46,7 +46,7 @@ env:
 jobs:
   run:
     name: Run ${{ matrix.arm }} at ${{ matrix.energy }} MeV
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 900
     strategy:
       fail-fast: false
@@ -58,6 +58,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Verify binary, generate the case, run
         env:
           ARM: ${{ matrix.arm }}
@@ -169,7 +171,7 @@ jobs:
     name: Pack the run tree (WSL2)
     needs: run
     if: ${{ always() }}
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 120
     steps:
       - name: Pack
@@ -267,7 +269,7 @@ jobs:
     name: Remove the run tree from the HP once the share copy is verified
     needs: upload
     if: ${{ always() }}
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 30
     steps:
       - name: Remove

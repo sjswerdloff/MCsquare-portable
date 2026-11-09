@@ -1,0 +1,27 @@
+# Checks .gitea/scripts/hp-d-floor.sh on the HP itself (#62): it must pass at the real floor and refuse at a floor
+# no drive can meet, so a script that always passes (or always refuses) turns this red.
+name: hp-d-floor check
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - .gitea/scripts/hp-d-floor.sh
+      - .gitea/workflows/hp-d-floor-check.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: hp-linux-canary
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Passes at 40 GB, refuses at 100000 GB
+        shell: bash -eo pipefail {0}
+        run: |
+          bash .gitea/scripts/hp-d-floor.sh 40
+          if bash .gitea/scripts/hp-d-floor.sh 100000; then
+            echo "::error::the floor check passed at 100000 GB: it can't refuse"
+            exit 1
+          fi
+          echo "refused at 100000 GB, as it should"

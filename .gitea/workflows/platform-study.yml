@@ -18,7 +18,7 @@ env:
 jobs:
   linux:
     name: Linux seed ${{ matrix.seed }}
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 170
     strategy:
       fail-fast: false
@@ -26,6 +26,8 @@ jobs:
         seed: [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Build, run, record
         run: |
           set -euo pipefail
