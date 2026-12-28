@@ -287,7 +287,8 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
   #endif
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-    if((hadron->v_T[i] - v_dE[i]) <= (config->Ecut_Pro * UMeV)){
+    // A finished lane can still hold its last energy, already scored, in v_T (#141).
+    if(hadron->v_type[i] != Unknown && (hadron->v_T[i] - v_dE[i]) <= (config->Ecut_Pro * UMeV)){
         v_dE[i] = hadron->v_T[i];
         hadron->v_type[i] = Unknown;
       }

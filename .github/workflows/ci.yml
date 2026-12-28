@@ -47,6 +47,9 @@ jobs:
       - name: Each deposit reaches the energy grid once (issue #137)
         run: make test_energy_grid
 
+      - name: A finished particle does not score again (issue #141)
+        run: make test_finished_lane
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output
