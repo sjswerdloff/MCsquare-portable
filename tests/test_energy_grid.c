@@ -53,12 +53,42 @@ static int check(VAR_COMPUTE density, int dose_weighting, int score_energy) {
   return failures;
 }
 
+// Every particle in the same voxel: a deposit loop that is vectorised would lose some of them (issue #139).
+static int check_shared_voxel(void) {
+  VAR_SCORING energy[1] = {0}, dose[1] = {0};
+  DATA_Scoring scoring;
+  DATA_config config;
+  memset(&scoring, 0, sizeof scoring);
+  memset(&config, 0, sizeof config);
+  scoring.Nbr_voxels = 1;
+  scoring.dose = dose;
+  scoring.energy = energy;
+  config.Score_Energy = 1;
+
+  ALIGNED_(64) int index[VLENGTH] = {0};
+  ALIGNED_(64) VAR_COMPUTE multiplicity[VLENGTH], dE[VLENGTH], density[VLENGTH], SPR[VLENGTH];
+  double want = 0;
+  for (int i = 0; i < VLENGTH; i++) {
+    multiplicity[i] = 2;
+    dE[i] = 1 + i;
+    density[i] = 0.25;
+    SPR[i] = 1;
+    want += 2.0 * (1 + i);
+  }
+  Energy_Scoring_from_index(&scoring, index, multiplicity, dE, density, SPR, &config);
+  if (energy[0] == want && dose[0] == want / 0.25) return 0;
+  printf("FAIL shared voxel: energy %g (expected %g), dose %g (expected %g)\n",
+         (double)energy[0], want, (double)dose[0], want / 0.25);
+  return 1;
+}
+
 int main(void) {
   const VAR_COMPUTE densities[] = {0.25, 1, 2};
   int failures = 0;
   for (int d = 0; d < 3; d++)
     for (int weighting = 0; weighting < 2; weighting++)
       for (int score_energy = 0; score_energy < 2; score_energy++) failures += check(densities[d], weighting, score_energy);
+  failures += check_shared_voxel();
   if (failures) return 1;
   printf("PASS: each deposit reaches the energy grid once, independent of density\n");
   return 0;
