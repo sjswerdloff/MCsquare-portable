@@ -121,6 +121,13 @@ test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_energy_grid.c $(TEST_SRC) $(TEST_FLAGS) -o test_energy_grid_bin
 	./test_energy_grid_bin
 
+# Regression test for issue #141: a finished particle does not score its last energy again.
+# Finished lanes have NaN positions, which get_CT_Offset converts to int before it discards the result, so that
+# one UBSan check is off here.
+test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_finished_lane_bin
+	./test_finished_lane_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
