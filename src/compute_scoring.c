@@ -223,15 +223,13 @@ void Energy_Scoring_from_index(DATA_Scoring *scoring, int *v_index, VAR_COMPUTE 
     if(v_scored_value[i] != 0.0 && v_index[i] >= 0) scoring->dose[v_index[i]] += v_scored_value[i];
   }
 
+  if(config->Score_Energy == 1){
     #pragma omp simd
-  for (int i = 0; i < VLENGTH; i++) {
-    if(config->Score_Energy == 1){
-        v_scored_value[i] = v_multiplicity[i] * v_dE[i];
-    
-        for(i=0; i<VLENGTH; i++){
-          if(v_scored_value[i] != 0.0 && v_index[i] >= 0) scoring->energy[v_index[i]] += v_scored_value[i];
-        }
-      }
+    for (int i = 0; i < VLENGTH; i++) v_scored_value[i] = v_multiplicity[i] * v_dE[i];
+
+    for(i=0; i<VLENGTH; i++){
+      if(v_scored_value[i] != 0.0 && v_index[i] >= 0) scoring->energy[v_index[i]] += v_scored_value[i];
+    }
   }
 
 }

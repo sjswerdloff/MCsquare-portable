@@ -116,6 +116,11 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
+# Regression test for issue #137: each deposit reaches the energy grid exactly once.
+test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_energy_grid.c $(TEST_SRC) $(TEST_FLAGS) -o test_energy_grid_bin
+	./test_energy_grid_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
