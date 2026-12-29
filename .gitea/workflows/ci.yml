@@ -76,6 +76,9 @@ jobs:
       - name: Secondary emission angles follow the angular table (issue #16)
         run: make test_angle
 
+      - name: Scattering uses each particle's own mass (issue #136)
+        run: make test_scattering_mass
+
       - name: Each deposit reaches the energy grid once (issue #137)
         run: make test_energy_grid
 

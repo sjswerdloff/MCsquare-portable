@@ -439,7 +439,7 @@ void Compute_MS_Fippel(Hadron *hadron, VAR_COMPUTE *v_s, VAR_COMPUTE *v_X0, VAR_
 
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-      v_result[i] = (CONST_MS_Fippel*UMeV * hadron->v_charge[i] / (hadron->v_beta2[i]*hadron->v_gamma[i]*MC2_PRO)) * sqrt(v_s[i]/v_X0[i]);
+      v_result[i] = (CONST_MS_Fippel*UMeV * hadron->v_charge[i] / (hadron->v_beta2[i]*hadron->v_gamma[i]*hadron->v_mass[i]*MC2_PRO)) * sqrt(v_s[i]/v_X0[i]);
   }
 
   return;
