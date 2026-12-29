@@ -100,6 +100,9 @@ jobs:
           python3 tests/test_let_phases.py run ./MCsquare_arm64
           python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
 
+      - name: Nuclear cross sections at the ends of the energy range (issue #154)
+        run: make test_nuclear_range
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

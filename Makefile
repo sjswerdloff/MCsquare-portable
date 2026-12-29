@@ -154,6 +154,12 @@ test_let_accumulation : tests/test_let_accumulation.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_let_accumulation.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_let_accumulation_bin
 	./test_let_accumulation_bin
 
+# Regression test for issue #154: the nuclear cross sections at the ends of the energy range against the ICRU 63
+# numbers in Materials/. With the address sanitizer too: the table gained a row and is read at its end.
+test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_nuclear_range.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_range_bin
+	./test_nuclear_range_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

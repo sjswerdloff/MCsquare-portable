@@ -19,6 +19,7 @@ test_finished_lane_bin
 test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin
+test_nuclear_range_bin
 test_let_slow_ions_bin
 test_let_accumulation_bin
 *.dSYM/

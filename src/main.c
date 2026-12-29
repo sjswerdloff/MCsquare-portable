@@ -209,6 +209,10 @@ int main(int argc, char *argv[]){
     return 1;
   }
   if(config.Export_Beam_dose == 1) config.Num_Primaries = (unsigned long)config.Num_Primaries / plan->NumberOfFields;
+  // The nuclear data end at NUCLEAR_MAX_MEV (issue #154). The run goes on; it says what it leaves out.
+  if(config.Simulate_Nuclear_Interactions == 1 && Plan_max_energy(plan) > NUCLEAR_MAX_MEV){
+    printf("\n Warning: the plan asks for %.3f MeV. The nuclear data end at %.0f MeV: above that energy no nuclear interaction is simulated.\n\n", Plan_max_energy(plan), NUCLEAR_MAX_MEV);
+  }
 //  display_plan_parameters(plan);
 
   error = Init_RangeShifter_Data(plan, &machine, material, &config);

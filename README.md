@@ -121,7 +121,7 @@ libomp on macOS:
 
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
-     test_let_track_end test_let_options
+     test_let_track_end test_let_options test_nuclear_range
 tests/test_long_output_path.sh ./MCsquare_portable
 ```
 
@@ -148,6 +148,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   [OpenMCsquare work item 42](https://gitlab.com/openmcsquare/MCsquare/-/work_items/42), with the patch
   (`validation/topas/openmcsquare/fix_secondary_angle_energy.patch`). Whether the corrected dose is closer
   to physical dose has not been shown.
+- **Nuclear interactions between 249 and 250 MeV** (`make test_nuclear_range`). The ICRU 63 data go to 250 MeV, but
+  upstream's table stops one row short and no nuclear interaction happens from 249 MeV up. The data are now used up
+  to 250 MeV. Above 250 MeV there are no data and no nuclear interaction, as before; the run now says so when a plan
+  asks for more than 250 MeV. See `validation/nuclear_range/REPORT.md`.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
