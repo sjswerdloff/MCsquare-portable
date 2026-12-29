@@ -214,7 +214,10 @@ Source commits `48261183`, `304b4565` and `47c28400` on this branch; results in 
 
 **The dose is unchanged.** `dose_identity.sh`, 1 thread, seed 7, 2e5 primaries, engine before against engine after: `Dose.raw` is
 byte-identical in all 12 cases (water and layered; nuclear off and on; LET off, LET on, LET on with both options); a control with
-another seed differs (`dose_identity.log`).
+another seed differs (`dose_identity.log`). The far-face change cannot reach the dose: `get_single_scoring_index` serves
+only the LET and prompt-gamma scorers, and the dose uses the vector version. A LET or prompt-gamma deposit exactly on the far
+face used to be written past the grid and is now dropped. `dose_identity.sh` needs the phantoms, tables and beam files of
+`~/ai/shared/gpu-mc-step1` on the Studio and an engine built before and after the change; they are not in the repository.
 
 **Tests** (`make test_let_track_end`, `make test_let_options`; in both CI files). `test_let_track_end` uses nothing new, so it
 builds against the source before the fix, where 11 checks fail: the four stopping steps score 0.0000 MeV where 0.4 or 0.6 MeV is
