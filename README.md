@@ -120,7 +120,7 @@ The C regression tests run with UndefinedBehaviorSanitizer. They build with gcc 
 libomp on macOS:
 
 ```
-make test_transport test_remove_tmp test_material_labels test_angle test_scattering_mass test_energy_grid test_finished_lane \
+make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options
 tests/test_long_output_path.sh ./MCsquare_portable
 ```

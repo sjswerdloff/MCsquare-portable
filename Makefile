@@ -116,10 +116,10 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
-# Regression test for issue #136: scattering uses each particle's own mass.
-test_scattering_mass : tests/test_scattering_mass.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_scattering_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_scattering_mass_bin
-	./test_scattering_mass_bin
+# Regression test for issue #136: scattering and energy loss use each particle's own mass.
+test_ion_mass : tests/test_ion_mass.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_ion_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_ion_mass_bin
+	./test_ion_mass_bin
 
 # Regression test for issue #137: each deposit reaches the energy grid exactly once.
 test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
