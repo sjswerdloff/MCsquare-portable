@@ -111,6 +111,8 @@ static void test_refused_settings(void) {
   CHECK(Check_LET_Config(&c) == 0, "StopPow with the default cut-off is accepted");
   c.Ecut_Pro = 2.5;
   CHECK(Check_LET_Config(&c) != 0, "StopPow with a cut-off above the end-of-track table is refused");
+  c.Ecut_Pro = 0.1;
+  CHECK(Check_LET_Config(&c) != 0, "StopPow with a cut-off below the first row of the stopping-power table is refused");
   c.Score_LET = 0;
   CHECK(Check_LET_Config(&c) == 0, "the same cut-off without LET is accepted");
   c = config; c.LET_Calculation_Method = 0;

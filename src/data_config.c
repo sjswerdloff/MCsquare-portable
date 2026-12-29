@@ -617,6 +617,11 @@ int Check_LET_Config(DATA_config *config){
     printf("\n Error: LET with StopPow needs E_Cut_Pro of at most %.1f MeV: the end-of-track stopping powers (NIST PSTAR, in compute_scoring.c) stop there.\n\n", LET_END_TMAX);
     return 1;
   }
+  else if(config->Ecut_Pro < PSTAR_BIN){
+    // Measured (validation/let/REPORT.md, section 7): with 0.1 MeV the LET at R80 is 7.5% low.
+    printf("\n Error: LET with StopPow needs E_Cut_Pro of at least %.1f MeV: below it the ordinary steps read the first row of the stopping-power table, a straight line to zero, and the LET comes out low.\n\n", PSTAR_BIN);
+    return 1;
+  }
 
   return 0;
 }
