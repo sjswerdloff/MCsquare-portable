@@ -143,11 +143,17 @@ differs from Binary cascade by about as much, with the other sign.
    | 100 | 0.136 | 0.068 | 24.69 | 25.94 |
    | 150 | 0.196 | 0.098 | 34.38 | 36.26 |
 
-   Whether this is an error depends on what ICRU 63's tables mean by a listed energy (a point, or the upper edge of a bin);
-   **the printed report was not consulted**, so it is a candidate, not a finding. Its worth to the LET was measured with a
+   **Settled afterwards (`icru_energy_convention.py`): a listed energy is the centre of its bin, and neither column above is the
+   right spectrum.** The public ENDF/B-VIII.0 evaluation comes from the same calculations. Binned on the table's grid, it fits
+   the table within 2 to 7% with centred bins, and within 13 to 23% with either edge. The table also leaves out the protons
+   below half a grid step, about 5% of them. The engine's shift and that omission nearly cancel in the mean energy: at 150 MeV
+   in oxygen the evaluation gives 34.2 to 34.3 MeV, the engine 34.4, centred bins alone 36.3. So the rule must not be changed
+   by itself. What is left is the shape: the engine has 20% of the protons in the first interval, and the evaluation 16%.
+
+   Before that was known, the worth of the "area" rule to the LET was measured with a
    what-if build (`whatif_area.patch`, protons only, a copy on the Studio): the true LET changes by +0.012(3) on the axis at 20-30 mm, -0.005(5) and +0.071(1) in the two ring places, +0.019(1) and +0.006(1) over the whole cross-section (20-30 and 100-110 mm). It moves the engine
    towards TOPAS over the whole cross-section and away from it on the axis; it does not explain the gap. It would change the
-   dose (secondary protons carry 5% more energy at 150 MeV); that was not measured. Not fixed.
+   dose (secondary protons carry 5% more energy at 150 MeV, which is now known to be wrong). Not fixed.
 
 3. **`Simulate_Secondary_Protons False` does not stop hydrogen recoil protons.** `Compute_Elastic_PP`
    (`compute_nuclear_interaction.c:227-274`) never reads the switch; `:389` (inelastic) does. Seen in the run: with the switch
