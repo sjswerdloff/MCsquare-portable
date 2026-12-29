@@ -1,6 +1,8 @@
 # Why the engine's proton LET is above TOPAS with nuclear interactions on
 
 30 December 2026. Engine: this branch at `e0a2829f` (the LET fix), built on the Studio. OpenTOPAS 4.3.0, Geant4 11.3.2.
+The engine runs were made before #153 (slow deuterons and alphas) and #155 (own mass in scattering and energy loss, last elastic
+bin) and were not repeated.
 150 MeV, one pencil (sigma 3 mm), water, protons only (`LET_Protons_Only`), StopPow. One energy and one phantom: a careful
 check, not a formal study. The plan, with what each outcome would rule out, is `PLAN.md`; it was committed (`5ddbaab`) before
 any result was read. All tables are in `results.md` (written by `analyse_gap.py`); the numbers below are copied from it.
@@ -14,11 +16,11 @@ last step then starts at up to 0.5 MeV, where the stopping power is 41 keV/um, w
 protons end everywhere in the plateau, so the plateau reads low wherever they matter.
 
 **No engine error was found that explains the gap.** The engine's own table (0.5 MeV rows) adds 0.3% or less here. What is
-left after the scorer is a difference between nuclear models, of either sign depending on region and depth. In the rings it
-is of the size by which two Geant4 models differ from each other. On the axis near the entrance a remainder of 4% (three
+left after the scorer has either sign, depending on region and depth. In the rings it is of the size by which two Geant4 nuclear
+models differ from each other, so a difference between nuclear models is enough to account for it. On the axis near the entrance a remainder of 4% (three
 standard errors) is larger than that, and its cause was **not separated**.
 
-| region, depth | gap: engine - TOPAS lookup 0.01 mm | TOPAS scorer | engine's table (at most) | nuclear models (engine - TOPAS, both "true") | yardstick: Bertini - Binary cascade |
+| region, depth | gap: engine - TOPAS lookup 0.01 mm | TOPAS scorer | engine's table (at most) | left over (engine - TOPAS, both "true") | yardstick: Bertini - Binary cascade |
 |---|---|---|---|---|---|
 | axis, 20-30 mm | +0.050(8) | +0.018(1) | +0.002(0) | +0.031(9) | -0.001(11) |
 | ring 10-20 mm, 100-110 mm | +0.171(16) | +0.094(2) | +0.007(0) | +0.070(17) | +0.037(17) |
@@ -26,11 +28,11 @@ standard errors) is larger than that, and its cause was **not separated**.
 | whole cross-section, 20-30 mm | -0.000(2) | +0.033(0) | +0.002(0) | -0.036(3) | +0.003(4) |
 | whole cross-section, 100-110 mm | -0.025(3) | +0.036(0) | +0.002(0) | -0.064(3) | +0.034(5) |
 
-Shares of the gap. axis, 20-30 mm: the gap is 7% of the TOPAS value; scorer 36%, table 4%, models 62% of it. ring 10-20 mm, 100-110 mm: the gap is 9% of the TOPAS value; scorer 55%, table 4%, models 41% of it. ring 20-40 mm, 140-150 mm: the gap is 5% of the TOPAS value; scorer 83%, table 6%, models 10% of it.
+Shares of the gap. axis, 20-30 mm: the gap is 7% of the TOPAS value; scorer 36%, table 4%, left over 62% of it. ring 10-20 mm, 100-110 mm: the gap is 9% of the TOPAS value; scorer 55%, table 4%, left over 41% of it. ring 20-40 mm, 140-150 mm: the gap is 5% of the TOPAS value; scorer 83%, table 6%, left over 10% of it.
 
-- **Rings:** in the 20-40 mm ring the nuclear-model part is not separated from zero. In the 10-20 mm ring it is +0.070(17), four
+- **Rings:** in the 20-40 mm ring what is left over is not separated from zero. In the 10-20 mm ring it is +0.070(17), four
   standard errors, on the same side of Binary cascade as Bertini (+0.037(17)), and the engine is not above Bertini itself (2.147(2)
-  against 2.162(2)). Ordinary model difference.
+  against 2.162(2)). That is consistent with an ordinary model difference.
 - **Axis, 20-30 mm:** the scorer explains about a third. The rest, +0.031(9), is 4% of the LET and three standard errors, and the
   two Geant4 lists agree with each other there (-0.001(11); TOPAS "true" is 0.763(9), 0.764(1) and 0.764(11) in its three arms, the
   engine 0.794(2)). By the plan's rule this is not explained by the choice of nuclear model within Geant4. It sits in the
@@ -161,12 +163,12 @@ differs from Binary cascade by about as much, with the other sign.
    primaries cannot have there. Default runs are not affected. Not fixed.
 
 4. Noticed while reading, unrelated to LET: `compute_nuclear_interaction.c:300`, the last angular bin of nuclear elastic
-   scattering starts at `cos(175.5 deg)` where the table's bin (`data_nuclear.c:144`) starts at 177.5. Read only.
+   scattering started at `cos(175.5 deg)` where the table's bin (`data_nuclear.c:144`) starts at 177.5. Fixed since, in #155.
 
 ## Not checked, and what I am unsure of
 
 - One energy, one phantom, one voxel size; no layered phantom, no spread-out peak. Depths beyond 150 mm in the rings.
-- ICRU 63's tabulation convention (item 2). Upstream MCsquare was not compared for item 2 or 3.
+- Upstream MCsquare was not compared for item 2 or 3.
 - The dose effect of item 2. Deuterons and alphas (the same sampling lines) were not touched in the what-if.
 - Neutron-made protons against hydrogen recoils in TOPAS (e): one run without elastic scattering removes both.
 - The TOPAS "true" tally rests on continuous slowing down for the end of a step; its support is the nuclear-off agreement with
