@@ -24,7 +24,7 @@ BDL_Plan_File 			PlanPencil.txt			# Path to the treatment plan file. Default: Pl
 
 ### Physical parameters
 Simulate_Nuclear_Interactions	True	# Enable/Disable the simulation of nuclear interactions. Default: True
-Simulate_Secondary_Protons	True	# Enable/Disable the simulation of secondary protons (emitted during nuclear interactions). Default: True
+Simulate_Secondary_Protons	True	# Enable/Disable the simulation of secondary protons (emitted during nuclear interactions, recoil protons from hydrogen included). False: their energy is deposited where they are produced. Default: True
 Simulate_Secondary_Deuterons	True	# Enable/Disable the simulation of secondary deuterons (emitted during nuclear interactions). Default: True
 Simulate_Secondary_Alphas	True	# Enable/Disable the simulation of secondary alphas (emitted during nuclear interactions). Default: True
 

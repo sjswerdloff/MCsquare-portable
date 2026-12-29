@@ -103,6 +103,9 @@ jobs:
       - name: Beamlets that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
 
+      - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
+        run: make test_secondary_protons_off
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

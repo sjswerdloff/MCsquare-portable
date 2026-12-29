@@ -71,6 +71,9 @@ jobs:
       - name: Beamlets that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 
+      - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
+        run: make test_secondary_protons_off
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output
