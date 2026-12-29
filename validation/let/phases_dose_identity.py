@@ -24,6 +24,8 @@ ROBUST = [
 ]  # fmt: skip
 FOUR_D = ["4D_Mode True", "Field_type Displacement"]
 # mode: (config lines, fractions in the plan, is the LET combined from several runs?)
+# Beamlets in parallel with 2 fractions were a twelfth mode when section 9 of REPORT.md was written; the engine now refuses
+# them (issue #150). One by one they still run here, because the plan has a single spot.
 MODES = {
     "plain, LET off": (["LET_MHD_Output False"], 1, False),
     "plain": ([], 1, False),
@@ -33,7 +35,6 @@ MODES = {
     "4D accumulated, beamlets one by one": ([*FOUR_D, "4D_Dose_Accumulation True", "Beamlet_Mode True", "Beamlet_Parallelization False"], 1, True),
     "random scenarios, 1 fraction": (ROBUST, 1, False),
     "random scenarios, 2 fractions": (ROBUST, 2, True),
-    "random scenarios, 2 fractions, beamlets in parallel": ([*ROBUST, "Beamlet_Mode True", "Beamlet_Parallelization True"], 2, True),
     "random scenarios, 2 fractions, beamlets one by one": ([*ROBUST, "Beamlet_Mode True", "Beamlet_Parallelization False"], 2, True),
     "random scenarios, 4D one phase a scenario, 2 fractions": ([*ROBUST, *FOUR_D, "4D_Dose_Accumulation False"], 2, True),
     "random scenarios, 4D accumulated, 2 fractions": ([*ROBUST, *FOUR_D, "4D_Dose_Accumulation True"], 2, True),

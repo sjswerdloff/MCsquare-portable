@@ -627,6 +627,21 @@ int Check_LET_Config(DATA_config *config){
 }
 
 
+// Fractions are summed only with random scenarios (Scenarios_selection_random). One fraction is one pass over all beamlets,
+// but Run_simulation_beamlet keeps its sums in local variables, lost after the pass, and Run_simulation has one buffer
+// for all beamlets: the second fraction would be summed through invalid pointers (issue #150). A single spot computed
+// without Beamlet_Parallelization is safe. Returns 0 when the settings are usable. Call it once the plan is read.
+int Check_Beamlet_Fractions(DATA_config *config, int NumberOfFractions){
+
+  if(config->Beamlet_Mode == 0 || config->Robustness_Mode == 0 || config->Scenario_selection != 1) return 0;
+  if(NumberOfFractions <= 1) return 0;
+  if(config->Beamlet_Parallelization == 0 && config->TotalNbrSpots <= 1) return 0;
+
+  printf("\n Error: beamlets cannot be summed over the %d fractions of this plan. With Beamlet_Mode, Robustness_Mode and Scenario_selection Random, the plan must have 1 fraction. Set #NumberOfFractions to 1 in the plan, or use Scenario_selection All or ReducedSet, or Beamlet_Mode False.\n\n", NumberOfFractions);
+  return 1;
+}
+
+
 void display_config(DATA_config *config){
 
 if(config->Num_Threads <= 0) printf("\n\nNum threads = auto (%d)\n", omp_get_num_procs()+config->Num_Threads);

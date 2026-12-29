@@ -208,6 +208,7 @@ int main(int argc, char *argv[]){
     Free_Plan_Parameters(plan);
     return 1;
   }
+  if(Check_Beamlet_Fractions(&config, plan->NumberOfFractions) != 0) return 1;
   if(config.Export_Beam_dose == 1) config.Num_Primaries = (unsigned long)config.Num_Primaries / plan->NumberOfFields;
 //  display_plan_parameters(plan);
 

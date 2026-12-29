@@ -100,6 +100,9 @@ jobs:
           python3 tests/test_let_phases.py run ./MCsquare_arm64
           python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
 
+      - name: Beamlets that cannot be summed over fractions are refused (issue 150)
+        run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

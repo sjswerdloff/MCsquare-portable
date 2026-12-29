@@ -55,6 +55,8 @@ Random_Period_Error		5.0		# Random error in percent of the breathing motion peri
 
 ### Beamlet simulation
 Beamlet_Mode			False 	# Enable/Disable the beamlet computation mode. Default: False
+				# Refused with Robustness_Mode True, Scenario_selection Random and a plan of more than one fraction: beamlets cannot be summed over fractions.
+				# (Only a plan with a single spot is accepted there, with Beamlet_Parallelization False.)
 Beamlet_Parallelization		False	# Parallelization on beamlet level is sometimes faster for beamlet simulation. This requires more memory. Default: False
 
 

@@ -123,6 +123,7 @@ libomp on macOS:
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options
 tests/test_long_output_path.sh ./MCsquare_portable
+python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 ```
 
 The validation and analysis tools under `validation/` have their own tests, run with
@@ -158,6 +159,8 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Material labels** (`make test_material_labels`). An inner loop in `CT_Transport_SPR` reused the
   outer lane index. That code is not reached in default builds, because `define.h` sets
   `InterfaceCrossing` to `VoxelInterface`.
+- **Beamlets with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a plan of more
+  than one fraction, beamlets were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
 
 ## Licence and attribution
 
