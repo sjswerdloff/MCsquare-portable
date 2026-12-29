@@ -309,7 +309,9 @@ VAR_COMPUTE Compute_Elastic_ICRU(int hadron_index, Hadron *hadron, Materials *ma
   for (int i = 0; i < VLENGTH; i++) {
       v_theta[i] = 0.0;
   }
-  v_theta[hadron_index] = acos( (cos_theta_CM+tau)/sqrt( (cos_theta_CM+tau)*(cos_theta_CM+tau) + (1 - cos_theta_CM*cos_theta_CM)/gamma2_CM ) );
+  // Straight back or straight on, rounding can put the cosine just outside [-1, 1], where acos is NaN (issue #157).
+  double cos_theta_lab = (cos_theta_CM+tau)/sqrt( (cos_theta_CM+tau)*(cos_theta_CM+tau) + (1 - cos_theta_CM*cos_theta_CM)/gamma2_CM );
+  v_theta[hadron_index] = acos( fmax(-1.0, fmin(1.0, cos_theta_lab)) );
 
   ALIGNED_(64) VAR_COMPUTE v_phi[VLENGTH];
     #pragma omp simd
