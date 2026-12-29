@@ -181,7 +181,7 @@ any RBE model. Upstream MCsquare was not compared. Statistical errors are from 4
 
 ## 7. The fix, and the comparison after it
 
-Commits `48261183`, `304b4565` and the one that adds this section, on this branch. Only the LET changed; `src/compute_hadron.c`, `src/compute_scoring.c`, `src/data_config.c`.
+Source commits `48261183`, `304b4565` and `47c28400` on this branch; results in `3a2e5a2c`. Only the LET changed; `src/compute_hadron.c`, `src/compute_scoring.c`, `src/data_config.c`.
 
 **What changed (StopPow)**
 
