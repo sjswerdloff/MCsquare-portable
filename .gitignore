@@ -20,4 +20,6 @@ test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin
 test_let_slow_ions_bin
+test_let_accumulation_bin
 *.dSYM/
+__pycache__/

@@ -94,6 +94,12 @@ jobs:
       - name: LET of slow deuterons, alphas and protons (issue 147)
         run: make test_let_slow_ions
 
+      - name: LET of several phases or fractions is dose-averaged (issue #148)
+        run: |
+          make test_let_accumulation
+          python3 tests/test_let_phases.py run ./MCsquare_arm64
+          python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

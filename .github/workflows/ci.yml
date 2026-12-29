@@ -62,6 +62,12 @@ jobs:
       - name: LET of slow deuterons, alphas and protons (issue 147)
         run: make test_let_slow_ions
 
+      - name: LET of several phases or fractions is dose-averaged (issue #148)
+        run: |
+          make test_let_accumulation
+          python3 tests/test_let_phases.py run ./MCsquare_portable
+          python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_portable
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

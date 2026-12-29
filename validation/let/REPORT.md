@@ -14,7 +14,8 @@ quantity RBE models take: it is the stopping power of the medium times the voxel
 includes deuterons and alphas, which TOPAS's ProtonLET does not, and that doubles the entrance value.
 
 **Sections 1 to 6 describe the engine before the fix (`fbf564c7`). Section 7 is the fix and the same comparison after it. Section 8
-(30 December) is the LET of slow deuterons, alphas and protons, issue #147: what the two errors were worth, and their fix.**
+(30 December) is the LET of slow deuterons, alphas and protons, issue #147: what the two errors were worth, and their fix. Section 9 is
+the LET of several 4D phases or fractions (defect 6), issue #148.**
 
 ## 1. What the C computes
 
@@ -52,7 +53,7 @@ the end of it (`src/compute_hadron.c:407`). The output is numerator / (denominat
 | 3 | `compute_scoring.c:261` | DepositedEnergy depends on step length: `dE` includes the hard collision that ends a step whose length is drawn at random (`compute_hadron.c:175`) | measured: +65% at the entrance (0.944(13) against 0.573), with visible seed scatter; -1.6% at R80 relative to StopPow |
 | 4 | `compute_hadron.c:389-398` | a step that ends in a nuclear interaction is not LET-scored | not isolated |
 | 5 | `compute_scoring.c:126` | `index > Nbr_voxels` should be `>=`: a point exactly on the far z face with x and y index 0 writes one past the end of both LET arrays | not exercised here; read only |
-| 6 | `compute_simulation.c:198` | over 4D phases and fractions the LET maps are averaged by phase and fraction weight, not by dose | read only |
+| 6 | `compute_simulation.c:198` | over 4D phases and fractions the LET maps are averaged by phase and fraction weight, not by dose | read only here; run and fixed in section 9 |
 
 No double counting was found: `LET_Scoring` has one call site and each step reaches it at most once.
 
@@ -293,21 +294,12 @@ bone and air lie between the water values on either side, as the energy there re
    holds electrons. Mean stopping power to rest from 0.5 MeV: 2850 MeV cm2/g here, 1591 in NIST ASTAR (electronic, water),
    79% too high; from 0.4 MeV 2766 against 1457; from 2 MeV 2385 against 1906. So the two errors have opposite signs, and the
    net effect on the all-particle LET has not been measured. `LET_Protons_Only` is not affected by either.
-   **Measured and fixed in section 8.**
+   **Measured and fixed in section 9.**
 5. **Not built or run:** the random-hinge and Fippel compile options; `Independent_scoring_grid`; E_Cut_Pro between 0.5 and
    2 MeV other than 0.5; real CT.
 
 6. **The step in which a particle leaves the CT** is in the dose but not in the LET, as before the change (2e-6 of the proton
    energy at 150 MeV in water).
-
-### For an issue: LET over 4D phases and fractions (defect 6, not fixed)
-
-`compute_simulation.c:193-209` (and `compute_simulation_beamlet.c:222-238`): each phase or fraction ends with a finished LET map
-(numerator / denominator, `compute_scoring.c:337`), and the maps are then added with the weight `norm_factor`, one over the number
-of phases or fractions. A dose-averaged LET over several deliveries must weight each by its dose in the voxel: the numerators and
-the denominators have to be accumulated separately (the 4D case deformed to the reference phase first) and divided once at the
-end. As it is, a voxel that gets most of its dose in one phase has the other phases' LET counted equally. Not run here; a test
-needs a 4D or two-fraction case with different dose in one voxel.
 
 ## 8. Slow deuterons, alphas and protons (issue #147)
 
@@ -445,6 +437,109 @@ expects ASTAR's 145.67, with the reason.
 - Nuclear stopping (ASTAR: 0.3% of the total at 0.4 MeV, more below 0.1 MeV) is left out, as PSTAR's is for protons.
 - Other energies, the random-hinge and Fippel compile options, `Independent_scoring_grid`, real CT: not run.
 
+## 9. LET over 4D phases and fractions (defect 6, issue #148): confirmed by running, and fixed
+
+30 December 2026, on `e0a2829f`. Scripts: `tests/test_let_phases.py`, `validation/let/phases_fractions.py`,
+`phases_dynamic.py`, `phases_dose_identity.py`. Every run: 1 thread, seed 7, 24 x 100 x 24 voxels of 2 mm, 150 MeV pencil,
+nuclear off unless said. One seed: the comparisons are between runs with identical transport, not statistical.
+
+**Confirmed.** Two 4D phases with zero deformation fields: phase 1 water, phase 2 with 20 mm of bone in front, so its peak
+is 14 mm shallower. Each phase is first written alone (4D without accumulation; the accumulated run transports each
+phase with the same seed). On the axis, 50000 primaries a phase, LET in keV/um:
+
+| depth | dose share ph 1 : ph 2 | LET ph 1 | LET ph 2 | right: sum(D x LET) / sum(D) | mean of the two maps | engine before | engine after |
+|---|---|---|---|---|---|---|---|
+| 141 mm | 0.34 : 0.66 | 1.375 | 7.995 | 5.772 | 4.685 | 4.685 | 5.773 |
+| 145 mm | 0.68 : 0.32 | 1.548 | 12.725 | 5.112 | 7.137 | 7.137 | 5.111 |
+| 149 mm | 0.99 : 0.01 | 1.844 | 13.025 | 1.977 | 7.435 | 7.435 | 1.977 |
+| 157 mm (peak of ph 1) | 1 : 0 | 6.845 | 0 | 6.845 | 3.422 | 3.422 | 6.845 |
+
+Before the fix the engine equals the mean of the two maps in every voxel (largest difference 0.000%) and is up to 3.5
+times the right value; where one phase leaves nothing, as at the peak of phase 1, it is half. The same with two fractions
+(`phases_fractions.py`: water with bone in front of one half, random setup shifts of 2 to 7 mm; before, up to 121% off)
+and with dynamic delivery, where one phase carries 3/4 of the plan (`phases_dynamic.py`: before, up to 111% off).
+
+**Every place where LET is combined** (line numbers of this commit)
+
+| Where | What | Verdict |
+|---|---|---|
+| `compute_simulation.c:538-544` | threads: numerators added, denominators added | correct |
+| `compute_scoring.c:452-458` (`Process_batch`) | batches: the same | correct |
+| `compute_scoring.c:414`, `compute_LET_accumulation.c:28` | the one division, numerator / denominator | correct |
+| `compute_simulation.c:193-209` before | 4D phases and fractions: finished maps added with weight 1 / (phases x fractions) | **wrong**, fixed |
+| the same lines, 4D branch | the finished map of a phase interpolated to the reference phase (`Image_deformation`), also for the single phase of a 4D robustness scenario without accumulation | **wrong**, fixed |
+| `compute_simulation_beamlet.c:222-238` before | the same two, for beamlets computed in parallel | **wrong**, fixed |
+| `compute_scenario_simulation.c:372-442` | beams (`Export_Beam_dose`): one LET file a beam, never added | nothing combined |
+| `compute_simulation_beamlet.c`, `data_sparse.c:514` | beamlets: one LET map a beamlet; `Merge_Sparse_Files` concatenates | nothing combined |
+| `compute_scenario_simulation.c` | scenarios: one LET file a scenario | nothing combined |
+| independent scoring grid | scored on that grid directly, no interpolation | nothing combined |
+
+Whoever adds LET maps of beams, beamlets or scenarios outside the engine has the same rule to follow: weight by dose.
+
+**The fix** (`src/compute_LET_accumulation.c`, new; called from the two files above). While phases or fractions are being
+accumulated, `PostProcess_Scoring` leaves the numerator and the denominator undivided. Each run is added to two sums,
+with the weight its dose gets (`normalization_factor` / simulated particles: equal for plain 4D and fractions, different
+for dynamic delivery), and the sums are divided once after the last run. The weight is taken relative to the first run,
+so that one phase or fraction alone has weight exactly 1.
+
+**What is deformed in 4D: energy per mass, not energy.** A voxel of the reference phase is a piece of tissue. In another
+phase that tissue is compressed or stretched, but its mass is the same; the energy it received is its mass times the
+energy per mass where it was, and the mass drops out of the ratio. So numerator and denominator are each divided by the
+density of the phase's voxel, then deformed with the dose's own interpolation, then summed. Deforming energy would count
+a phase twice where the tissue is twice as dense. It is also what makes the LET weights equal to the weights of the
+accumulated dose, which is deformed as energy per mass. Measured: in the bone slab of the case above (bone in one phase,
+water in the other) the two choices differ by up to 10% in the LET, and the engine agrees with the dose-weighted one.
+With the default LET (stopping power of the medium times the voxel's density, defect 2) the same tissue has a different
+LET in each phase; the sum is still the dose-averaged mean of those. `LET_In_Water` removes that.
+
+**After the fix**, largest difference from the right value over the voxels where each run left nothing or at least 1%
+of the largest value: 4D 0.57% (8436 voxels); 4D with phase 2 displaced by 2.5 voxels, where the right value
+interpolates dose and dose x LET before dividing, 0.37% (8086; interpolating the LET map instead is 13.6% away);
+fractions 0.15% (3959); dynamic delivery 0.58% (5548; ignoring the plan weight is 40% away). These residues are not the
+accumulation: the LET scorer puts a step's whole energy in one voxel, the dose puts the continuous loss in one voxel and
+a hard collision's in another, so the written dose is not exactly the LET's weight (0.17% with 200000 primaries).
+Voxels in which a run left only a trace (under 1%) are not compared for that reason; there it reaches 3%.
+
+**Dose unchanged; single runs unchanged.** `phases_dose_identity.py`, engine before against after, nuclear on, 20000
+primaries: Dose and Energy are byte-identical in all 12 modes (plain with LET off and on; 4D phase by phase; 4D
+accumulated; the same with beamlets in parallel and one by one; random scenarios with 1 and 2 fractions; 2 fractions
+with beamlets in parallel and one by one; 2 fractions in 4D with one phase a scenario and with accumulation). The LET is byte-identical wherever one run is written as it is: plain,
+4D phase by phase, the nominal plan, and a random scenario of 1 fraction. Control: another seed gives a different dose.
+One phase accumulated through a deformation field (a 4D robustness scenario without accumulation) is not byte-identical
+and is not meant to be: before, its finished map was interpolated.
+
+**Tests** (in both CI files). `make test_let_accumulation` (address and undefined-behaviour sanitizers): hand-worked
+cases for fractions, weights, a displaced and compressed phase, a voxel of density 0, and byte-identity of a single run.
+Eight mutants of the new file were built; each fails the test for its own reason (mean of the maps, energy not per mass,
+weight ignored, wrong CT voxel on either grid, no density guard, never accumulated, deformed result not used).
+`tests/test_let_phases.py run` and `validation/let/phases_dynamic.py` run the engine: both fail on the engine before the
+fix; the first fails on an engine that deforms energy instead of energy per mass, the second on one that ignores the
+plan weight.
+
+**Memory.** The two sums are allocated with `calloc` only inside `if(Score_LET == 1)`, at the first phase of the first
+fraction; the denominator sum is freed after the division and the numerator sum becomes the LET that `Free_Scoring`
+frees. The engine built with the address and undefined-behaviour sanitizers ran 4D accumulated, both beamlet paths,
+fractions, fractions with one beamlet, and both 4D robustness modes with no report from the new code (the only reports are the known float-to-int
+casts at `compute_geometry.c:49-51`); a build that allocates one sum at half size is caught. macOS `leaks`: 2 leaks of
+1104 bytes before and after (4D, beamlets), 1 of 1024 before and after (fractions); a build without the `free` shows 3.
+
+**Not checked.** A real 4D CT with real deformation fields (only uniform displacements; compression only in the unit
+test); velocity fields; an independent scoring grid that differs from the CT grid (the density is then read at the
+centre of the scoring voxel); `DepositedEnergy`; more than 1 thread; Linux and Windows builds (CI will run the first);
+`Dose_to_Water_conversion`, where the dose is weighted by energy per mass of water and the LET by that of the medium.
+
+**Found on the way, not touched: beamlets with fractions (random scenarios) are broken for the dose too.** The
+accumulation buffers are per call (`compute_simulation_beamlet.c:34-41`, uninitialised locals) or shared by all beamlets
+(`compute_simulation.c:104-111`, statics), but a fraction is one call over all beamlets. With one spot it works because
+the same stack slot or static is found again; the LET follows the same pattern and works the same way (byte-identical
+dose, above). With two spots and two fractions, LET off, the sanitizer build stops with a heap use-after-free in the
+energy accumulation in both paths (`compute_simulation.c:131`, `compute_simulation_beamlet.c:161`): a beamlet's second
+fraction is added to another beamlet's buffer. This predates the LET work and needs its own issue.
+
+**Also seen, not touched.** `compute_simulation_beamlet.c:448`: sparse LET files of beamlets are merged only if sparse
+dose or energy output is also on. `Scoring_to_CT_index` (`compute_scoring.c:157`) lets `CT_ID == Nbr_voxels` through;
+the new code clamps its own use.
+
 ## Reproduce
 
 On the Studio, in `~/ai/shared/gpu-mc-step1/let/` (reduced results in `c/`, `topas/`, `own/`; TOPAS grids kept, 1.8 GB):
@@ -455,3 +550,7 @@ On the Studio, in `~/ai/shared/gpu-mc-step1/let/` (reduced results in `c/`, `top
 Section 8, in `~/ai/shared/gpu-mc-step1/let_slow_ions/`: build A (`e0a2829f`) and D in `build/`, B and C from D by the one-line
 changes named in `run_slow_ions.sh`; then `dose_identity_slow_ions.sh`, `batch_slow_ions.sh`,
 `analyse_slow_ions.py . ../let/own > results_slow_ions.md`.
+
+Section 9 runs anywhere, from the repository root, in seconds: build the engine before (`e0a2829f`) and after, then
+`python3 tests/test_let_phases.py run AFTER`, `python3 validation/let/phases_fractions.py NEWDIR BEFORE AFTER`,
+`python3 validation/let/phases_dynamic.py NEWDIR AFTER BEFORE`, `python3 validation/let/phases_dose_identity.py NEWDIR BEFORE AFTER`.

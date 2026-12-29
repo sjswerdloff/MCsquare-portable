@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_simulation_beamlet.h"
+#include "include/compute_LET_accumulation.h"
 
 
 void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
@@ -35,7 +36,9 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
     VAR_SCORING *dose_accumulation;
     VAR_SCORING *PG_accumulation;
     VAR_SCORING *PG_Spectrum_accumulation;
-    VAR_SCORING *LET_accumulation;
+    VAR_SCORING *LET_numerator_sum;	// set at the first phase, like the other accumulation pointers
+    VAR_SCORING *LET_denominator_sum;
+    VAR_COMPUTE LET_first_weight;
     VAR_COMPUTE *deformed;
 
     DATA_CT *ct = NULL;
@@ -221,21 +224,28 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 
         if(config->Score_LET == 1){
 
-          if(a == 0 && (config->Current_fraction == 1 || config->Fraction_accumulation == 0)) LET_accumulation = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+          // Dose-averaged over the phases: sum the numerators and the denominators, divide once at the end.
+          // Same rule as in Run_simulation (compute_simulation.c).
+          VAR_COMPUTE LET_weight = 0;
+          if(Nbr_simulated_primaries > 0) LET_weight = plan->normalization_factor / Nbr_simulated_primaries;
 
-          if(config->Simu_4D_Mode == 0){
-            for(ii=0; ii<Tot_scoring.Nbr_voxels; ii++) LET_accumulation[ii] += Tot_scoring.LET[ii] * norm_factor;
+          if(a == 0 && (config->Current_fraction == 1 || config->Fraction_accumulation == 0)){
+            LET_numerator_sum = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+            LET_denominator_sum = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+            LET_first_weight = 0;
           }
-          else{
-            deformed = Image_deformation(Tot_scoring.LET, Tot_scoring.GridSize, Tot_scoring.VoxelLength, Tot_scoring.Origin, Fields->Phase2Ref[a], Fields->GridSize, Fields->Spacing, Fields->Origin);
-            for(ii=0; ii<Tot_scoring.Nbr_voxels; ii++) LET_accumulation[ii] += deformed[ii] * norm_factor;
-            free(deformed);
-          }
-      
+          if(LET_first_weight == 0) LET_first_weight = LET_weight;
+          if(LET_first_weight > 0) LET_weight /= LET_first_weight;
+
+          if(config->Simu_4D_Mode == 0) LET_Accumulate(LET_numerator_sum, LET_denominator_sum, &Tot_scoring, ct, LET_weight, NULL, Fields, config);
+          else LET_Accumulate(LET_numerator_sum, LET_denominator_sum, &Tot_scoring, ct, LET_weight, Fields->Phase2Ref[a], Fields, config);
+
           if(a == (config->Num_4DCT_phases-1) && config->Current_fraction == plan->NumberOfFractions){
 	    export_results = 1;
+            LET_Divide(LET_numerator_sum, LET_denominator_sum, Tot_scoring.Nbr_voxels);
 	    if(Tot_scoring.LET != NULL) free(Tot_scoring.LET);
-            Tot_scoring.LET = LET_accumulation;
+            Tot_scoring.LET = LET_numerator_sum;	// freed with Tot_scoring
+            free(LET_denominator_sum);
           }
         }
 
