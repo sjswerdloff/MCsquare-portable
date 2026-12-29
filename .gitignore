@@ -16,6 +16,10 @@ test_update_material_labels
 test_secondary_angle
 test_energy_grid_bin
 test_finished_lane_bin
+test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin
+test_let_slow_ions_bin
+test_let_accumulation_bin
 *.dSYM/
+__pycache__/

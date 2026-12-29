@@ -76,6 +76,9 @@ jobs:
       - name: Secondary emission angles follow the angular table (issue #16)
         run: make test_angle
 
+      - name: Scattering and energy loss use each particle's own mass (issue #136)
+        run: make test_ion_mass
+
       - name: Each deposit reaches the energy grid once (issue #137)
         run: make test_energy_grid
 
@@ -87,6 +90,15 @@ jobs:
 
       - name: LET options (LET_In_Water, LET_Protons_Only) and refused settings
         run: make test_let_options
+
+      - name: LET of slow deuterons, alphas and protons (issue 147)
+        run: make test_let_slow_ions
+
+      - name: LET of several phases or fractions is dose-averaged (issue #148)
+        run: |
+          make test_let_accumulation
+          python3 tests/test_let_phases.py run ./MCsquare_arm64
+          python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
 
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture

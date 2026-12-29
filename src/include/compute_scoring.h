@@ -28,6 +28,8 @@ void Energy_Scoring_from_coordinates(DATA_Scoring *scoring, VAR_COMPUTE *v_x, VA
 void LET_Scoring(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE position_y, VAR_COMPUTE position_z, VAR_COMPUTE multiplicity, VAR_COMPUTE dE, VAR_COMPUTE step, VAR_COMPUTE stop_pow, DATA_config *config);
 void LET_Scoring_Integral(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE position_y, VAR_COMPUTE position_z, VAR_COMPUTE multiplicity, VAR_COMPUTE dE, VAR_COMPUTE numerator);
 double LET_Water_Track_End_Integral(double t);
+double LET_Water_Slow_Integral(double t, double mass, double charge);
+VAR_COMPUTE LET_Step_Integral(VAR_COMPUTE T0, VAR_COMPUTE T1, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water);
 VAR_COMPUTE LET_Track_End(VAR_COMPUTE T, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water);
 void PG_Scoring(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE position_y, VAR_COMPUTE position_z, VAR_COMPUTE multiplicity, VAR_COMPUTE PG_energy, DATA_config *config);
 void PostProcess_Scoring(DATA_Scoring *scoring, DATA_CT *ct, Materials *material, VAR_COMPUTE normalization, unsigned long Nbr_simulated_primaries, DATA_config *config);
