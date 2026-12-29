@@ -332,6 +332,7 @@ double LET_Water_Track_End_Integral(double t){
 // t in MeV per nucleon, at most LET_END_TMAX. An alpha has its own table; any other particle has z^2 times the proton's
 // stopping power at the same energy per nucleon, which is right for a deuteron.
 double LET_Water_Slow_Integral(double t, double mass, double charge){
+  // The alpha table is in the alpha's whole energy: t x mass. Its integral over whole energy needs no further factor.
   if(charge == 2 && mass == 4) return Table_Integral(LET_Alpha_T, LET_Alpha_S, LET_ALPHA_ROWS, fmin(t, LET_END_TMAX) * mass);
   return charge * charge * mass * LET_Water_Track_End_Integral(t);
 }
