@@ -87,7 +87,7 @@ void Compute_dE2_Fippel(Hadron *hadron, VAR_COMPUTE *v_N_el, VAR_COMPUTE *v_dens
   ALIGNED_(64) VAR_COMPUTE v_tau1[VLENGTH];
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-      v_tau1[i] = hadron->v_T[i] / MC2_PRO;
+      v_tau1[i] = hadron->v_T[i] / (hadron->v_mass[i]*MC2_PRO);
   }
 
   ALIGNED_(64) VAR_COMPUTE v_e1[VLENGTH];

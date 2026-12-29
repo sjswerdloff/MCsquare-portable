@@ -131,6 +131,35 @@ static int expect_abort(const char *name, inelastic_fn fn, int species, DATA_Nuc
   return 1;
 }
 
+// Issue #152: elastic scattering on a nucleus, last bin. The table's last value (180 degrees) belongs to the bin from 177.5
+// to 180 degrees (data_nuclear.c). It was sampled from 175.5 to 176.3. All the weight is put in that bin, and the nucleus
+// is so heavy that the angle in the laboratory is the one in the centre of mass.
+static int check_last_elastic_bin(void) {
+  static DATA_Nuclear_Elastic elastic[2];
+  static Materials material;
+  static Hadron hadron;
+  memset(&material, 0, sizeof material);
+  for (int k = 0; k < 2; k++) {
+    memset(&elastic[k], 0, sizeof elastic[k]);
+    elastic[k].Diff_Cross_section[35] = 1.0f;  // cumulative: everything in the last bin
+  }
+  material.A = 1e6f; material.Nbr_Elastic_Energy = 2; material.Elastic_Energy_List = incident; material.Nuclear_Elastic = elastic;
+  pcg32_random_t rng;
+  pcg32_srandom_r(&rng, 152u, 0u);
+  double lowest = 180, highest = 0;
+  for (int k = 0; k < NSAMPLES; k++) {
+    memset(&hadron, 0, sizeof hadron);
+    hadron.v_T[0] = 105.0f * UMeV; hadron.v_mass[0] = 1; hadron.v_w[0] = 1.0f;
+    for (int i = 1; i < VLENGTH; i++) hadron.v_w[i] = 1.0f;
+    Compute_Elastic_ICRU(0, &hadron, &material, &rng);
+    double angle = acos(fmax(-1.0, fmin(1.0, hadron.v_w[0]))) * 180 / M_PI;
+    lowest = fmin(lowest, angle); highest = fmax(highest, angle);
+  }
+  int ok = lowest > 177.4 && lowest < 177.7 && highest > 179.5;
+  printf("elastic, last bin: angles %.2f to %.2f, expected 177.5 to 180: %s\n", lowest, highest, ok ? "PASS" : "FAIL");
+  return ok ? 0 : 1;
+}
+
 int main(void) {
   fill(dd_p, 3, 6);  // 30, 40, 50, 60 deg
   fill(dd_d, 8, 9);  // 90, 110 deg
@@ -180,6 +209,7 @@ int main(void) {
   failures += expect_abort("proton", Compute_Nuclear_Inelastic_proton, 0, blocks, dd_bad, &material, &config);
   failures += expect_abort("deuteron", Compute_Nuclear_Inelastic_deuteron, 1, blocks, dd_bad, &material, &config);
   failures += expect_abort("alpha", Compute_Nuclear_Inelastic_alpha, 2, blocks, dd_bad, &material, &config);
+  failures += check_last_elastic_bin();
   if (failures) return 1;
   printf("PASS: secondary emission angles follow each species' angular table; out-of-range index aborts\n");
   return 0;

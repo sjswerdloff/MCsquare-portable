@@ -20,6 +20,17 @@ static VAR_COMPUTE lane_track_end(Hadron *hadron, int i, VAR_COMPUTE T, VAR_COMP
 }
 
 
+// LET (StopPow): scores the energy dE that the particle in lane i lost while going from T0 to T1 (eV), without coming
+// to rest. Above LET_END_TMAX per nucleon: with stop_pow, the mean of the tabulated stopping power at the two ends.
+// A step with an end below it: with the integral of the slow-particle tables between the two ends (LET_Step_Integral),
+// because the ordinary tables are wrong there (too high for protons by 1-2%, a straight line to zero below 0.5 MeV per
+// nucleon, and charge 2 for an alpha that holds electrons).
+static void lane_let_step(Hadron *hadron, int i, DATA_Scoring *scoring, VAR_COMPUTE x, VAR_COMPUTE y, VAR_COMPUTE z, VAR_COMPUTE M, VAR_COMPUTE dE, VAR_COMPUTE step, VAR_COMPUTE stop_pow, VAR_COMPUTE T0, VAR_COMPUTE T1, VAR_COMPUTE density, Materials *medium, Materials *material, DATA_config *config){
+  if(fmin(T0, T1) >= LET_END_TMAX * hadron->v_mass[i] * UMeV) LET_Scoring(scoring, x, y, z, M, dE, step, stop_pow, config);
+  else LET_Scoring_Integral(scoring, x, y, z, M, dE, LET_Step_Integral(T0, T1, hadron->v_mass[i], hadron->v_charge[i], density, medium, &material[config->Water_Material_ID], config->LET_In_Water));
+}
+
+
 void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DATA_CT *ct, Hadron_buffer *secondary_hadron, int *Nbr_secondaries, VSLStreamStatePtr RNG_Stream, DATA_config *config){
   
   __assume_aligned(&hadron->v_x, 64);
@@ -449,7 +460,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
         // LET (StopPow): the continuous loss of the step, and the end of the track if the interaction left the
         // particle below the cut-off. What the interaction itself leaves here (recoils, slow secondaries) is not scored.
         if(let_lane && let_stop_pow){
-          LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_dE[i], v_step[i], v_let_sp[i], config);
+          lane_let_step(hadron, i, scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_dE[i], v_step[i], v_let_sp[i], v_T0[i], v_T0[i]-v_dE[i], v_init_density[i], &material[v_material_label[i]], material, config);
           if(T_left > 0) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, lane_track_end(hadron, i, T_left, v_init_density[i], &material[v_material_label[i]], material, config));
         }
       }
@@ -465,6 +476,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
 
         // A hard collision that takes the particle below the cut-off ends the track: the step holds all it had.
         if(let_lane && let_stop_pow && ended == 1) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+        else if(let_lane && let_stop_pow) lane_let_step(hadron, i, scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], v_T0[i], hadron->v_T[i], v_init_density[i], &material[v_material_label[i]], material, config);
         else if(let_lane) LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], config);
       }
 

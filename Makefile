@@ -116,6 +116,11 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
+# Regression test for issue #136: scattering and energy loss use each particle's own mass.
+test_ion_mass : tests/test_ion_mass.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_ion_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_ion_mass_bin
+	./test_ion_mass_bin
+
 # Regression test for issue #137: each deposit reaches the energy grid exactly once.
 test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_energy_grid.c $(TEST_SRC) $(TEST_FLAGS) -o test_energy_grid_bin
@@ -137,6 +142,11 @@ test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)
 test_let_options : tests/test_let_options.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_options_bin
 	./test_let_options_bin
+
+# Slow particles (issue #147): steps below 2 MeV per nucleon against NIST PSTAR and ASTAR rows.
+test_let_slow_ions : tests/test_let_slow_ions.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_slow_ions_bin
+	./test_let_slow_ions_bin
 
 # Regression test for issue #148: the LET of several 4D phases or fractions is dose-averaged. With the address
 # sanitizer too: the sums are new arrays. tests/test_let_phases.py is the same check through the whole engine.

@@ -4,7 +4,7 @@
  *  1. The step in which a particle stops was never given to the LET scorer. It must add all the particle had, with the
  *     mean stopping power of the end of the track. Expected values are worked out away from the engine: the integral
  *     of NIST PSTAR's stopping power of water from 0 to T, divided by T (log-log interpolation, validation/let):
- *       proton 0.4 MeV 63.45 keV/um, proton 0.6 MeV 56.13 keV/um, per nucleon 0.1 MeV 69.16 keV/um.
+ *       proton 0.4 MeV 63.45 keV/um, proton 0.6 MeV 56.13 keV/um. An alpha has NIST ASTAR's: 0.4 MeV 145.67 keV/um.
  *  4. A step that ends in a nuclear interaction was not scored either. Its continuous loss must be.
  *     The energy the interaction itself leaves there must not be; what is left of a proton that an elastic event takes
  *     below the cut-off must.
@@ -125,12 +125,15 @@ static void test_stopping_step_in_bone(void) {
   CHECK(fabs(got - expected) < 0.01 * expected, "defect 1: in bone the stopping step has the medium's stopping power at the voxel's density");
 }
 
-// An alpha of 0.4 MeV is at 0.1 MeV per nucleon: charge^2 x the proton's mean stopping power below 0.1 MeV. That is the
-// engine's own rule, tested as such; a real alpha this slow holds electrons and its stopping power is lower (REPORT.md).
+// An alpha of 0.4 MeV. Expected: the integral of NIST ASTAR's electronic stopping power of water from 0 to 0.4 MeV,
+// divided by 0.4 MeV: 1456.7 MeV cm2/g = 145.67 keV/um (worked out away from the engine from the rows in
+// validation/let/astar_water_nist.txt). This test used to expect the engine's old rule, charge^2 x the proton's mean
+// stopping power below 0.1 MeV per nucleon = 4 x 69.16 = 276.6 keV/um. That rule is wrong for a slow alpha, which holds
+// electrons: it was 90% too high here (issue #147).
 static void test_stopping_alpha(void) {
   fill(WATER_LABEL, 1.0f);
   double got = stop_one(Alpha, 0.4, 2, 4, "alpha 0.4 MeV, water");
-  CHECK(fabs(got - 4 * 69.16) < 0.01 * 4 * 69.16, "defect 1: a 0.4 MeV alpha stopping in water has LET 4 x 69.16 keV/um");
+  CHECK(fabs(got - 145.67) < 0.01 * 145.67, "a 0.4 MeV alpha stopping in water has ASTAR's mean stopping power, 145.67 keV/um");
 }
 
 // 150 MeV protons, one step each. A proton that is alive before the step has lost energy in it, so the LET must have
