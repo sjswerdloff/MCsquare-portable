@@ -9,6 +9,9 @@
  * Top of the range. The data go to 250 MeV. The engine used none of it from 249 MeV up: in water the cross section was
  * zero there, and in a pure element it was a straight line extrapolated from the element's lowest energies.
  *
+ * Bottom of the range. Interactions on oxygen are allowed above 7 MeV and the data start at 7 MeV, but a mixture's
+ * table row at 7 MeV was left empty, so between 7 and 8 MeV the cross section climbed from zero.
+ *
  * Built by `make test_nuclear_range`. Run it from the repository root: it reads Materials/.
  */
 #include "include/compute_nuclear_interaction.h"
@@ -29,6 +32,8 @@
 static const double O_A = 15.9994, C_A = 12.0111;
 static const double O_EL_220 = 0.074238, O_EL_250 = 0.082246, O_INEL_220 = 0.295000, O_INEL_250 = 0.295000;
 static const double C_EL_220 = 0.064160, C_EL_250 = 0.074442, C_INEL_220 = 0.209000, C_INEL_250 = 0.209500;
+static const double O_EL_7 = 23.703780, O_EL_8 = 18.197520, O_EL_9 = 14.424980, O_INEL_7 = 0.208300, O_INEL_8 = 0.307500, O_INEL_9 = 0.380600;
+static const double C_EL_7 = 13.585610, C_EL_8 = 10.443380, C_INEL_7 = 0.320200, C_INEL_8 = 0.357800;
 // Water by mass, Materials/Water/Material_Properties.dat.
 static const double WATER_H = 0.111894, WATER_O = 0.888106;
 
@@ -97,6 +102,47 @@ static void test_top_of_range(void) {
   }
 }
 
+// Issue #154, item 2. Hydrogen adds nothing below 10 MeV, so water is its oxygen here.
+static void test_bottom_of_range(void) {
+  char what[100];
+  // Above 8 MeV nothing changed; this is the control on the expected values.
+  check("bottom: water at 8.5 MeV (unchanged)", cross_section(WATER_LABEL, Proton, 8.5),
+        WATER_O * barn_to_cm2_per_g(line(8.5, 8, 9, O_EL_8 + O_INEL_8, O_EL_9 + O_INEL_9), O_A), 1e-4);
+  const double between[] = {7.25, 7.5, 7.75};
+  for (unsigned k = 0; k < sizeof between / sizeof between[0]; k++) {
+    snprintf(what, sizeof what, "bottom: water at %.2f MeV is the ICRU value", between[k]);
+    check(what, cross_section(WATER_LABEL, Proton, between[k]),
+          WATER_O * barn_to_cm2_per_g(line(between[k], 7, 8, O_EL_7 + O_INEL_7, O_EL_8 + O_INEL_8), O_A), 1e-4);
+  }
+  // A pure element always had its row at 7 MeV.
+  check("bottom: carbon at 7.5 MeV (unchanged)", cross_section(CARBON_LABEL, Proton, 7.5),
+        barn_to_cm2_per_g(line(7.5, 7, 8, C_EL_7 + C_INEL_7, C_EL_8 + C_INEL_8), C_A), 1e-4);
+  // At or below 7 MeV no interaction can happen, so the cross section must be zero, not a line down to the next row.
+  const double below[] = {7.0, 6.99, 6.5, 6.0, 3.0, 0.6};
+  for (unsigned k = 0; k < sizeof below / sizeof below[0]; k++) {
+    snprintf(what, sizeof what, "bottom: water at %.2f MeV, no interaction", below[k]);
+    check(what, cross_section(WATER_LABEL, Proton, below[k]), 0, 0);
+    snprintf(what, sizeof what, "bottom: carbon at %.2f MeV, no interaction", below[k]);
+    check(what, cross_section(CARBON_LABEL, Proton, below[k]), 0, 0);
+  }
+}
+
+// The row at 7 MeV is data only if every element's tables start at or below 7 MeV. Guards against a new element whose
+// data start higher: its row at 7 MeV would be an extrapolation.
+static void test_data_start_by_7_MeV(void) {
+  int elements = 0;
+  for (unsigned i = 0; i < config.Num_Materials; i++) {
+    if (material[i].Nuclear_data_type != ICRU) continue;
+    elements++;
+    if (material[i].Nbr_Elastic_Energy < 2 || material[i].Nbr_Inelastic_Energy < 2 ||
+        material[i].Elastic_Energy_List[0] > NUCLEAR_ICRU_MIN_MEV || material[i].Inelastic_Energy_List[0] > NUCLEAR_ICRU_MIN_MEV) {
+      printf("bottom: %s has no data at 7 MeV  FAIL\n", material[i].Name);
+      failures++;
+    }
+  }
+  check("bottom: elements with ICRU tables checked for data at 7 MeV", elements, 13, 1e-12);
+}
+
 // An interaction selected at 249.5 MeV must happen: the sampling has to accept the same energies as the cross section.
 static void test_top_interaction_happens(int label, const char *what) {
   static Hadron h;
@@ -146,6 +192,8 @@ int main(void) {
   test_top_interaction_happens(WATER_LABEL, "top: water at 249.5 MeV");
   test_top_interaction_happens(CARBON_LABEL, "top: carbon at 249.5 MeV");
   test_plan_max_energy();
+  test_bottom_of_range();
+  test_data_start_by_7_MeV();
 
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: nuclear cross sections at the ends of the energy range\n");

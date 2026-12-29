@@ -95,9 +95,12 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
   }
 
   // No data above NUCLEAR_MAX_MEV: no nuclear interaction, for every material.
+  // At or below NUCLEAR_ICRU_MIN_MEV Compute_Nuclear_interaction does nothing, for every material (hydrogen starts at
+  // 10 MeV), so the cross section is zero there too. Without this the table would give a straight line from the row
+  // at 6 MeV to the row at 7 MeV, and a pure element an extrapolation of its data.
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-    if(hadron->v_T[i] > NUCLEAR_MAX_MEV*UMeV) v_result[i] = 0.0;
+    if(hadron->v_T[i] > NUCLEAR_MAX_MEV*UMeV || hadron->v_T[i] <= NUCLEAR_ICRU_MIN_MEV*UMeV) v_result[i] = 0.0;
   }
 
   return;
@@ -129,7 +132,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
   // Pure material (no mixture)
   else if(material[material_label].Nuclear_data_type == ICRU){  
 
-    if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
+    if(Energy > NUCLEAR_ICRU_MIN_MEV && Energy <= NUCLEAR_MAX_MEV){
       rnd = single_rand_uniform(RNG_Stream);
  
       index = total_cross_section_row(Energy);
@@ -203,7 +206,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
       }
 
       else if(material[target_label].Nuclear_data_type == ICRU){
-	if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
+	if(Energy > NUCLEAR_ICRU_MIN_MEV && Energy <= NUCLEAR_MAX_MEV){
 	  index = Binary_Search(Energy, material[target_label].Elastic_Energy_List, material[target_label].Nbr_Elastic_Energy);
 	  cross_section += material[material_label].Mixture_Components_fraction[i] * Linear_Interpolation(	Energy, 
 														material[target_label].Elastic_Energy_List[index], 

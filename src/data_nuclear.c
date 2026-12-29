@@ -614,7 +614,9 @@ void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials){
 	  }
 
 	  else if(material[label].Nuclear_data_type == ICRU){
-	    if(j*INTERP_BIN > 7){
+	    // From the row at 7 MeV, which is data. It was left empty (`> 7`), so between 7 and 8 MeV the cross section
+	    // climbed from zero instead of following the data (issue #154).
+	    if(j*INTERP_BIN >= NUCLEAR_ICRU_MIN_MEV){
 	      index = Binary_Search((j*INTERP_BIN), material[label].Elastic_Energy_List, material[label].Nbr_Elastic_Energy);
 	      if(index < 0) index = 0;
 	      else if(index >= material[label].Nbr_Elastic_Energy-1) index = material[label].Nbr_Elastic_Energy - 2;
