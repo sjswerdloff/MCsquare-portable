@@ -121,7 +121,7 @@ libomp on macOS:
 
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
-     test_let_track_end test_let_options test_secondary_protons_off
+     test_let_track_end test_let_options test_secondary_protons_off test_fippel
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 ```
@@ -163,6 +163,8 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   than one fraction, beamlets were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
+- **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
+  the energy per nucleon. Only the `EM_FIPPEL` build option, which default builds do not use, is affected.
 
 ## Licence and attribution
 

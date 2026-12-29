@@ -160,6 +160,11 @@ test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_secondary_protons_off_bin
 	./test_secondary_protons_off_bin
 
+# Regression test for issue #156, and the only build of the EM_FIPPEL option. Finished lanes as above.
+test_fippel : tests/test_fippel.c $(TEST_SRC)
+	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_fippel_bin
+	./test_fippel_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

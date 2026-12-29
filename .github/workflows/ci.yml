@@ -74,6 +74,9 @@ jobs:
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
+      - name: The Fippel build option uses the energy per nucleon (issue 156)
+        run: make test_fippel
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

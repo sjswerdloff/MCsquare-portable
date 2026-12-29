@@ -106,6 +106,9 @@ jobs:
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
+      - name: The Fippel build option uses the energy per nucleon (issue 156)
+        run: make test_fippel
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 
