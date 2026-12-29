@@ -1,7 +1,8 @@
-"""mk_topas_gap.py SEED HISTORIES THREADS LIST(off|bic|bert) STEP_MM [TAG]: writes topas/LIST_stepSTEP_sSEED[_TAG]/run.txt.
+"""mk_topas_gap.py SEED HISTORIES THREADS LIST(off|bic|bert|noel) STEP_MM [TAG]: writes topas/LIST_stepSTEP_sSEED[_TAG]/run.txt.
 
 150 MeV pencil (sigma 3 mm) in water, as ../mk_topas_let.py (beam, phantom, cuts and the "bic" list are copied from it).
-"off" is electromagnetic option 0 alone; "bert" is the frozen list with QGSP_BERT_HP in place of QGSP_BIC_HP.
+"off" is electromagnetic option 0 alone; "bert" is the frozen list with QGSP_BERT_HP in place of QGSP_BIC_HP;
+"noel" is the frozen list without g4h-elastic_HP.
 
 Scorers, on two parallel boxes (a parallel or real cylinder with radial bins lost 3% of its steps in this TOPAS:
 "scorer called for a hit in the non-parameterized volume"):
@@ -36,6 +37,8 @@ if __name__ == "__main__":
     had = {"bic": "g4h-phy_QGSP_BIC_HP", "bert": "g4h-phy_QGSP_BERT_HP"}
     if plist == "off":
         L += ['sv:Ph/Default/Modules = 1 "g4em-standard_opt0"']
+    elif plist == "noel":   # the frozen list without hadron elastic scattering: no recoil protons, no nuclear elastic deflection
+        L += ['sv:Ph/Default/Modules = 5 "g4em-standard_opt0" "g4h-phy_QGSP_BIC_HP" "g4decay" "g4ion-binarycascade" "g4stopping"']
     else:
         L += [f'sv:Ph/Default/Modules = 6 "g4em-standard_opt0" "{had[plist]}" "g4decay" "g4ion-binarycascade" "g4h-elastic_HP" "g4stopping"']
     L += ["d:Ph/Default/EMRangeMin = 100. eV", "d:Ph/Default/EMRangeMax = 600. MeV", "d:Ph/Default/CutForAllParticles = 0.05 mm"]

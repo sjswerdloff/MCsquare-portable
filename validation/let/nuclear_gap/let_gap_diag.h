@@ -28,7 +28,7 @@ static int gap_bin(double t){
 // Lower edge, in MeV, of bin b >= 1.
 static double gap_edge(int b){ return 0.001 * pow(10.0, (b-1) / 30.0); }
 
-// One scored step. x, y, z in cm. M: statistical weight. The proton went from t_hi to t_lo (eV) by its continuous loss,
+// One scored step. x, y, z in cm; the beam enters at y = 35 cm and travels towards -y, so the depth is 35 - y. M: statistical weight. The proton went from t_hi to t_lo (eV) by its continuous loss,
 // then lost e_point (eV) at t_lo in one collision. numerator: what the engine adds to the LET numerator, weight included.
 static void gap_diag(double x, double y, double z, double M, double t_hi, double t_lo, double e_point, double numerator){
   int depth = (int)floor((35.0 - y) * 10.0);

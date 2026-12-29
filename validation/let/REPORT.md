@@ -280,6 +280,7 @@ bone and air lie between the water values on either side, as the energy there re
 3. **Nuclear on, protons only, before the peak:** over the cross-section the C is within 2% of TOPAS lookup at 0.01 mm (about two
    standard errors of TOPAS). On the axis at 20.5 mm it is 7% higher, and in the rings beyond 10 mm about 11% higher (2.19 against
    1.98(4); 3.11 against 2.80(9)). Not explained: different nuclear models, or track ends TOPAS still undercounts, were not separated.
+   **Separated since, in `nuclear_gap/REPORT.md`:** mostly TOPAS's lookup scorer at track ends; the rest is nuclear-model difference; no engine error behind it.
 4. **Deuterons and alphas** have no reference: ProtonLET does not score them. Below 0.5 MeV per nucleon (a deuteron under
    1 MeV, an alpha under 2 MeV) their ordinary steps still read the first table row, which is too low; only their last step
    uses PSTAR. This is the same fault that makes a low cut-off wrong for protons, it is in the default configuration, and it
