@@ -138,6 +138,11 @@ test_let_options : tests/test_let_options.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_options_bin
 	./test_let_options_bin
 
+# Slow particles (issue #147): steps below 2 MeV per nucleon against NIST PSTAR and ASTAR rows.
+test_let_slow_ions : tests/test_let_slow_ions.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_slow_ions_bin
+	./test_let_slow_ions_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
