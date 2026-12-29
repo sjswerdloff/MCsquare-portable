@@ -12,6 +12,9 @@
  * Bottom of the range. Interactions on oxygen are allowed above 7 MeV and the data start at 7 MeV, but a mixture's
  * table row at 7 MeV was left empty, so between 7 and 8 MeV the cross section climbed from zero.
  *
+ * Deuterons and alphas (issue #146). The tables are for protons; a secondary deuteron or alpha was given the proton's
+ * cross section at its total kinetic energy and then the proton's interaction. It now has none.
+ *
  * Built by `make test_nuclear_range`. Run it from the repository root: it reads Materials/.
  */
 #include "include/compute_nuclear_interaction.h"
@@ -143,6 +146,54 @@ static void test_data_start_by_7_MeV(void) {
   check("bottom: elements with ICRU tables checked for data at 7 MeV", elements, 13, 1e-12);
 }
 
+// Issue #146. 100 MeV is the control on the proton; 30 and 14 MeV are near the mean birth energies of deuterons and
+// of energetic alphas; 249.5 and 7.5 MeV are the ends of the range.
+static void test_ions_have_no_nuclear_interaction(void) {
+  const double energies[] = {7.5, 14.0, 30.0, 100.0, 249.5};
+  char what[100];
+  for (unsigned k = 0; k < sizeof energies / sizeof energies[0]; k++) {
+    double proton = cross_section(WATER_LABEL, Proton, energies[k]);
+    snprintf(what, sizeof what, "ions: a proton of %.1f MeV in water does interact", energies[k]);
+    int ok = proton > 0;
+    printf("%s: %.6g%s\n", what, proton, ok ? "" : "  FAIL");
+    if (!ok) failures++;
+    snprintf(what, sizeof what, "ions: deuteron of %.1f MeV in water", energies[k]);
+    check(what, cross_section(WATER_LABEL, Deuteron, energies[k]), 0, 0);
+    snprintf(what, sizeof what, "ions: alpha of %.1f MeV in water", energies[k]);
+    check(what, cross_section(WATER_LABEL, Alpha, energies[k]), 0, 0);
+    snprintf(what, sizeof what, "ions: alpha of %.1f MeV in carbon", energies[k]);
+    check(what, cross_section(CARBON_LABEL, Alpha, energies[k]), 0, 0);
+  }
+}
+
+// Even if one were selected, the interaction itself refuses anything but a proton: the particle is left as it was,
+// nothing is drawn from the random stream and no secondary is made.
+static void test_ion_interaction_refused(enum Hadron_type type, const char *what) {
+  static Hadron h;
+  static Hadron_buffer secondary[8];
+  pcg32_random_t rng, untouched;
+  pcg32_srandom_r(&rng, 146u, 0u);
+  untouched = rng;
+  int changed = 0, secondaries = 0;
+  for (int n = 0; n < 500; n++) {
+    int Nbr_secondaries = 0;  // per call: the buffer holds one interaction's secondaries
+    Init_particles(&h);
+    for (int i = 0; i < VLENGTH; i++) {
+      h.v_type[i] = type; h.v_charge[i] = type == Alpha ? 2 : 1; h.v_mass[i] = type == Alpha ? 4 : 2; h.v_M[i] = 1;
+      h.v_T[i] = 100 * UMeV; h.v_x[i] = h.v_y[i] = h.v_z[i] = 1; h.v_u[i] = 0; h.v_v[i] = 0; h.v_w[i] = 1;
+    }
+    Update_Hadron(&h);
+    const VAR_COMPUTE T_before = h.v_T[0];
+    VAR_COMPUTE local = Compute_Nuclear_interaction(0, &h, material, WATER_LABEL, secondary, &Nbr_secondaries, NULL, &rng, &config);
+    if (h.v_type[0] != type || h.v_T[0] != T_before || h.v_w[0] != 1 || local != 0) changed++;
+    secondaries += Nbr_secondaries;
+  }
+  int ok = changed == 0 && secondaries == 0 && rng.state == untouched.state;
+  printf("%s: changed in %d of 500 calls, %d secondaries, random stream %s; expected 0, 0, untouched%s\n", what, changed,
+         secondaries, rng.state == untouched.state ? "untouched" : "advanced", ok ? "" : "  FAIL");
+  if (!ok) failures++;
+}
+
 // An interaction selected at 249.5 MeV must happen: the sampling has to accept the same energies as the cross section.
 static void test_top_interaction_happens(int label, const char *what) {
   static Hadron h;
@@ -194,6 +245,9 @@ int main(void) {
   test_plan_max_energy();
   test_bottom_of_range();
   test_data_start_by_7_MeV();
+  test_ions_have_no_nuclear_interaction();
+  test_ion_interaction_refused(Deuteron, "ions: deuteron of 100 MeV, interaction called directly");
+  test_ion_interaction_refused(Alpha, "ions: alpha of 100 MeV, interaction called directly");
 
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: nuclear cross sections at the ends of the energy range\n");

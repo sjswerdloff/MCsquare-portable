@@ -103,6 +103,14 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
     if(hadron->v_T[i] > NUCLEAR_MAX_MEV*UMeV || hadron->v_T[i] <= NUCLEAR_ICRU_MIN_MEV*UMeV) v_result[i] = 0.0;
   }
 
+  // The tables are for protons. A secondary deuteron or alpha used to get the proton's cross section at its total
+  // kinetic energy, and then the proton's interaction (issue #146). They now have no nuclear interaction at all.
+  // This is an approximation: real deuterons and alphas do interact, and the engine has no data for them.
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+    if(hadron->v_type[i] != Proton) v_result[i] = 0.0;
+  }
+
   return;
 }
 
@@ -122,6 +130,9 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
   int index;
 
   VAR_COMPUTE Energy = hadron->v_T[hadron_index]/UMeV;
+
+  // Protons only (issue #146). Not reached for another particle: total_Nuclear_cross_section gives it zero.
+  if(hadron->v_type[hadron_index] != Proton) return 0.0;
 
   // Material = Hydrogen
   if(material[material_label].Nuclear_data_type == Proton_Proton){  

@@ -156,6 +156,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   leaves the table row at 7 MeV empty for every element but hydrogen, so the rate of nuclear interactions climbs from
   zero at 7 MeV to its full value at 8 MeV (at 7.25 MeV in water, a fifth of the ICRU value). The row is now filled
   from the data, and the cross section is zero at and below 7 MeV, where no interaction is sampled.
+- **Deuterons and alphas have no nuclear interactions** (`make test_nuclear_range`). Upstream gives a secondary
+  deuteron or alpha the proton's cross section at its total kinetic energy, and then the proton's interaction. Here
+  they only slow down and scatter. This is an approximation, not a correction: real deuterons and alphas do interact,
+  and the engine has no data for them.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
