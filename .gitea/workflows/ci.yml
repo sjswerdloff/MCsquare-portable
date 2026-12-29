@@ -82,6 +82,12 @@ jobs:
       - name: A finished particle does not score again (issue #141)
         run: make test_finished_lane
 
+      - name: LET scores the stopping step and the step ending in a nuclear interaction
+        run: make test_let_track_end
+
+      - name: LET options (LET_In_Water, LET_Protons_Only) and refused settings
+        run: make test_let_options
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

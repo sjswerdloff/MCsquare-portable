@@ -123,7 +123,7 @@ int get_single_scoring_index(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_
 			+ scoring->GridSize[0] * (int)floor( (position_y-scoring->Offset[1]) / scoring->VoxelLength[1] ) 
 			+ scoring->GridSize[0] * scoring->GridSize[1] * (int)floor( (position_z-scoring->Offset[2]) / scoring->VoxelLength[2] );
 
-  if(index > scoring->Nbr_voxels) return -1;
+  if(index >= scoring->Nbr_voxels) return -1;	// >=: a point on the far z face must not reach one past the last voxel
 
   return index;
   
@@ -266,6 +266,83 @@ void LET_Scoring(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE posi
 
   scoring->LET_denominator[index] += multiplicity * dE;
 
+}
+
+
+// Adds an energy and its ready-made numerator (the integral of the stopping power over that energy) to the LET grids.
+void LET_Scoring_Integral(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE position_y, VAR_COMPUTE position_z, VAR_COMPUTE multiplicity, VAR_COMPUTE dE, VAR_COMPUTE numerator){
+
+  int index = get_single_scoring_index(scoring, position_x, position_y, position_z);
+  if(index < 0) return;
+
+  scoring->LET[index] += multiplicity * numerator;
+  scoring->LET_denominator[index] += multiplicity * dE;
+
+}
+
+
+// The end of a track. The stopping-power tables have one row every PSTAR_BIN (0.5 MeV) and cannot describe a particle
+// that is coming to rest, so the integral of the stopping power down to zero energy is taken from this table:
+// electronic stopping power of liquid water for protons, NIST PSTAR (https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html),
+// the 60 values up to 2 MeV that Geant4 11.3.2 carries for G4_WATER (G4PSTARStopping.cc, e71). MeV and MeV cm2/g.
+#define LET_END_ROWS 60
+static const double LET_End_T[LET_END_ROWS] = { 0.001, 0.0015, 0.002, 0.0025, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.0125, 0.015, 0.0175, 0.02, 0.0225, 0.025, 0.0275, 0.03, 0.035, 0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.25, 1.5, 1.75, 2 };
+static const double LET_End_S[LET_END_ROWS] = { 133.7, 163.8, 189.1, 211.4, 231.6, 267.5, 299, 327.6, 353.8, 378.2, 401.2, 422.9, 466, 503.6, 537.2, 567.3, 594.6, 619.5, 642.1, 662.8, 698.9, 729, 753.8, 774, 790.1, 802.6, 811.9, 818.3, 822.3, 824.1, 823.9, 822.2, 819, 814.5, 780.1, 736, 695.9, 660.4, 628.6, 599.9, 573.7, 549.7, 507.5, 471.4, 440.1, 412.8, 388.8, 367.6, 348.9, 332.2, 317.2, 303.7, 291.4, 280.3, 270, 260.6, 222.8, 195.5, 174.8, 158.5 };
+
+
+// Integral of the proton stopping power of water from 0 to t, in MeV x MeV cm2/g. t in MeV per nucleon, at most LET_END_TMAX.
+// Trapezoids between the rows; below the first row (1 keV) the stopping power is taken as proportional to velocity.
+double LET_Water_Track_End_Integral(double t){
+
+  if(t <= 0.0) return 0.0;
+  if(t > LET_END_TMAX) t = LET_END_TMAX;
+  if(t <= LET_End_T[0]) return (2.0/3.0) * LET_End_S[0] * LET_End_T[0] * pow(t/LET_End_T[0], 1.5);
+
+  double G = (2.0/3.0) * LET_End_S[0] * LET_End_T[0];
+  for(int i=1; i<LET_END_ROWS; i++){
+    if(t >= LET_End_T[i]) G += 0.5 * (LET_End_S[i] + LET_End_S[i-1]) * (LET_End_T[i] - LET_End_T[i-1]);
+    else{
+      double S = LET_End_S[i-1] + (LET_End_S[i] - LET_End_S[i-1]) * (t - LET_End_T[i-1]) / (LET_End_T[i] - LET_End_T[i-1]);
+      G += 0.5 * (S + LET_End_S[i-1]) * (t - LET_End_T[i-1]);
+      break;
+    }
+  }
+  return G;
+}
+
+
+// A material's tabulated mass stopping power (eV cm2/g) at t (eV per nucleon), read as Total_Stop_Pow reads it.
+static double Table_Stop_Pow(Materials *material, double t){
+  double x = t / (UMeV*PSTAR_BIN);
+  int i = (int)floor(x);
+  return material->Stop_Pow[i] + (material->Stop_Pow[i+1] - material->Stop_Pow[i]) * (x - i);
+}
+
+
+// What a particle that comes to rest adds to the LET numerator: the integral of its stopping power from 0 to T (eV),
+// in eV x eV/cm. A particle of charge z and mass number A has z^2 times the proton's stopping power at T/A, as everywhere
+// in this engine. in_water = 1: water at unit density. Otherwise the medium at `density`: water's integral scaled by the
+// medium's tabulated stopping power over water's, at the particle's energy per nucleon but not below the first table
+// row that means anything (PSTAR_BIN). Above LET_END_TMAX per nucleon the rest is a trapezoid on the tables.
+VAR_COMPUTE LET_Track_End(VAR_COMPUTE T, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water){
+
+  if(T <= 0) return 0;
+
+  Materials *table = (in_water == 1) ? water : medium;
+  double rho = (in_water == 1) ? 1.0 : density;
+  double t = T / (mass * UMeV);				// MeV per nucleon
+  double t_low = fmin(t, LET_END_TMAX);
+
+  double scale = 1.0;
+  if(in_water == 0){
+    double t_ratio = fmax(t_low, PSTAR_BIN) * UMeV;
+    scale = Table_Stop_Pow(medium, t_ratio) / Table_Stop_Pow(water, t_ratio);
+  }
+
+  double integral = rho * scale * mass * LET_Water_Track_End_Integral(t_low) * UMeV * UMeV;
+  if(t > LET_END_TMAX) integral += rho * (T - LET_END_TMAX*mass*UMeV) * 0.5 * (Table_Stop_Pow(table, t*UMeV) + Table_Stop_Pow(table, LET_END_TMAX*UMeV));
+
+  return (VAR_COMPUTE)(charge * charge * integral);
 }
 
 
