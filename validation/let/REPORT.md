@@ -535,6 +535,8 @@ the same stack slot or static is found again; the LET follows the same pattern a
 dose, above). With two spots and two fractions, LET off, the sanitizer build stops with a heap use-after-free in the
 energy accumulation in both paths (`compute_simulation.c:131`, `compute_simulation_beamlet.c:161`): a beamlet's second
 fraction is added to another beamlet's buffer. This predates the LET work and needs its own issue.
+Since then (issue #150) the engine refuses these combinations, and `phases_dose_identity.py` no longer runs beamlets in
+parallel with 2 fractions, so it now has 11 modes.
 
 **Also seen, not touched.** `compute_simulation_beamlet.c:448`: sparse LET files of beamlets are merged only if sparse
 dose or energy output is also on. `Scoring_to_CT_index` (`compute_scoring.c:157`) lets `CT_ID == Nbr_voxels` through;

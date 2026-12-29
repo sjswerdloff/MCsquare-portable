@@ -50,7 +50,9 @@ typedef pcg32_random_t* RNG_Stream_t;
 
 #define EM_PSTAR 1
 #define EM_FIPPEL 2
-#define EM_Method EM_PSTAR
+#ifndef EM_Method	// or set it when building: -DEM_Method=EM_FIPPEL
+  #define EM_Method EM_PSTAR
+#endif
 
 #define SP_PSTAR 1
 #define SP_GEANT4 2

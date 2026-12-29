@@ -268,6 +268,8 @@ VAR_COMPUTE Compute_Elastic_PP(int hadron_index, Hadron *hadron, Hadron_buffer *
   hadron->v_T[hadron_index] = hadron->v_T[hadron_index] - dE;
 
   if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].T;
+  // Not transported: deposited on the spot, as in Compute_Nuclear_Inelastic_proton. Same weight M as the incident proton, so no ratio of weights.
+  if(config->Simulate_Secondary_Protons == 0) return secondary_hadron[*Nbr_secondaries].T;
 
   *Nbr_secondaries += 1;
 
