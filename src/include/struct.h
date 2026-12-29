@@ -337,6 +337,8 @@ struct DATA_config{
 	unsigned int PG_Spectrum_NumBin;
 	VAR_DATA PG_Spectrum_Binning;
 	int LET_Calculation_Method;
+	unsigned int LET_In_Water;
+	unsigned int LET_Protons_Only;
 	unsigned int Export_Beam_dose;
 	int DoseToWater;
 	unsigned int Dose_Segmentation;

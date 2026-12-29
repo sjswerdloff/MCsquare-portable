@@ -15,7 +15,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 DATA_config_dictionary *Init_Config(DATA_config *config){
 
-  unsigned int Num_Config_Tags = 75;
+  unsigned int Num_Config_Tags = 77;
 
   DATA_config_dictionary *config_dictionary = (DATA_config_dictionary*) malloc(Num_Config_Tags * sizeof(DATA_config_dictionary));
 
@@ -94,6 +94,8 @@ DATA_config_dictionary *Init_Config(DATA_config *config){
   Add_bool_Config_element("Export_batch_dose", &config_dictionary[72], &config->Export_batch_dose, 1, 0);
   Add_ulong_Config_element("Max_Num_Primaries", &config_dictionary[73], &config->Max_Num_Primaries, 1, 0, 0, ULONG_MAX);
   Add_uint_Config_element("Max_Simulation_time", &config_dictionary[74], &config->Max_Simulation_time, 1, 0, 0, UINT_MAX);
+  Add_bool_Config_element("LET_In_Water", &config_dictionary[75], &config->LET_In_Water, 1, 0);
+  Add_bool_Config_element("LET_Protons_Only", &config_dictionary[76], &config->LET_Protons_Only, 1, 0);
 
 
   return config_dictionary;
@@ -586,6 +588,8 @@ int Parse_Config(DATA_config *config, char *file_name){
   if(config->LET_ASCII_Output == 1 || config->LET_MHD_Output == 1 || config->LET_Sparse_Output == 1) config->Score_LET = 1;
   else config->Score_LET = 0;
 
+  if(Check_LET_Config(config) != 0) return 1;
+
   if(config->Energy_ASCII_Output == 1 || config->Energy_MHD_Output == 1 || config->Energy_Sparse_Output == 1) config->Score_Energy = 1;
   else config->Score_Energy = 0;
 
@@ -596,6 +600,27 @@ int Parse_Config(DATA_config *config, char *file_name){
   return 0;
 
 }
+
+// The LET settings that cannot be honoured are refused here, with the reason. Returns 0 when the settings are usable.
+int Check_LET_Config(DATA_config *config){
+
+  if(config->Score_LET == 0) return 0;
+
+  if(config->LET_Calculation_Method == 0){
+    printf("\n Warning: LET_Calculation_Method DepositedEnergy depends on the step length and is biased high before the Bragg peak (validation/let/REPORT.md). Use StopPow.\n\n");
+    if(config->LET_In_Water == 1){
+      printf("\n Error: LET_In_Water needs LET_Calculation_Method StopPow.\n\n");
+      return 1;
+    }
+  }
+  else if(config->Ecut_Pro > LET_END_TMAX){
+    printf("\n Error: LET with StopPow needs E_Cut_Pro of at most %.1f MeV: the end-of-track stopping powers (NIST PSTAR, in compute_scoring.c) stop there.\n\n", LET_END_TMAX);
+    return 1;
+  }
+
+  return 0;
+}
+
 
 void display_config(DATA_config *config){
 
@@ -675,7 +700,9 @@ printf("PG_Spectrum_NumBin = %u \n", config->PG_Spectrum_NumBin);
 printf("PG_Spectrum_Binning = %f \n\n", config->PG_Spectrum_Binning);
 
 printf("Score_LET = %u \n", config->Score_LET);
-printf("LET_Calculation_Method = %d \n\n", config->LET_Calculation_Method);
+printf("LET_Calculation_Method = %d \n", config->LET_Calculation_Method);
+printf("LET_In_Water = %u \n", config->LET_In_Water);
+printf("LET_Protons_Only = %u \n\n", config->LET_Protons_Only);
 
 printf("Export_Beam_dose = %u \n", config->Export_Beam_dose);
 printf("Dose_to_Water_conversion = %d \n\n", config->DoseToWater);

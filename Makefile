@@ -128,6 +128,16 @@ test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_finished_lane_bin
 	./test_finished_lane_bin
 
+# Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
+# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only. Finished lanes as above.
+test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_track_end_bin
+	./test_let_track_end_bin
+
+test_let_options : tests/test_let_options.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_options_bin
+	./test_let_options_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

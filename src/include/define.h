@@ -35,6 +35,7 @@ typedef pcg32_random_t* RNG_Stream_t;
 
 #define INTERP_BIN 1.0 // MeV
 #define PSTAR_BIN 0.5 // MeV
+#define LET_END_TMAX 2.0 // MeV per nucleon: the top of the end-of-track stopping-power table in compute_scoring.c
 
 #define BeamPOSx 2.0		// Position du point de départ des protons (cm)
 #define BeamPOSy 2.0

@@ -96,7 +96,13 @@ PG_HighEnergyCut		50.0	# Disable the scoring of Prompt Gammas with energy above 
 PG_Spectrum_NumBin 		150	# Number of bins to score the Prompt Gamma energy spectrum.  Default: 150
 PG_Spectrum_Binning 		0.1	# Bin width (MeV) for the scoring of Prompt Gamma spectrum.  Default: 0.1
 
-LET_Calculation_Method		StopPow # Select the method employed for the calculation of LET (DepositedEnergy, StopPow). Default: StopPow
+LET_Calculation_Method		StopPow # StopPow (default, use this): dose-averaged unrestricted LET, the mean of the particles' stopping power weighted by the energy they lose, in keV/um.
+					# DepositedEnergy: (energy lost in a step)^2 / step length. Depends on the step length and is biased high before the Bragg peak; kept for old configurations, prints a warning.
+LET_In_Water			False	# False: the stopping power of the voxel's material times the voxel's density (in lung of 0.26 g/cm3 about a quarter of the value in water). Default: False
+					# True: the stopping power of water at unit density for the particle's energy, whatever the voxel is made of. This is the LET that proton RBE models take. Needs StopPow.
+LET_Protons_Only		False	# False: every transported particle is scored (protons, deuterons, alphas). True: protons only, primary and secondary. Default: False
+					# Never in the LET, with either setting: the energy that nuclear interactions leave on the spot (recoil nuclei, secondaries below E_Cut_Pro or not transported).
+					# With StopPow, E_Cut_Pro must be 2 MeV or less: the stopping powers for the end of a track (NIST PSTAR) stop there.
 
 Export_Beam_dose		False	# Export dose distribution for each beam (True) or entire plan (False). Default: Disable
 Dose_to_Water_conversion	OnlineSPR # Select the method employed to convert simulation results (dose to medium) to dose to water (Disabled, PostProcessing, OnlineSPR). Default: Disabled
