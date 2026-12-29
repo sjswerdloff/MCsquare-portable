@@ -13,6 +13,8 @@ low, by 19% at R80, because the step in which a proton stops is never given to t
 quantity RBE models take: it is the stopping power of the medium times the voxel's density. With nuclear interactions on it
 includes deuterons and alphas, which TOPAS's ProtonLET does not, and that doubles the entrance value.
 
+**Sections 1 to 6 describe the engine before the fix (`fbf564c7`). Section 7 is the fix and the same comparison after it.**
+
 ## 1. What the C computes
 
 `LET_Scoring` (`src/compute_scoring.c:255-269`) adds, once per step and per particle, to the voxel holding a random point of the step:
@@ -177,8 +179,125 @@ change with a different transport (it shares the engine's formulas; its support 
 TOPAS with another electromagnetic option; nuclear on in the layered phantom; LET of deuterons and alphas against any reference;
 any RBE model. Upstream MCsquare was not compared. Statistical errors are from 4 seeds only.
 
+## 7. The fix, and the comparison after it
+
+Commits `48261183`, `304b4565` and the one that adds this section, on this branch. Only the LET changed; `src/compute_hadron.c`, `src/compute_scoring.c`, `src/data_config.c`.
+
+**What changed (StopPow)**
+
+- **Stopping step (defect 1).** A particle that stops, by its continuous loss or by a hard collision, adds all the energy it had at
+  the start of the step, with the integral of its stopping power from that energy down to rest (`LET_Track_End`,
+  `compute_scoring.c`). Below 2 MeV per nucleon the integral is NIST PSTAR's for protons in water (the 60 values Geant4 11.3.2
+  carries, in the code with the citation), times charge^2 and mass number for other particles at the same energy per nucleon,
+  times the voxel's density and the tables' medium / water stopping-power ratio. This departs from the request in two places,
+  for the physics. (a) The part of the step above the cut-off is not given 0.5 x (S(T0) + S(E_Cut_Pro)): for an alpha or a
+  deuteron, or a low cut-off, S(E_Cut_Pro) lies in the first table row, which is a straight line to zero; the integral from the
+  particle's whole energy covers both parts with one formula and no special case. (b) The medium / water ratio is taken at the
+  particle's energy per nucleon but never below 0.5 MeV, the first table row that means anything, rather than at E_Cut_Pro.
+  `E_Cut_Pro` above 2 MeV is refused with a message when LET is scored with StopPow, and so is `E_Cut_Pro` below 0.5 MeV: the
+  fixed engine run with 0.1 MeV gave 9.855(1) at R80 against 10.657(10) from "own: true" with the same cut-off, 7.5% low,
+  because the ordinary steps between 0.5 and 0.1 MeV then read the first table row. Not silently wrong, but not handled either.
+- **Particle taken below the cut-off by an event.** By a hard collision: before, its whole step, remaining energy included, got the
+  mean of S(T0) and a first-row value; now the same integral as above. By a nuclear (elastic) event: before, nothing; now the
+  remaining energy is scored as an end of track. Secondaries born below the cut-off are still not in the LET.
+- **Step ending in a nuclear interaction (defect 4).** Its continuous loss is scored with the step's mean stopping power.
+  Measured by building the fixed engine without this one line: it lowers the LET by 0.3% between R80 - 3 mm and R80
+  (10.578(2) against 10.614(2) at R80) and by 0.15% or less elsewhere.
+- **`LET_In_Water`** (new, off by default): the stopping power of water at unit density at the particle's energy.
+  **`LET_Protons_Only`** (new, off by default): only protons are scored; deuterons and alphas are still transported.
+- **DepositedEnergy (defect 3)**: unchanged, also where the fixes above apply. Choosing it prints a warning; with `LET_In_Water` it
+  is refused. StopPow was already the default; the config text now says what each setting gives.
+- **Far-face index (defect 5)**: `>=` in `get_single_scoring_index`. The same class, not touched: `compute_scoring.c:111-112`
+  (the vector version: `> Grid_end`, `v_index > Nbr_voxels`), `:120` (`> Grid_end` lets a point on a far face through; x exactly on
+  the low face lands in the next row), `:156` and `:192` (`CT_ID > ct->Nbr_voxels`).
+
+**The dose is unchanged.** `dose_identity.sh`, 1 thread, seed 7, 2e5 primaries, engine before against engine after: `Dose.raw` is
+byte-identical in all 12 cases (water and layered; nuclear off and on; LET off, LET on, LET on with both options); a control with
+another seed differs (`dose_identity.log`).
+
+**Tests** (`make test_let_track_end`, `make test_let_options`; in both CI files). `test_let_track_end` uses nothing new, so it
+builds against the source before the fix, where 11 checks fail: the four stopping steps score 0.0000 MeV where 0.4 or 0.6 MeV is
+expected (water 0.4 and 0.6 MeV, bone 0.4 MeV, alpha 0.4 MeV); of 300000 steps of a 150 MeV proton 215 gave the LET nothing and
+none of the 133 that ended in an inelastic interaction was scored; the far-face point got index 1500 of 1500. After: stopping
+steps 63.49, 56.17 (hand values 63.45, 56.13 keV/um), bone 93.93 (93.87), alpha 276.58 (276.6); 0 unscored steps, 133 of 133
+scored at 0.53-0.56; index -1. `test_let_options` cannot exist before the fix; each option is tested against the same case
+with the option off.
+
+### Water, nuclear off, whole cross-section, relative to each arm's own R80
+
+| depth | C before | C after | own: true | TOPAS lookup 0.1 mm | TOPAS step 0.1 mm | TOPAS lookup 0.01 mm | TOPAS step 0.01 mm |
+|---|---|---|---|---|---|---|---|
+| R80 - 10 | 1.808(0) | 1.808(0) | 1.807(0) | 1.813(0) | 1.893(0) | 1.812(1) | 2.403(1) |
+| R80 - 5 | 2.810(0) | 2.869(0) | 2.859(4) | 2.814(1) | 2.907(1) | 2.863(3) | 3.194(3) |
+| R80 - 3 | 4.516(0) | 5.029(1) | 4.976(8) | 4.404(1) | 4.886(2) | 4.804(12) | 5.178(13) |
+| R80 - 1 | 7.250(0) | 8.832(0) | 8.723(7) | 6.793(0) | 8.176(0) | 8.112(10) | 8.743(11) |
+| R80 | 8.606(1) | 10.800(2) | 10.655(6) | 7.929(1) | 9.839(2) | 9.756(17) | 10.560(20) |
+| R80 + 3 | 11.890(5) | 15.738(7) | 15.45(2) | 10.558(7) | 13.943(11) | 13.85(3) | 15.20(3) |
+
+Before R80 - 10 mm nothing changed (0.573, 0.821, 1.599 at 20.5, 100.5, 145.5 mm in all of C before, C after, own and TOPAS lookup).
+Layered, nuclear off, behind the layers: the same (R80: 8.596(0) before, 10.786(0) after, TOPAS lookup 0.1 mm 7.918(2)).
+
+### Water, nuclear on, protons only (`LET_Protons_Only`), against ProtonLET
+
+| | C after | TOPAS lookup 0.1 mm | TOPAS lookup 0.01 mm | TOPAS step 0.01 mm |
+|---|---|---|---|---|
+| cross-section, 20.5 mm | 0.910(1) | 0.835(1) | 0.892(8) | 3.671(8) |
+| cross-section, 100.5 mm | 1.179(0) | 1.129(2) | 1.184(11) | 3.156(11) |
+| cross-section, 145.5 mm | 1.925(1) | 1.839(1) | 1.911(6) | 2.677(5) |
+| cross-section, R80 - 3 | 5.223(1) | 4.524(2) | 5.033(4) | 5.439(4) |
+| cross-section, R80 | 10.557(2) | 7.752(2) | 9.514(19) | 10.30(2) |
+| cross-section, R80 + 3 | 15.477(3) | 10.389(5) | 13.57(3) | 14.88(4) |
+| axis, 20.5 mm | 0.801(6) | 0.687(9) | 0.747(11) | |
+| ring 10-20 mm, 100.5 mm | 2.191(5) | 1.860(11) | 1.98(4) | |
+| ring 20-40 mm, 140.5 mm | 3.110(5) | 2.495(10) | 2.80(9) | |
+
+The 0.01 mm nuclear-on TOPAS runs are new (`batch_nuc_fine.sh`, 1e5 histories a seed); no nuclear-off TOPAS run was added.
+With every particle scored (the default) the C gives 1.957(6) at 20.5 mm and 10.578(2) at R80; before, 1.648(6) and 8.474(1).
+
+### Layered, nuclear off: `LET_In_Water`
+
+| depth | material | C after | C after, `LET_In_Water` | TOPAS lookup (medium, per unit density) |
+|---|---|---|---|---|
+| 45.5 mm | bone 1.85 | 1.033(0) | 0.629(0) | 0.559(0) |
+| 90.5 mm | lung 0.26 | 0.182(0) | 0.702(0) | 0.700(0) |
+| 145.5 mm | air 0.0012 | 0.001(0) | 0.830(0) | 0.738(0) |
+| water at 55.5, 130.5 mm | | 0.663(0), 0.777(0) | 0.663(0), 0.777(0) | 0.662(0), 0.777(0) |
+
+TOPAS has no scorer for the LET in water in another material, so `LET_In_Water` has no outside reference here. Its values in
+bone and air lie between the water values on either side, as the energy there requires; that is a consistency check only.
+
+### Where it still disagrees, and why
+
+1. **C after is 1.1% to 1.9% above "own: true" from R80 - 3 mm on** (10.800 against 10.655 at R80). Cause, measured before the
+   fix: between 0.5 and 2 MeV the engine reads its 0.5 MeV table by straight lines, which lie above the real curve ("own: as C
+   StopPow" 8.613 against "own: exact" 8.453 at R80, +1.9%). The same table moves the particles, so it is not touched here.
+2. **Against TOPAS at its 0.1 mm step limit the C is now far above** (+36% on lookup, +10% on step at R80). That is TOPAS's
+   step-limit dependence (section 4), not the C. At 0.01 mm: +11% on lookup, +2.3% on step, nuclear off; +11% and +2.5% nuclear on.
+   TOPAS lookup still gives a whole last step the stopping power of its start, which is low; TOPAS step is the closer one there.
+3. **Nuclear on, protons only, before the peak:** over the cross-section the C is within 2% of TOPAS lookup at 0.01 mm (about two
+   standard errors of TOPAS). On the axis at 20.5 mm it is 7% higher, and in the rings beyond 10 mm about 11% higher (2.19 against
+   1.98(4); 3.11 against 2.80(9)). Not explained: different nuclear models, or track ends TOPAS still undercounts, were not separated.
+4. **Deuterons and alphas** have no reference: ProtonLET does not score them. Below 0.5 MeV per nucleon (a deuteron under
+   1 MeV, an alpha under 2 MeV) their ordinary steps still read the first table row, which is too low; only their last step
+   uses PSTAR. This is the same fault that makes a low cut-off wrong for protons, it is in the default configuration, and it
+   is not fixed: their LET is still too low by an amount not measured. The remedy is to take every step below 2 MeV per
+   nucleon from the PSTAR integral (the difference of `LET_Track_End` at the two ends); not done tonight. Their charge is
+   taken as constant to rest, as everywhere in the engine.
+5. **Not built or run:** the random-hinge and Fippel compile options; `Independent_scoring_grid`; E_Cut_Pro between 0.5 and
+   2 MeV other than 0.5; real CT.
+
+### For an issue: LET over 4D phases and fractions (defect 6, not fixed)
+
+`compute_simulation.c:193-209` (and `compute_simulation_beamlet.c:222-238`): each phase or fraction ends with a finished LET map
+(numerator / denominator, `compute_scoring.c:337`), and the maps are then added with the weight `norm_factor`, one over the number
+of phases or fractions. A dose-averaged LET over several deliveries must weight each by its dose in the voxel: the numerators and
+the denominators have to be accumulated separately (the 4D case deformed to the reference phase first) and divided once at the
+end. As it is, a voxel that gets most of its dose in one phase has the other phases' LET counted equally. Not run here; a test
+needs a 4D or two-fraction case with different dose in one voxel.
+
 ## Reproduce
 
 On the Studio, in `~/ai/shared/gpu-mc-step1/let/` (reduced results in `c/`, `topas/`, `own/`; TOPAS grids kept, 1.8 GB):
-`extract_pstar.py`, then `batch_all.sh`, `batch_more.sh`, `analyse.py . > results.md`. Nothing outside that folder was changed
+`extract_pstar.py`, then `batch_all.sh`, `batch_more.sh`; for section 7 build the engine in `fix/` (and `fix_no4/`), then
+`dose_identity.sh`, `batch_fix.sh`, `batch_nuc_fine.sh`; `analyse.py . > results.md`. Nothing outside that folder was changed
 (`SHA256SUMS` of the parent folder still verifies).

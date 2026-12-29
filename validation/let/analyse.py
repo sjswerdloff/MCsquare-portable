@@ -125,3 +125,25 @@ if len(glob.glob(f"{D}/topas/water_nuc0_s[1-4]_step0.01.npz")) >= 4:   # the fol
           "TOPAS step, no cap, 0.01 mm": arm("topas/water_nuc0_s[1-4]_step0.01.npz", topas_run, "letN")}
     print("\nR80, mm: " + "; ".join(f"{k} {cell([r80(p['idd']) for p in v])}" for k, v in fu.items() if "own: as" not in k and "step" not in k))
     table("Follow-up. Water, nuclear off, whole cross-section: the C's cut-off energy and TOPAS's step limit", fu, "all", PLATEAU, REL)
+
+if len(glob.glob(f"{D}/c/layered_nuc0_StopPow_s[1-4]_fix_inwater.npz")) >= 4:   # the fixed engine, batch_fix.sh
+    F = lambda case, nuc, tag: arm(f"c/{case}_nuc{nuc}_StopPow_s[1-4]_{tag}.npz", c_run)
+    REL2 = (-10, -5, -3, -1, 0, 3)
+    a0 = {"C before": w0["C StopPow"], "C after": F("water", 0, "fix"), "own: true": w0["own: true"], "TOPAS lookup, 0.1 mm": w0["TOPAS lookup"],
+          "TOPAS step, 0.1 mm": w0["TOPAS step"]}
+    if "fu" in dir():
+        a0 |= {"TOPAS lookup, 0.01 mm": fu["TOPAS lookup, 0.01 mm"], "TOPAS step, 0.01 mm": fu["TOPAS step, 0.01 mm"]}
+    table("After the fix. Water, nuclear off, whole cross-section", a0, "all", PLATEAU, REL2)
+    table("After the fix. Water, nuclear off, axis", a0, "axis", PLATEAU, REL2)
+    a1 = {"C before (p, d, alpha)": w1["C StopPow (p, d, alpha)"], "C after (p, d, alpha)": F("water", 1, "fix"),
+          "C after, without the nuclear-step scoring": F("water", 1, "fixno4"), "C after, LET_Protons_Only": F("water", 1, "fix_ponly"),
+          "TOPAS lookup, 0.1 mm": w1["TOPAS lookup"], "TOPAS step, 0.1 mm": w1["TOPAS step"]}
+    if len(glob.glob(f"{D}/topas/water_nuc1_s[1-4]_step0.01.npz")) >= 4:   # batch_nuc_fine.sh
+        a1 |= {"TOPAS lookup, 0.01 mm": arm("topas/water_nuc1_s[1-4]_step0.01.npz", topas_run, "letL"),
+               "TOPAS step, 0.01 mm": arm("topas/water_nuc1_s[1-4]_step0.01.npz", topas_run, "letS")}
+    table("After the fix. Water, nuclear on, whole cross-section", a1, "all", PLATEAU, REL2)
+    table("After the fix. Water, nuclear on, axis", a1, "axis", PLATEAU, REL2)
+    rings_table("After the fix. Water, nuclear on, rings around the axis", a1, (20, 100, 140))
+    al = {"C before": ly["C StopPow"], "C after": F("layered", 0, "fix"), "C after, LET_In_Water": F("layered", 0, "fix_inwater"),
+          "TOPAS lookup, 0.1 mm": ly["TOPAS lookup"]}
+    table("After the fix. Layered, nuclear off, whole cross-section", al, "all", LAYERS, REL2)
