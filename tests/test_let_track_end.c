@@ -6,6 +6,8 @@
  *     of NIST PSTAR's stopping power of water from 0 to T, divided by T (log-log interpolation, validation/let):
  *       proton 0.4 MeV 63.45 keV/um, proton 0.6 MeV 56.13 keV/um, per nucleon 0.1 MeV 69.16 keV/um.
  *  4. A step that ends in a nuclear interaction was not scored either. Its continuous loss must be.
+ *     The energy the interaction itself leaves there must not be; what is left of a proton that an elastic event takes
+ *     below the cut-off must.
  *  5. A point on the far z face of the scoring grid, in the first row, was given the index one past the last voxel.
  *
  * Built by `make test_let_track_end`. Run it from the repository root: it reads Materials/. It uses nothing that the
@@ -23,7 +25,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { NX = 5, NY = 60, NZ = 5, NVOX = NX * NY * NZ, BONE = 38, NUCLEAR_TRIALS = 300000 };
+enum { NX = 5, NY = 60, NZ = 5, NVOX = NX * NY * NZ, BONE = 38, NUCLEAR_TRIALS = 300000, ELASTIC_TRIALS = 1000000 };
 
 static int failures = 0;
 #define CHECK(cond, msg) do { if (!(cond)) { printf("FAIL: %s (%s:%d)\n", msg, __FILE__, __LINE__); failures++; } } while (0)
@@ -123,7 +125,8 @@ static void test_stopping_step_in_bone(void) {
   CHECK(fabs(got - expected) < 0.01 * expected, "defect 1: in bone the stopping step has the medium's stopping power at the voxel's density");
 }
 
-// An alpha of 0.4 MeV is at 0.1 MeV per nucleon: charge^2 x the proton's mean stopping power below 0.1 MeV.
+// An alpha of 0.4 MeV is at 0.1 MeV per nucleon: charge^2 x the proton's mean stopping power below 0.1 MeV. That is the
+// engine's own rule, tested as such; a real alpha this slow holds electrons and its stopping power is lower (REPORT.md).
 static void test_stopping_alpha(void) {
   fill(WATER_LABEL, 1.0f);
   double got = stop_one(Alpha, 0.4, 2, 4, "alpha 0.4 MeV, water");
@@ -135,6 +138,7 @@ static void test_stopping_alpha(void) {
 static void test_step_ending_in_nuclear_interaction(void) {
   fill(WATER_LABEL, 1.0f);
   int unscored = 0, inelastic = 0, inelastic_ok = 0;
+  double most = 0;
   for (int k = 0; k < NUCLEAR_TRIALS; k++) {
     Hadron h;
     Init_particles(&h);
@@ -146,6 +150,7 @@ static void test_step_ending_in_nuclear_interaction(void) {
     if (h.v_type[0] == Unknown) {  // at 150 MeV only an inelastic interaction ends the proton
       inelastic++;
       double value = den != 0.0 ? let() : 0.0;
+      most = fmax(most, den / UMeV);
       inelastic_ok += value > 0.53 && value < 0.56;  // the stopping power of water at 150 MeV is 0.544 keV/um
     }
   }
@@ -154,6 +159,41 @@ static void test_step_ending_in_nuclear_interaction(void) {
   CHECK(inelastic > 50, "the trials contain nuclear interactions");
   CHECK(unscored == 0, "defect 4: every step of a live proton gives the LET its continuous loss");
   CHECK(inelastic_ok == inelastic, "defect 4: a step ending in a nuclear interaction is scored at the proton's stopping power");
+  // A step is at most D_Max long, so its continuous loss is at most 0.544 keV/um x 2 mm = 1.09 MeV before
+  // straggling. An inelastic interaction leaves several MeV on the spot.
+  printf("  most energy given to the LET by one of those steps: %.3f MeV\n", most);
+  CHECK(most < 1.5, "defect 4: the energy the interaction leaves on the spot is not in the LET");
+}
+
+// 10.2 MeV protons. Now and then one hits a hydrogen nucleus nearly head-on and is left below the cut-off. That event
+// conserves energy: what the step deposits and what the recoil proton carries away are all the proton had. Everything
+// deposited then belongs to the proton (its continuous loss and what was left of it) and must be in the LET.
+// The cut-off is 2 MeV here, the highest the LET accepts, because more of the events then end the proton.
+static void test_elastic_event_ending_the_proton(void) {
+  static Hadron_buffer secondary[150];
+  const double T = 10.2;
+  int found = 0, complete = 0;
+  const VAR_DATA cut_off = config.Ecut_Pro;
+  config.Ecut_Pro = 2.0;
+  fill(WATER_LABEL, 1.0f);
+  for (int k = 0; k < ELASTIC_TRIALS; k++) {
+    Hadron h;
+    Init_particles(&h);
+    put(&h, 0, Proton, T, 1, 1);
+    clear();
+    int nsec = 0;
+    hadron_step(&h, &scoring, material, ct, secondary, &nsec, &rng, &config);
+    if (h.v_type[0] != Unknown || nsec != 1 || secondary[0].type != Proton) continue;
+    double dose = sum(scoring.dose) * ct->density[0] / UMeV;
+    if (fabs(dose + secondary[0].T / UMeV - T) > 1e-4 * T) continue;  // an inelastic interaction: energy went elsewhere
+    found++;
+    double den = sum(scoring.LET_denominator) / UMeV;
+    complete += fabs(den - dose) < 1e-4 * T;
+  }
+  config.Ecut_Pro = cut_off;
+  printf("%d of %d protons of %.1f MeV ended by an elastic event, %d with all their deposited energy in the LET\n", found, ELASTIC_TRIALS, T, complete);
+  CHECK(found >= 5, "the trials contain elastic events that end the proton");
+  CHECK(complete == found, "what is left of a proton that an elastic event takes below the cut-off is in the LET");
 }
 
 // x on the high face is column 0, y = 0 is row 0, z on the far face is one slice too far: no voxel.
@@ -170,6 +210,7 @@ int main(void) {
   test_stopping_step_in_bone();
   test_stopping_alpha();
   test_step_ending_in_nuclear_interaction();
+  test_elastic_event_ending_the_proton();
   test_far_face_has_no_voxel();
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: the LET scores the stopping step, the step that ends in a nuclear interaction, and no voxel past the grid\n");

@@ -106,6 +106,16 @@ static void test_protons_only(void) {
   CHECK(proton_stop > 0 && proton_step > 0, "LET_Protons_Only: protons are");
 }
 
+// The end-of-track table stops at 2 MeV per nucleon. With a cut-off near 2 MeV a stopping proton can start above it; the
+// part above is taken from the material tables. NIST PSTAR, water: 158.6 MeV cm2/g at 2 MeV,
+// 134.4 at 2.5 MeV (Materials/Water/PSTAR_Stop_Pow.dat; the engine reads G4_Stop_Pow.dat), so 146.5 between them.
+static void test_track_end_above_the_table(void) {
+  Materials *water = &material[WATER_LABEL];
+  double part = (LET_Track_End(2.5 * UMeV, 1, 1, 1.0, water, water, 0) - LET_Track_End(2.0 * UMeV, 1, 1, 1.0, water, water, 0)) / (0.5 * UMeV) / UMeV;
+  printf("mean stopping power between 2 and 2.5 MeV: %.1f MeV cm2/g\n", part);
+  CHECK(fabs(part - 146.5) < 0.02 * 146.5, "a track end that starts above 2 MeV per nucleon has the energy above it at the tables' stopping power");
+}
+
 static void test_refused_settings(void) {
   DATA_config c = config;
   CHECK(Check_LET_Config(&c) == 0, "StopPow with the default cut-off is accepted");
@@ -125,6 +135,7 @@ int main(void) {
   set_up();
   test_in_water();
   test_protons_only();
+  test_track_end_above_the_table();
   test_refused_settings();
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: LET_In_Water, LET_Protons_Only and the refused LET settings\n");

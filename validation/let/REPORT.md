@@ -220,7 +220,10 @@ builds against the source before the fix, where 11 checks fail: the four stoppin
 expected (water 0.4 and 0.6 MeV, bone 0.4 MeV, alpha 0.4 MeV); of 300000 steps of a 150 MeV proton 215 gave the LET nothing and
 none of the 133 that ended in an inelastic interaction was scored; the far-face point got index 1500 of 1500. After: stopping
 steps 63.49, 56.17 (hand values 63.45, 56.13 keV/um), bone 93.93 (93.87), alpha 276.58 (276.6); 0 unscored steps, 133 of 133
-scored at 0.53-0.56; index -1. `test_let_options` cannot exist before the fix; each option is tested against the same case
+scored at 0.53-0.56; index -1. Three further checks were added after an independent review found code whose removal no
+test noticed: energy left on the spot by a nuclear interaction stays out of the LET; the rest of a proton that an elastic event
+takes below the cut-off is in it; the part of a track end above 2 MeV per nucleon is counted. Each was seen to fail with its code
+removed. One branch has no test: a hard electron collision that ends a proton, which did not occur in 1e6 protons. `test_let_options` cannot exist before the fix; each option is tested against the same case
 with the option off.
 
 ### Water, nuclear off, whole cross-section, relative to each arm's own R80
@@ -280,11 +283,17 @@ bone and air lie between the water values on either side, as the energy there re
 4. **Deuterons and alphas** have no reference: ProtonLET does not score them. Below 0.5 MeV per nucleon (a deuteron under
    1 MeV, an alpha under 2 MeV) their ordinary steps still read the first table row, which is too low; only their last step
    uses PSTAR. This is the same fault that makes a low cut-off wrong for protons, it is in the default configuration, and it
-   is not fixed: their LET is still too low by an amount not measured. The remedy is to take every step below 2 MeV per
-   nucleon from the PSTAR integral (the difference of `LET_Track_End` at the two ends); not done tonight. Their charge is
-   taken as constant to rest, as everywhere in the engine.
+   is not fixed. The remedy is to take every step below 2 MeV per nucleon from the PSTAR integral (the difference of
+   `LET_Track_End` at the two ends); not done here.
+   **An alpha's last step is too high.** Its charge is taken as 2 to rest, as everywhere in the engine, but a slow alpha
+   holds electrons. Mean stopping power to rest from 0.5 MeV: 2850 MeV cm2/g here, 1591 in NIST ASTAR (electronic, water),
+   79% too high; from 0.4 MeV 2766 against 1457; from 2 MeV 2385 against 1906. So the two errors have opposite signs, and the
+   net effect on the all-particle LET has not been measured. `LET_Protons_Only` is not affected by either.
 5. **Not built or run:** the random-hinge and Fippel compile options; `Independent_scoring_grid`; E_Cut_Pro between 0.5 and
    2 MeV other than 0.5; real CT.
+
+6. **The step in which a particle leaves the CT** is in the dose but not in the LET, as before the change (2e-6 of the proton
+   energy at 150 MeV in water).
 
 ### For an issue: LET over 4D phases and fractions (defect 6, not fixed)
 
