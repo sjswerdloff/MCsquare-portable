@@ -13,6 +13,13 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include "include/compute_hadron.h"
 
 
+// LET (StopPow): what the particle in lane i adds to the numerator when it comes to rest with energy T (eV) in a voxel
+// of this density and medium. See LET_Track_End in compute_scoring.c.
+static VAR_COMPUTE lane_track_end(Hadron *hadron, int i, VAR_COMPUTE T, VAR_COMPUTE density, Materials *medium, Materials *material, DATA_config *config){
+  return LET_Track_End(T, hadron->v_mass[i], hadron->v_charge[i], density, medium, &material[config->Water_Material_ID], config->LET_In_Water);
+}
+
+
 void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DATA_CT *ct, Hadron_buffer *secondary_hadron, int *Nbr_secondaries, VSLStreamStatePtr RNG_Stream, DATA_config *config){
   
   __assume_aligned(&hadron->v_x, 64);
@@ -418,13 +425,10 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
 
     // LET of this lane: on, and of a particle the scorer is asked for.
     const int let_lane = (config->Score_LET == 1 && (config->LET_Protons_Only == 0 || v_type0[i] == Proton));
-    // StopPow only: what a particle adds when it comes to rest with energy T, from the end-of-track table.
-    #define LET_TRACK_END(T) LET_Track_End((T), hadron->v_mass[i], hadron->v_charge[i], v_init_density[i], &material[v_material_label[i]], &material[config->Water_Material_ID], config->LET_In_Water)
-
     if(hadron->v_type[i] == Unknown){
       v_dE_hard[i] = 0;
       // Stopped by its continuous loss in this step: everything it had went into the dose, and into the LET here.
-      if(v_soft_stop[i] == 1 && let_lane && let_stop_pow) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], LET_TRACK_END(v_T0[i]));
+      if(v_soft_stop[i] == 1 && let_lane && let_stop_pow) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
     }
     else{
 
@@ -446,7 +450,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
         // particle below the cut-off. What the interaction itself leaves here (recoils, slow secondaries) is not scored.
         if(let_lane && let_stop_pow){
           LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_dE[i], v_step[i], v_let_sp[i], config);
-          if(T_left > 0) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, LET_TRACK_END(T_left));
+          if(T_left > 0) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, lane_track_end(hadron, i, T_left, v_init_density[i], &material[v_material_label[i]], material, config));
         }
       }
 
@@ -460,12 +464,11 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
         }
 
         // A hard collision that takes the particle below the cut-off ends the track: the step holds all it had.
-        if(let_lane && let_stop_pow && ended == 1) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], LET_TRACK_END(v_T0[i]));
+        if(let_lane && let_stop_pow && ended == 1) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
         else if(let_lane) LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], config);
       }
 
     }
-    #undef LET_TRACK_END
 
   }
     
