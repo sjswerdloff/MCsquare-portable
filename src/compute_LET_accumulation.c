@@ -25,6 +25,8 @@ int LET_Is_Accumulated(DATA_config *config){
 
 // Turns a LET numerator into the LET, in place: numerator / denominator, in keV/um (the factor 1e7: eV/cm to keV/um).
 // A voxel where nothing was scored gets 0.
+// The expression is word for word the one PostProcess_Scoring had: written another way it could round differently,
+// and the LET of a single run must stay the same to the last bit.
 void LET_Divide(VAR_SCORING *LET, VAR_SCORING *denominator, int Nbr_voxels){
 
   int ii;
