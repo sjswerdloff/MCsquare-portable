@@ -59,6 +59,9 @@ jobs:
       - name: LET options (LET_In_Water, LET_Protons_Only) and refused settings
         run: make test_let_options
 
+      - name: LET of slow deuterons, alphas and protons (issue 147)
+        run: make test_let_slow_ions
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

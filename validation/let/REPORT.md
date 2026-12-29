@@ -13,7 +13,8 @@ low, by 19% at R80, because the step in which a proton stops is never given to t
 quantity RBE models take: it is the stopping power of the medium times the voxel's density. With nuclear interactions on it
 includes deuterons and alphas, which TOPAS's ProtonLET does not, and that doubles the entrance value.
 
-**Sections 1 to 6 describe the engine before the fix (`fbf564c7`). Section 7 is the fix and the same comparison after it.**
+**Sections 1 to 6 describe the engine before the fix (`fbf564c7`). Section 7 is the fix and the same comparison after it. Section 8
+(30 December) is the LET of slow deuterons, alphas and protons, issue #147: what the two errors were worth, and their fix.**
 
 ## 1. What the C computes
 
@@ -213,7 +214,10 @@ Source commits `48261183`, `304b4565` and `47c28400` on this branch; results in 
 
 **The dose is unchanged.** `dose_identity.sh`, 1 thread, seed 7, 2e5 primaries, engine before against engine after: `Dose.raw` is
 byte-identical in all 12 cases (water and layered; nuclear off and on; LET off, LET on, LET on with both options); a control with
-another seed differs (`dose_identity.log`).
+another seed differs (`dose_identity.log`). The far-face change cannot reach the dose: `get_single_scoring_index` serves
+only the LET and prompt-gamma scorers, and the dose uses the vector version. A LET or prompt-gamma deposit exactly on the far
+face used to be written past the grid and is now dropped. `dose_identity.sh` needs the phantoms, tables and beam files of
+`~/ai/shared/gpu-mc-step1` on the Studio and an engine built before and after the change; they are not in the repository.
 
 **Tests** (`make test_let_track_end`, `make test_let_options`; in both CI files). `test_let_track_end` uses nothing new, so it
 builds against the source before the fix, where 11 checks fail: the four stopping steps score 0.0000 MeV where 0.4 or 0.6 MeV is
@@ -289,6 +293,7 @@ bone and air lie between the water values on either side, as the energy there re
    holds electrons. Mean stopping power to rest from 0.5 MeV: 2850 MeV cm2/g here, 1591 in NIST ASTAR (electronic, water),
    79% too high; from 0.4 MeV 2766 against 1457; from 2 MeV 2385 against 1906. So the two errors have opposite signs, and the
    net effect on the all-particle LET has not been measured. `LET_Protons_Only` is not affected by either.
+   **Measured and fixed in section 8.**
 5. **Not built or run:** the random-hinge and Fippel compile options; `Independent_scoring_grid`; E_Cut_Pro between 0.5 and
    2 MeV other than 0.5; real CT.
 
@@ -304,9 +309,149 @@ the denominators have to be accumulated separately (the 4D case deformed to the 
 end. As it is, a voxel that gets most of its dose in one phase has the other phases' LET counted equally. Not run here; a test
 needs a 4D or two-fraction case with different dose in one voxel.
 
+## 8. Slow deuterons, alphas and protons (issue #147)
+
+30 December 2026. Before: `e0a2829f` (variant A). After: `5815dade` on `connor/let-slow-ions` (variant D).
+Runs in `~/ai/shared/gpu-mc-step1/let_slow_ions/` on the Studio: 150 MeV, water (and layered), 1e7 primaries a seed, 4 seeds,
+7 threads; tables in `results_slow_ions.md` there, written by `analyse_slow_ions.py`. Differences between variants are taken
+seed by seed, so their errors are much smaller than those of the values.
+
+### What the two errors were worth
+
+Two more engines were built to take the errors apart. B: ordinary steps below 2 MeV per nucleon from the PSTAR integral, the
+alpha still with charge 2 everywhere (error 1 alone repaired). C: the alpha's last step from ASTAR, ordinary steps as before
+(error 2 alone repaired). Water, nuclear on, every particle scored, whole cross-section; change against A in percent:
+
+| depth | A before | D after | B: error 1 repaired | C: error 2 repaired | D: the fix |
+|---|---|---|---|---|---|
+| 20.5 mm | 1.959(6) | 2.021(6) | +9.80(2) | -4.62(2) | +3.20(1) |
+| 60.5 mm | 1.928(4) | 1.980(4) | +8.27(3) | -3.91(2) | +2.70(1) |
+| 100.5 mm | 1.834(4) | 1.872(4) | +6.48(3) | -3.11(1) | +2.08(2) |
+| 145.5 mm | 2.360(2) | 2.392(2) | +4.26(1) | -2.06(0) | +1.35(0) |
+| R80 - 10 | 2.535(1) | 2.563(1) | +3.49(1) | -1.70(1) | +1.10(0) |
+| R80 - 5 | 3.526(0) | 3.537(1) | +1.28(0) | -0.68(0) | +0.32(0) |
+| R80 - 3 | 5.322(1) | 5.310(1) | +0.12(0) | -0.24(0) | -0.22(0) |
+| R80 - 1 | 8.703(1) | 8.648(1) | -0.56(0) | -0.06(0) | -0.64(0) |
+| R80 | 10.579(1) | 10.498(1) | -0.73(0) | -0.03(0) | -0.77(0) |
+| R80 + 3 | 15.482(2) | 15.327(2) | -1.00(0) | -0.01(0) | -1.01(0) |
+
+- **Error 1 (ordinary steps on the first table row) made the entrance LET 9% too low** (the inverse of +9.8%), falling to 4% at
+  145.5 mm and nothing by R80 - 3 mm. **Error 2 (the alpha's last step) made it 4.6% too high** at the entrance, 2% at 145.5 mm.
+  They did not cancel.
+- D is not B plus C. Repairing error 1 with charge 2 (B) puts the alpha's ordinary steps below 2 MeV per nucleon on 4 x PSTAR,
+  which is too high for the same reason as error 2. With ASTAR on those steps too, the fix as a whole raises the entrance LET by
+  3.2%, and by 1.1% at R80 - 10 mm.
+- From R80 - 3 mm on the change is a decrease, up to 1.0%. That part is the protons (next heading).
+- On the axis the same pattern, slightly larger: +3.55(6)% at 20.5 mm, +1.48(4)% at 145.5 mm, -0.76(0)% at R80. In the rings
+  beyond 10 mm, where secondary protons dominate, +0.2 to +1.1%.
+- A reproduces the earlier runs of section 7 (1.957(6) at 20.5 mm and 10.578(2) at R80 there, 12 threads).
+
+### The change
+
+`LET_Step_Integral` (`src/compute_scoring.c`), called for every scored step that has an end below 2 MeV per nucleon
+(`lane_let_step`, `src/compute_hadron.c`). The step adds the integral of the stopping power between the energy before it and
+the energy after it (hard collision included, as that energy is in the step's denominator):
+
+- **protons and deuterons:** NIST PSTAR (electronic, liquid water), the deuteron at the same energy per nucleon;
+- **alphas:** NIST ASTAR (electronic, liquid water), 74 rows from 1 keV to 8 MeV, in `astar_water_nist.txt` as fetched on
+  29 December 2026 from https://physics.nist.gov/cgi-bin/Star/ap_table.pl (material 276). Columns checked against the raw page:
+  the header order is electronic, nuclear, total; electronic + nuclear equals total in all 121 rows; and the integral of
+  1 / total from 1 to 8 MeV is 0.0072487 g/cm2 against 0.0072489 from the page's own CSDA range column. The file lacks the
+  22.5 MeV row of the standard grid; nothing above 8 MeV is used.
+- the last step of a track is the same integral down to zero (`LET_Track_End` now calls it), so the alpha's last step is
+  ASTAR's too: 0.4 MeV alpha 145.67 keV/um, before 276.6.
+- **other media:** water's integral x the voxel's density x the tables' medium / water stopping power, at the energy per
+  nucleon the step starts with but not below 0.5 MeV: the rule the last step already had. **`LET_In_Water`:** water's integral.
+  **`LET_Protons_Only`:** unchanged gate; a slow alpha's step is not scored, a slow proton's is.
+- **DepositedEnergy:** untouched.
+
+**The join.** A step that crosses 2 MeV per nucleon is split there: the part above is the mean of the ordinary table at its
+two ends, as before, the part below is the integral. The tables do not meet exactly: for water at 2 MeV per nucleon the
+ordinary table has 158.87 MeV cm2/g against PSTAR's 158.5 (-0.24%), and 4 x 158.87 = 635.5 against ASTAR's 630.1 at 8 MeV
+(-0.85%). Nothing was scaled to hide this; a particle's LET steps down by that much as it passes 2 MeV per nucleon.
+
+**Why not something else.** The proposal was kept. Considered: (a) repairing the engine's table instead: it also moves the
+particles, so the dose would change. (b) An effective charge for the alpha (a formula) instead of ASTAR: a fit where the
+measured table is at hand. (c) A higher top than 2 MeV per nucleon: at 2 MeV per nucleon the alpha's charge pick-up is already
+negligible (ASTAR 630.1 against 4 x PSTAR 634.0, 0.6%), and the PSTAR copy in the code ends there.
+
+**The dose is unchanged.** `dose_identity_slow_ions.sh`, 1 thread, seed 7, 2e5 primaries, A against D: `Dose.raw` is
+byte-identical in all 12 cases (water and layered; nuclear off and on; LET off, on, on with both options); the control with
+another seed differs (`dose_identity_slow_ions.log`). No random number is drawn by the new code. With 7 threads the engine is
+not bit-reproducible (the depth-dose of A and D differs by up to 5e-5 at the same seed, 1e-3 between seeds), which is why
+the proof uses 1 thread.
+
+### Protons
+
+A proton's ordinary steps between 0.5 and 2 MeV used straight lines between table rows, which lie above the real curve (3.8%
+at 0.9 MeV). They now use PSTAR. Water, whole cross-section:
+
+| depth | nuclear off: A | D | own: true | A / own - 1, % | D / own - 1, % | nuclear on, `LET_Protons_Only`: A | D | change, % |
+|---|---|---|---|---|---|---|---|---|
+| 20.5 mm | 0.573(0) | 0.573(0) | 0.573(0) | 0.00(0) | 0.00(0) | 0.910(1) | 0.907(1) | -0.31(1) |
+| 100.5 mm | 0.821(0) | 0.821(0) | 0.821(0) | 0.00(0) | 0.00(0) | 1.182(1) | 1.179(1) | -0.24(0) |
+| 145.5 mm | 1.599(0) | 1.599(0) | 1.599(0) | 0.02(0) | 0.02(0) | 1.925(0) | 1.922(0) | -0.14(0) |
+| R80 - 5 | 2.869(0) | 2.867(0) | 2.859(4) | 0.36(13) | 0.28(13) | 3.324(0) | 3.317(0) | -0.22(0) |
+| R80 - 3 | 5.029(1) | 5.010(1) | 4.976(8) | 1.08(17) | 0.69(17) | 5.223(1) | 5.201(1) | -0.42(0) |
+| R80 - 1 | 8.831(0) | 8.770(0) | 8.723(7) | 1.25(8) | 0.54(8) | 8.668(1) | 8.608(1) | -0.69(0) |
+| R80 | 10.799(1) | 10.712(1) | 10.655(6) | 1.35(6) | 0.53(6) | 10.559(1) | 10.475(1) | -0.80(0) |
+| R80 + 3 | 15.740(5) | 15.579(5) | 15.452(25) | 1.86(16) | 0.82(16) | 15.479(2) | 15.322(2) | -1.01(0) |
+
+The proton LET falls by 0.8% at R80 and 1.0% at R80 + 3 mm, and the excess over the independent tally (section 7, item 1) falls
+from 1.1-1.9% to 0.5-0.8%. It is not gone. The likely remainder, not measured: steps between 2 and about 20 MeV, which
+lose up to a quarter of the energy and are scored with the mean of the stopping power at their two ends, and the straight
+lines of the table just above 2 MeV. With nuclear on, the entrance value of `LET_Protons_Only` falls by 0.3% (slow secondary protons).
+
+### Layered phantom, nuclear on, every particle scored
+
+Bone 40-50 mm, lung 60-120 mm, air 140-150 mm; whole cross-section; R80 206.20 mm.
+
+| depth | material | A before | D after | change, % | `LET_In_Water`: A | D | change, % |
+|---|---|---|---|---|---|---|---|
+| 20.5 mm | water | 1.956(8) | 2.018(8) | +3.19(2) | 1.956(8) | 2.019(8) | +3.20(1) |
+| 45.5 mm | bone 1.85 | 3.137(6) | 3.225(6) | +2.79(1) | 2.015(4) | 2.072(4) | +2.80(1) |
+| 90.5 mm | lung 0.26 | 0.508(3) | 0.521(3) | +2.67(4) | 1.950(12) | 2.001(12) | +2.63(3) |
+| 145.5 mm | air 0.0012 | 0.002(0) | 0.002(0) | +3.9(5) | 1.88(5) | 1.95(4) | +4.0(5) |
+| 180.5 mm | water | 1.996(3) | 2.029(3) | +1.67(1) | 1.996(3) | 2.029(3) | +1.66(2) |
+| R80 - 3 | water | 5.334(1) | 5.322(1) | -0.23(0) | 5.334(1) | 5.322(1) | -0.22(0) |
+| R80 | water | 10.564(1) | 10.482(1) | -0.77(0) | 10.564(1) | 10.482(1) | -0.77(0) |
+| R80 + 3 | water | 15.451(1) | 15.296(1) | -1.01(0) | 15.451(1) | 15.296(1) | -1.01(0) |
+
+The change is the same size in bone, lung and air as in the water beside them, with and without `LET_In_Water`, and behind
+the layers it repeats the water case. That is a consistency check: nothing outside says what the value in bone should be.
+
+### Tests
+
+`make test_let_slow_ions` (new, in both CI files): one step each of a 0.9 MeV deuteron, a 1.6 and a 5 MeV alpha and a 0.9 MeV
+proton in water, a 1.6 MeV alpha in bone with and without `LET_In_Water`, and with `LET_Protons_Only`; and the join for a
+proton and an alpha. Expected values come from NIST rows typed into the test, not from the engine's tables; tolerance 0.5%.
+Each check was seen to fail with its code changed back or removed: ordinary steps on the old rule (6 checks fail: the
+deuteron, both alphas, the proton, bone, `LET_In_Water`), no ASTAR (5, and the alpha of `test_let_track_end`), no part
+above the join (3), no medium scaling (1, and the bone check of `test_let_track_end`), `LET_In_Water` ignored (1),
+`LET_Protons_Only` ignored (1). `test_let_track_end` stated the old alpha rule (4 x 69.16 = 276.6 keV/um for 0.4 MeV); it now
+expects ASTAR's 145.67, with the reason.
+
+### Not checked, not done
+
+- **No outside reference for deuterons and alphas.** The numbers above say what the tables give, not that the secondaries'
+  spectra are right. The uncertainty NIST gives for ASTAR was not looked up.
+- **Alphas in other media** use the proton medium / water ratio of the tables at 0.5 MeV per nucleon or above. A slow
+  alpha's charge state depends on the medium; not examined.
+- **One use of the new rule has no test:** the continuous loss of a slow step that ends in a nuclear interaction. In 5e6
+  one-step trials of protons from 1 to 2.2 MeV there was no nuclear event (657 in 1e6 at 10.2 MeV, the control).
+- A change that the tests do not notice: taking the medium / water ratio at the end of the step instead of the start.
+- `E_Cut_Pro` below 0.5 MeV is still refused when LET is scored. The reason given (ordinary steps on the first row) no
+  longer holds for the LET, but the transport would then use that row; not examined.
+- Nuclear stopping (ASTAR: 0.3% of the total at 0.4 MeV, more below 0.1 MeV) is left out, as PSTAR's is for protons.
+- Other energies, the random-hinge and Fippel compile options, `Independent_scoring_grid`, real CT: not run.
+
 ## Reproduce
 
 On the Studio, in `~/ai/shared/gpu-mc-step1/let/` (reduced results in `c/`, `topas/`, `own/`; TOPAS grids kept, 1.8 GB):
 `extract_pstar.py`, then `batch_all.sh`, `batch_more.sh`; for section 7 build the engine in `fix/` (and `fix_no4/`), then
 `dose_identity.sh`, `batch_fix.sh`, `batch_nuc_fine.sh`; `analyse.py . > results.md`. Nothing outside that folder was changed
 (`SHA256SUMS` of the parent folder still verifies).
+
+Section 8, in `~/ai/shared/gpu-mc-step1/let_slow_ions/`: build A (`e0a2829f`) and D in `build/`, B and C from D by the one-line
+changes named in `run_slow_ions.sh`; then `dose_identity_slow_ions.sh`, `batch_slow_ions.sh`,
+`analyse_slow_ions.py . ../let/own > results_slow_ions.md`.

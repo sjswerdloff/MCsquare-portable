@@ -103,6 +103,7 @@ LET_In_Water			False	# False: the stopping power of the voxel's material times t
 LET_Protons_Only		False	# False: every transported particle is scored (protons, deuterons, alphas). True: protons only, primary and secondary. Default: False
 					# Never in the LET, with either setting: the energy that nuclear interactions leave on the spot (recoil nuclei, secondaries below E_Cut_Pro or not transported).
 					# With StopPow, E_Cut_Pro must be between 0.5 and 2 MeV: the stopping-power tables start at 0.5 MeV, and those for the end of a track (NIST PSTAR) stop at 2 MeV.
+					# With StopPow, a step below 2 MeV per nucleon is scored with NIST's stopping powers of water: PSTAR for protons and deuterons, ASTAR for alphas (a slow alpha holds electrons).
 
 Export_Beam_dose		False	# Export dose distribution for each beam (True) or entire plan (False). Default: Disable
 Dose_to_Water_conversion	Disabled # Select the method employed to convert simulation results (dose to medium) to dose to water (Disabled, PostProcessing, OnlineSPR). Default: Disabled

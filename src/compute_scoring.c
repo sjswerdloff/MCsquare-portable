@@ -281,33 +281,60 @@ void LET_Scoring_Integral(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COM
 }
 
 
-// The end of a track. The stopping-power tables have one row every PSTAR_BIN (0.5 MeV) and cannot describe a particle
-// that is coming to rest, so the integral of the stopping power down to zero energy is taken from this table:
-// electronic stopping power of liquid water for protons, NIST PSTAR (https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html),
-// the 60 values up to 2 MeV that Geant4 11.3.2 carries for G4_WATER (G4PSTARStopping.cc, e71). MeV and MeV cm2/g.
+// Slow particles. The stopping-power tables have one row every PSTAR_BIN (0.5 MeV) and the first row is a straight line
+// to zero, so they cannot describe a particle below LET_END_TMAX (2 MeV per nucleon). There the LET numerator of a step,
+// the integral of the stopping power over the energy the step takes away, is taken from the two NIST tables below.
+// Both are the electronic stopping power of liquid water, MeV and MeV cm2/g.
+//
+// Protons: NIST PSTAR (https://physics.nist.gov/PhysRefData/Star/Text/PSTAR.html), the 60 values up to 2 MeV that
+// Geant4 11.3.2 carries for G4_WATER (G4PSTARStopping.cc, e71). Deuterons use it at the same energy per nucleon.
 #define LET_END_ROWS 60
 static const double LET_End_T[LET_END_ROWS] = { 0.001, 0.0015, 0.002, 0.0025, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.0125, 0.015, 0.0175, 0.02, 0.0225, 0.025, 0.0275, 0.03, 0.035, 0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.25, 1.5, 1.75, 2 };
 static const double LET_End_S[LET_END_ROWS] = { 133.7, 163.8, 189.1, 211.4, 231.6, 267.5, 299, 327.6, 353.8, 378.2, 401.2, 422.9, 466, 503.6, 537.2, 567.3, 594.6, 619.5, 642.1, 662.8, 698.9, 729, 753.8, 774, 790.1, 802.6, 811.9, 818.3, 822.3, 824.1, 823.9, 822.2, 819, 814.5, 780.1, 736, 695.9, 660.4, 628.6, 599.9, 573.7, 549.7, 507.5, 471.4, 440.1, 412.8, 388.8, 367.6, 348.9, 332.2, 317.2, 303.7, 291.4, 280.3, 270, 260.6, 222.8, 195.5, 174.8, 158.5 };
 
+// Alphas: NIST ASTAR, WATER, LIQUID (https://physics.nist.gov/PhysRefData/Star/Text/ASTAR.html; the rows as fetched are
+// in validation/let/astar_water_nist.txt), the 74 values up to 8 MeV. The energy is the alpha's whole energy, not per
+// nucleon. A slow alpha holds electrons, so this is well below 4 x the proton's value at the same speed: at 0.4 MeV,
+// 2062 against 4 x 814.5.
+#define LET_ALPHA_ROWS 74
+static const double LET_Alpha_T[LET_ALPHA_ROWS] = { 0.001, 0.0015, 0.002, 0.0025, 0.003, 0.004, 0.005, 0.006, 0.007, 0.008, 0.009, 0.01, 0.0125, 0.015, 0.0175, 0.02, 0.0225, 0.025, 0.0275, 0.03, 0.035, 0.04, 0.045, 0.05, 0.055, 0.06, 0.065, 0.07, 0.075, 0.08, 0.085, 0.09, 0.095, 0.1, 0.125, 0.15, 0.175, 0.2, 0.225, 0.25, 0.275, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8 };
+static const double LET_Alpha_S[LET_ALPHA_ROWS] = { 98.91, 122.7, 143.1, 161.1, 177.5, 206.9, 233, 256.8, 278.8, 299.3, 318.6, 337, 379.5, 418.1, 453.8, 487.1, 518.6, 548.3, 576.7, 603.9, 655.2, 703, 748, 790.5, 831, 869.6, 906.6, 942.2, 976.4, 1009, 1041, 1072, 1102, 1131, 1265, 1383, 1488, 1582, 1666, 1743, 1811, 1873, 1978, 2062, 2128, 2178, 2215, 2240, 2255, 2262, 2262, 2256, 2245, 2230, 2211, 2190, 2050, 1896, 1752, 1624, 1511, 1414, 1329, 1255, 1132, 1034, 952.7, 884.8, 826.9, 777.1, 733.4, 694.9, 660.7, 630.1 };
 
-// Integral of the proton stopping power of water from 0 to t, in MeV x MeV cm2/g. t in MeV per nucleon, at most LET_END_TMAX.
+
+// Integral of a tabulated stopping power from 0 to t (same unit as the table's energies; t at most the last row).
 // Trapezoids between the rows; below the first row (1 keV) the stopping power is taken as proportional to velocity.
-double LET_Water_Track_End_Integral(double t){
+static double Table_Integral(const double *table_T, const double *table_S, int rows, double t){
 
   if(t <= 0.0) return 0.0;
-  if(t > LET_END_TMAX) t = LET_END_TMAX;
-  if(t <= LET_End_T[0]) return (2.0/3.0) * LET_End_S[0] * LET_End_T[0] * pow(t/LET_End_T[0], 1.5);
+  if(t > table_T[rows-1]) t = table_T[rows-1];
+  if(t <= table_T[0]) return (2.0/3.0) * table_S[0] * table_T[0] * pow(t/table_T[0], 1.5);
 
-  double G = (2.0/3.0) * LET_End_S[0] * LET_End_T[0];
-  for(int i=1; i<LET_END_ROWS; i++){
-    if(t >= LET_End_T[i]) G += 0.5 * (LET_End_S[i] + LET_End_S[i-1]) * (LET_End_T[i] - LET_End_T[i-1]);
+  double G = (2.0/3.0) * table_S[0] * table_T[0];
+  for(int i=1; i<rows; i++){
+    if(t >= table_T[i]) G += 0.5 * (table_S[i] + table_S[i-1]) * (table_T[i] - table_T[i-1]);
     else{
-      double S = LET_End_S[i-1] + (LET_End_S[i] - LET_End_S[i-1]) * (t - LET_End_T[i-1]) / (LET_End_T[i] - LET_End_T[i-1]);
-      G += 0.5 * (S + LET_End_S[i-1]) * (t - LET_End_T[i-1]);
+      double S = table_S[i-1] + (table_S[i] - table_S[i-1]) * (t - table_T[i-1]) / (table_T[i] - table_T[i-1]);
+      G += 0.5 * (S + table_S[i-1]) * (t - table_T[i-1]);
       break;
     }
   }
   return G;
+}
+
+
+// Integral of the proton stopping power of water from 0 to t, in MeV x MeV cm2/g. t in MeV per nucleon, at most LET_END_TMAX.
+double LET_Water_Track_End_Integral(double t){
+  return Table_Integral(LET_End_T, LET_End_S, LET_END_ROWS, t);
+}
+
+
+// Integral of the stopping power of water from 0 to t for a particle of charge z and mass number A, in MeV x MeV cm2/g.
+// t in MeV per nucleon, at most LET_END_TMAX. An alpha has its own table; any other particle has z^2 times the proton's
+// stopping power at the same energy per nucleon, which is right for a deuteron.
+double LET_Water_Slow_Integral(double t, double mass, double charge){
+  // The alpha table is in the alpha's whole energy: t x mass. Its integral over whole energy needs no further factor.
+  if(charge == 2 && mass == 4) return Table_Integral(LET_Alpha_T, LET_Alpha_S, LET_ALPHA_ROWS, fmin(t, LET_END_TMAX) * mass);
+  return charge * charge * mass * LET_Water_Track_End_Integral(t);
 }
 
 
@@ -319,30 +346,42 @@ static double Table_Stop_Pow(Materials *material, double t){
 }
 
 
-// What a particle that comes to rest adds to the LET numerator: the integral of its stopping power from 0 to T (eV),
-// in eV x eV/cm. A particle of charge z and mass number A has z^2 times the proton's stopping power at T/A, as everywhere
-// in this engine. in_water = 1: water at unit density. Otherwise the medium at `density`: water's integral scaled by the
-// medium's tabulated stopping power over water's, at the particle's energy per nucleon but not below the first table
-// row that means anything (PSTAR_BIN). Above LET_END_TMAX per nucleon the rest is a trapezoid on the tables.
-VAR_COMPUTE LET_Track_End(VAR_COMPUTE T, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water){
-
-  if(T <= 0) return 0;
+// What a particle adds to the LET numerator while it goes from T0 down to T1 (eV): the integral of its stopping power
+// between the two energies, in eV x eV/cm. Used for every step that has an end below LET_END_TMAX per nucleon.
+// in_water = 1: water at unit density. Otherwise the medium at `density`: water's integral scaled by the medium's
+// tabulated stopping power over water's, at the energy per nucleon the step starts with, but not below the first table
+// row that means anything (PSTAR_BIN). The part of the step above LET_END_TMAX per nucleon is a trapezoid on the
+// ordinary tables with charge^2, as everywhere in this engine. At the join the two differ a little: in water at
+// 2 MeV per nucleon the ordinary table has 158.87 against PSTAR's 158.5 (0.2%), and 4 x 158.87 against ASTAR's 630.1 (0.9%).
+VAR_COMPUTE LET_Step_Integral(VAR_COMPUTE T0, VAR_COMPUTE T1, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water){
 
   Materials *table = (in_water == 1) ? water : medium;
   double rho = (in_water == 1) ? 1.0 : density;
-  double t = T / (mass * UMeV);				// MeV per nucleon
-  double t_low = fmin(t, LET_END_TMAX);
+  double t0 = T0 / (mass * UMeV);			// MeV per nucleon
+  double t1 = T1 / (mass * UMeV);
+  double low0 = fmin(t0, LET_END_TMAX), low1 = fmin(t1, LET_END_TMAX);
 
   double scale = 1.0;
   if(in_water == 0){
-    double t_ratio = fmax(t_low, PSTAR_BIN) * UMeV;
+    double t_ratio = fmax(low0, PSTAR_BIN) * UMeV;
     scale = Table_Stop_Pow(medium, t_ratio) / Table_Stop_Pow(water, t_ratio);
   }
 
-  double integral = rho * scale * mass * LET_Water_Track_End_Integral(t_low) * UMeV * UMeV;
-  if(t > LET_END_TMAX) integral += rho * (T - LET_END_TMAX*mass*UMeV) * 0.5 * (Table_Stop_Pow(table, t*UMeV) + Table_Stop_Pow(table, LET_END_TMAX*UMeV));
+  double integral = rho * scale * (LET_Water_Slow_Integral(low0, mass, charge) - LET_Water_Slow_Integral(low1, mass, charge)) * UMeV * UMeV;
+  if(t0 > LET_END_TMAX || t1 > LET_END_TMAX){
+    double high0 = fmax(t0, LET_END_TMAX), high1 = fmax(t1, LET_END_TMAX);
+    integral += rho * charge * charge * (high0 - high1) * mass * UMeV * 0.5 * (Table_Stop_Pow(table, high0*UMeV) + Table_Stop_Pow(table, high1*UMeV));
+  }
 
-  return (VAR_COMPUTE)(charge * charge * integral);
+  return (VAR_COMPUTE)integral;
+}
+
+
+// The end of a track: what a particle that comes to rest with energy T (eV) adds to the LET numerator.
+VAR_COMPUTE LET_Track_End(VAR_COMPUTE T, VAR_COMPUTE mass, VAR_COMPUTE charge, VAR_COMPUTE density, Materials *medium, Materials *water, int in_water){
+
+  if(T <= 0) return 0;
+  return LET_Step_Integral(T, 0, mass, charge, density, medium, water, in_water);
 }
 
 
