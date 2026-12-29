@@ -63,7 +63,7 @@ void Add_vec_uint_Config_element(char *Tag, DATA_config_dictionary *config_dicti
 void Add_Enum_Config_element(char *Tag, DATA_config_dictionary *config_dictionary, int *config, int use_default, int default_value, char *List);
 int Parse_Config(DATA_config *config, char *file_name);
 int Check_LET_Config(DATA_config *config);
-int Check_Beamlet_Fractions(DATA_config *config, int NumberOfFractions);
+int Check_Fraction_Sums(DATA_config *config, int NumberOfFractions, int NumberOfFields);
 void display_config(DATA_config *config);
 
 #endif

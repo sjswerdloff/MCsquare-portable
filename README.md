@@ -159,8 +159,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Material labels** (`make test_material_labels`). An inner loop in `CT_Transport_SPR` reused the
   outer lane index. That code is not reached in default builds, because `define.h` sets
   `InterfaceCrossing` to `VoxelInterface`.
-- **Beamlets with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a plan of more
-  than one fraction, beamlets were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
+- **Beamlets or single beams with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a
+  plan of more than one fraction, the doses of beamlets (`Beamlet_Mode`) and of single beams (`Export_Beam_dose` with more
+  than one field) were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of

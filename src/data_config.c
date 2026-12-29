@@ -627,18 +627,27 @@ int Check_LET_Config(DATA_config *config){
 }
 
 
-// Fractions are summed only with random scenarios (Scenarios_selection_random). One fraction is one pass over all beamlets,
-// but Run_simulation_beamlet keeps its sums in local variables, lost after the pass, and Run_simulation has one buffer
-// for all beamlets: the second fraction would be summed through invalid pointers (issue #150). A single spot computed
-// without Beamlet_Parallelization is safe. Returns 0 when the settings are usable. Call it once the plan is read.
-int Check_Beamlet_Fractions(DATA_config *config, int NumberOfFractions){
+// Fractions are summed only with random scenarios (Scenarios_selection_random), and the sum of a dose map must survive from
+// one fraction to the next. Run_simulation has one buffer for that, so a fraction may hold only one map: not several
+// beamlets, nor several beams (Export_Beam_dose). Run_simulation_beamlet keeps its sums in local variables, lost after
+// each fraction, even for one spot. Anything else would be summed through invalid pointers (issue #150), so it is refused.
+// Export_Beam_dose has no effect on the maps of Beamlet_Mode. Returns 0 when the settings are usable. Call it once the plan is read.
+int Check_Fraction_Sums(DATA_config *config, int NumberOfFractions, int NumberOfFields){
 
-  if(config->Beamlet_Mode == 0 || config->Robustness_Mode == 0 || config->Scenario_selection != 1) return 0;
-  if(NumberOfFractions <= 1) return 0;
-  if(config->Beamlet_Parallelization == 0 && config->TotalNbrSpots <= 1) return 0;
+  if(config->Robustness_Mode == 0 || config->Scenario_selection != 1 || NumberOfFractions <= 1) return 0;
 
-  printf("\n Error: beamlets cannot be summed over the %d fractions of this plan. With Beamlet_Mode, Robustness_Mode and Scenario_selection Random, the plan must have 1 fraction. Set #NumberOfFractions to 1 in the plan, or use Scenario_selection All or ReducedSet, or Beamlet_Mode False.\n\n", NumberOfFractions);
-  return 1;
+  if(config->Beamlet_Mode == 1){
+    if(config->Beamlet_Parallelization == 0 && config->TotalNbrSpots <= 1) return 0;
+    printf("\n Error: Beamlet_Mode cannot be used with Scenario_selection Random for a plan of %d fractions: the dose of each beamlet cannot be summed over the fractions. Set Beamlet_Mode to False.\n\n", NumberOfFractions);
+    return 1;
+  }
+
+  if(config->Export_Beam_dose == 1 && NumberOfFields > 1){
+    printf("\n Error: Export_Beam_dose cannot be used with Scenario_selection Random for a plan of %d fractions and %d fields: the dose of each beam cannot be summed over the fractions. Set Export_Beam_dose to False.\n\n", NumberOfFractions, NumberOfFields);
+    return 1;
+  }
+
+  return 0;
 }
 
 
