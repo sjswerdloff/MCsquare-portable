@@ -88,6 +88,12 @@ jobs:
       - name: LET options (LET_In_Water, LET_Protons_Only) and refused settings
         run: make test_let_options
 
+      - name: LET of several phases or fractions is dose-averaged (issue #148)
+        run: |
+          make test_let_accumulation
+          python3 tests/test_let_phases.py run ./MCsquare_arm64
+          python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_scoring.h"
+#include "include/compute_LET_accumulation.h"
 
 DATA_Scoring Init_Scoring(DATA_config *config, DATA_CT *ct, int init_dose_squared){
 
@@ -409,11 +410,8 @@ void PostProcess_Scoring(DATA_Scoring *scoring, DATA_CT *ct, Materials *material
     }
   }
 
-  if(config->Score_LET == 1){
-    for(ii=0; ii<scoring->Nbr_voxels; ii++){
-      scoring->LET[ii] = (scoring->LET[ii] > 0) * scoring->LET[ii] / ((scoring->LET_denominator[ii] * 1e7) + FLT_EPSILON);
-    }
-  }
+  // One of several phases or fractions: the numerator and the denominator stay apart until the last one (issue #148).
+  if(config->Score_LET == 1 && LET_Is_Accumulated(config) == 0) LET_Divide(scoring->LET, scoring->LET_denominator, scoring->Nbr_voxels);
   
 }
 
