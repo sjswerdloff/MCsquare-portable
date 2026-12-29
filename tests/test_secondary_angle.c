@@ -160,6 +160,32 @@ static int check_last_elastic_bin(void) {
   return ok ? 0 : 1;
 }
 
+// Issue #157: straight back, the cosine of the laboratory angle can round to just below -1, and its acos is then NaN. That was
+// about 16 per million scatters into the last bin, for any nucleus; oxygen here.
+static int check_last_elastic_bin_is_finite(void) {
+  static DATA_Nuclear_Elastic elastic[2];
+  static Materials material;
+  static Hadron hadron;
+  memset(&material, 0, sizeof material);
+  for (int k = 0; k < 2; k++) {
+    memset(&elastic[k], 0, sizeof elastic[k]);
+    elastic[k].Diff_Cross_section[35] = 1.0f;
+  }
+  material.A = 15.999f; material.Nbr_Elastic_Energy = 2; material.Elastic_Energy_List = incident; material.Nuclear_Elastic = elastic;
+  pcg32_random_t rng;
+  pcg32_srandom_r(&rng, 157u, 0u);
+  const int samples = 3000000;
+  int bad = 0;
+  for (int k = 0; k < samples; k++) {
+    for (int i = 0; i < VLENGTH; i++) { hadron.v_u[i] = 0; hadron.v_v[i] = 0; hadron.v_w[i] = 1; }
+    hadron.v_T[0] = (100.0f + 10.0f * k / samples) * UMeV; hadron.v_mass[0] = 1;
+    Compute_Elastic_ICRU(0, &hadron, &material, &rng);
+    bad += !isfinite(hadron.v_u[0]) || !isfinite(hadron.v_v[0]) || !isfinite(hadron.v_w[0]);
+  }
+  printf("elastic, last bin, oxygen: %d of %d directions are not finite: %s\n", bad, samples, bad ? "FAIL" : "PASS");
+  return bad ? 1 : 0;
+}
+
 int main(void) {
   fill(dd_p, 3, 6);  // 30, 40, 50, 60 deg
   fill(dd_d, 8, 9);  // 90, 110 deg
@@ -210,6 +236,7 @@ int main(void) {
   failures += expect_abort("deuteron", Compute_Nuclear_Inelastic_deuteron, 1, blocks, dd_bad, &material, &config);
   failures += expect_abort("alpha", Compute_Nuclear_Inelastic_alpha, 2, blocks, dd_bad, &material, &config);
   failures += check_last_elastic_bin();
+  failures += check_last_elastic_bin_is_finite();
   if (failures) return 1;
   printf("PASS: secondary emission angles follow each species' angular table; out-of-range index aborts\n");
   return 0;
