@@ -119,7 +119,7 @@ int main(int argc, char *argv[]){
 
     if(config.Create_Ref_from_4DCT == 0){	
       if(config.Create_4DCT_from_Ref == 1){
-        ct = Read_CT_MHD(&config);		// Import reference image
+        if(Refuse_overrides_in_4D(&config, 0) == 0) ct = Read_CT_MHD(&config);		// Import reference image
         if(ct == NULL){
           Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;

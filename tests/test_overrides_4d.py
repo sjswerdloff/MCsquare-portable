@@ -1,4 +1,4 @@
-"""Regression test for issue #211: a density override with an imported 4DCT is refused, not dropped without a word.
+"""Regression test for issues #211 and #220: a density override in 4D is refused, not dropped without a word.
 
     test_overrides_4d.py BINARY     Run it from the repository root. Exit 0: pass. Standard library only.
 
@@ -10,10 +10,11 @@ A mask is drawn on one image. The engine is not told which one, and the anatomy 
 apply the mask to the phases either. It must refuse the combination before the simulation, with a message that names
 the structure. That holds for every way that reads ./4DCT: with or without accumulation, and with Create_Ref_from_4DCT.
 
-What must still run: 3D with an override (the control: the same structure file does change the CT there), an imported
-4DCT with structures that have no override, and phases made from the image in CT_File (Create_4DCT_from_Ref), where the
-override is in the image that is deformed. For that last case only the density of the phase is checked, with a field of
-zero: the material of every voxel of a made phase comes from its density, with or without an override.
+Phases made from the image in CT_File (Create_4DCT_from_Ref) got the density of the override, but not its material, which
+is looked up again from the deformed density (issue #220). That is refused too.
+
+What must still run: 3D with an override (the control: the same structure file does change the CT there), and imported or
+made phases with structures that have no override.
 
 The images, tables and the runner are those of test_image_files.py. Each run of this script works in a new folder in
 test_engine_memory_modes_output/ and deletes nothing.
@@ -30,6 +31,7 @@ import test_let_phases as case
 Case, Files = images.Case, images.Files
 BOX, VOXELS = images.BOX, images.VOXELS
 REFUSED = "has a density override, and the 4DCT is imported"
+REFUSED_MADE = "has a density override, and the 4DCT is made from the image in CT_File"
 FROM_PHASES, FROM_REFERENCE = "Create_Ref_from_4DCT True", "Create_4DCT_from_Ref True"
 
 
@@ -75,8 +77,14 @@ def cases() -> dict[str, Case]:
             motion | images.sparse("structs/box", images.RED_BLOCKS), config=images.PHASES, check=phase_is_ct
         ),
         "phases imported, no structure": Case(motion, config=images.PHASES, check=phase_is_ct),
-        "phases from the reference image, override: its density is in the phase": Case(
-            motion | box, config=[*images.PHASES, FROM_REFERENCE], check=images.ct_is(BOX, name="Densities_0.raw")
+        "phases made from the reference image, override": Case(
+            motion | box, 'the structure "box" ' + REFUSED_MADE, True, [*images.PHASES, FROM_REFERENCE]
+        ),
+        "phases made from the reference image, accumulation, override": Case(
+            motion | box, 'the structure "box" ' + REFUSED_MADE, True, [*images.FIELDS, FROM_REFERENCE]
+        ),
+        "phases made from the reference image, structure without override": Case(
+            motion | structure("box", False), config=[*images.PHASES, FROM_REFERENCE], check=phase_is_ct
         ),
     }
 
