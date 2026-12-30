@@ -445,8 +445,9 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 
   #pragma omp barrier
 
-  if(config->Energy_Sparse_Output == 1 || config->Dose_Sparse_Output == 1){
+  if(config->Energy_Sparse_Output == 1 || config->Dose_Sparse_Output == 1 || config->LET_Sparse_Output == 1){
 
+    int Merged = 1;
     char InPath[PATH_SIZE], InFile[PATH_SIZE], OutPath[PATH_SIZE];
 
     if(config->Simu_4D_Mode == 0 || config->Dose_4D_Accumulation == 1) tot_phases = 1;
@@ -467,24 +468,25 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_Energy%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_Energy%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
       if(config->Dose_Sparse_Output == 1){
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_Dose%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_Dose%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
       if(config->LET_Sparse_Output == 1){
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_LET%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_LET%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
     }
     
     sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
-    Remove_temporary_folders(InPath, config->TotalNbrSpots);
+    if(Merged == 1) Remove_temporary_folders(InPath, config->TotalNbrSpots);
+    else printf("\n Warning: the files of the beamlets that were not merged are still in \"%stmp\".\n\n", config->Output_Directory);
   
     
   }

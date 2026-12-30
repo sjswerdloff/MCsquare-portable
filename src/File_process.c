@@ -10,6 +10,9 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 */
 
 
+#include <errno.h>
+#include <string.h>
+#include <stdio.h>
 #include "include/File_process.h"
 
 
@@ -190,45 +193,73 @@ void CreateDir(char *DirName){
 }
 
 
-int myCopyFile(char *to, char *from){
+// Output files (issue #223). A file that can't be written, or not to its end, used to crash the run or to leave a short or
+// an old file behind with exit code 0. A failure is printed and counted, and the run goes on, because its other files may
+// be good. main() then ends with an error: see Check_output_files.
+static int Nbr_output_failures = 0;
 
-  FILE *fd_to, *fd_from;
+void Report_output_failure(const char *path, const char *reason){
+  printf("\n Error: unable to write \"%s\": %s.\n\n", path, reason);
+  #pragma omp atomic
+  Nbr_output_failures++;	// beamlets come here in parallel
+}
+
+
+// fopen for a result. Returns NULL if it fails, after reporting it.
+FILE *Open_output_file(const char *path, const char *mode){
+  FILE *file = fopen(path, mode);
+  if(file == NULL) Report_output_failure(path, strerror(errno));
+  return file;
+}
+
+
+// fclose for a result. The file remembers any write that failed, so the writes themselves need no check, and what was still
+// in its buffer is written here. Returns 0 if everything reached the file, and -1 after reporting it if not. NULL, from an
+// Open_output_file that failed, was reported there.
+int Close_output_file(FILE *file, const char *path){
+  if(file == NULL) return -1;
+  int Failed = ferror(file);
+  errno = 0;
+  if(fclose(file) != 0) Failed = 1;
+  if(Failed == 0) return 0;
+  Report_output_failure(path, errno != 0 ? strerror(errno) : "not all of it was written");
+  return -1;
+}
+
+
+// Returns 1, with a last message, if any output file of this run failed.
+int Check_output_files(void){
+  if(Nbr_output_failures == 0) return 0;
+  printf("\n Error: %d output file(s) could not be written (see above). A file with that name is incomplete, or from an earlier run: do not use it.\n\n", Nbr_output_failures);
+  return 1;
+}
+
+
+// Appends the file "from" to the open file fd_to. Returns -1 if it can't be read or written. A failed write is reported when
+// fd_to is closed. fwrite returns 0 when the disk is full: it was tried again for ever.
+int Append_file(FILE *fd_to, const char *from){
+
   char buf[4096];
-  ssize_t nread;
+  size_t nread;
 
-  fd_from = fopen(from, "rb");
-  if(fd_from == NULL) return -1;
-
-  fd_to = fopen(to, "wb");
-  if(fd_to == NULL){
-    fclose(fd_from);
+  FILE *fd_from = fopen(from, "rb");
+  if(fd_from == NULL){
+    printf("\n Error: unable to open the temporary file \"%s\": %s.\n\n", from, strerror(errno));
     return -1;
   }
 
-  while (nread = fread(buf, 1, 4096, fd_from), nread > 0){
-    char *out_ptr = buf;
-    ssize_t nwritten;
-
-    do{
-      nwritten = fwrite(out_ptr, 1, nread, fd_to);
-      if (nwritten >= 0){
-        nread -= nwritten;
-        out_ptr += nwritten;
-      }
-      else{
-	fclose(fd_to);
-	fclose(fd_from);
-	return -1;
-      }
-    } while(nread > 0);
+  int Failed = 0;
+  while(Failed == 0 && (nread = fread(buf, 1, sizeof(buf), fd_from)) > 0){
+    if(fwrite(buf, 1, nread, fd_to) != nread) Failed = 1;
   }
-
-  fclose(fd_to);
+  if(ferror(fd_from)){
+    printf("\n Error: unable to read the temporary file \"%s\".\n\n", from);
+    Failed = 1;
+  }
   fclose(fd_from);
 
-  return 0;
+  return Failed ? -1 : 0;
 }
-
 
 
 void str_replace(char *search , char *replace , char *subject){

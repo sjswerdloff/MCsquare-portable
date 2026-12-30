@@ -75,7 +75,8 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
   }
     
   if(FileAlreadyCreated == 0){
-    file_header = fopen(file_header_path, "w");
+    file_header = Open_output_file(file_header_path, "w");
+    if(file_header == NULL) return;
     fprintf(file_header, "# MCsquare sparse matrix format\n");
     struct tm *date = localtime(&config->timestamp);
     fprintf(file_header, "SimulationDate = %d/%d/%d %d:%d:%d\n", date->tm_year+1900, date->tm_mon+1, date->tm_mday, date->tm_hour, date->tm_min, date->tm_sec);
@@ -111,15 +112,16 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
       fprintf(file_header, "Offset = %lf %lf %lf\n", 10*scoring->Origin[0], 10*scoring->Origin[1], 10*scoring->Origin[2]);
     #endif
     fprintf(file_header, "BinaryFile = %s\n", file_bin_name);
-    fclose(file_header);
+    Close_output_file(file_header, file_header_path);
 
-    file_bin = fopen(file_bin_path, "wb");
+    file_bin = Open_output_file(file_bin_path, "wb");
   }
   else{
     strcpy(file_bin_path, file_path);
     strcat(file_bin_path, Header.BinaryFile);
-    file_bin = fopen(file_bin_path, "ab");
+    file_bin = Open_output_file(file_bin_path, "ab");
   }
+  if(file_bin == NULL) return;
 
   uint32_t i,j,k, index=0, NbrSelectedVoxel=0;
   for(i=1; i<=scoring->GridSize[2]; i++){
@@ -215,7 +217,7 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
 
   free(value_array);
 
-  fclose(file_bin);
+  Close_output_file(file_bin, file_bin_path);
 
   return;  
 }
@@ -415,7 +417,7 @@ DATA_Sparse_Header Read_Sparse_Header(char *file_name){
 
     else if(strcmp(read_token, "PlanName") == 0){
 	read_token = strtok(NULL, " \t=\r\n");
-	if(read_token != NULL) strcpy(Header.PlanName, read_token);	// a header cut off after the tag has no value
+	if(read_token != NULL) snprintf(Header.PlanName, sizeof(Header.PlanName), "%s", read_token);	// a header cut off after the tag has no value. A long name is cut, as in the plan
     }
 
     else if(strcmp(read_token, "ImageSize") == 0){
@@ -581,58 +583,42 @@ int Merge_Sparse_Files(char *InputPath, char *FileName, int NbrDirectories, char
     strcat(out_header_path, ".txt");
   }
   
-  char from[PATH_SIZE], ID[10];
-  sprintf(from, "%s1/%s", InputPath, file_header_path);
-  myCopyFile(out_header_path, from);
+  // The binary files first, then the header: without all of the data there must be no header to read them with.
+  char from[PATH_SIZE];
+  int i, Failed = 0;
 
-  FILE *fd_to, *fd_from;
-  char buf[4096];
-  ssize_t nread;
-
-  fd_to = fopen(out_bin_path, "wb");
+  FILE *fd_to = Open_output_file(out_bin_path, "wb");
   if(fd_to == NULL) return -1;
 
-  int i;
-  for(i=0; i<NbrDirectories; i++){
+  for(i=0; i<NbrDirectories && Failed == 0; i++){
     sprintf(from, "%s%d/%s", InputPath, i+1, file_bin_path);
-
-    fd_from = fopen(from, "rb");
-    if(fd_from == NULL){
-      printf("\nError: unable to open temporary file %s \n", from);
-      fclose(fd_to);
-      return -1;
-    }
-
-    while (nread = fread(buf, 1, 4096, fd_from), nread > 0){
-      char *out_ptr = buf;
-      ssize_t nwritten;
-
-      do{
-        nwritten = fwrite(out_ptr, 1, nread, fd_to);
-        if (nwritten >= 0){
-          nread -= nwritten;
-          out_ptr += nwritten;
-        }
-        else{
-	  printf("\nError: unable to write merged sparse file %s \n", out_bin_path);
-	  fclose(fd_to);
-	  fclose(fd_from);
-	  return -1;
-        }
-      } while(nread > 0);
-    }
-
-
-    fclose(fd_from);
-
-    // Remove Bin and header files
-    remove(from);
-    sprintf(from, "%s%d/%s", InputPath, i+1, file_header_path);
-    remove(from);
-
+    if(Append_file(fd_to, from) != 0) Failed = 1;
+    // Each file is removed once it is copied, or the disk would need room for all of them twice. fflush: a full disk shows
+    // here, not after the only copy is gone.
+    else if(fflush(fd_to) != 0) Failed = 1;
+    else remove(from);
+  }
+  if(Close_output_file(fd_to, out_bin_path) != 0) return -1;
+  if(Failed){
+    Report_output_failure(out_bin_path, "a temporary file could not be read");
+    return -1;
   }
 
-  fclose(fd_to);
+  fd_to = Open_output_file(out_header_path, "wb");
+  if(fd_to == NULL) return -1;
+  sprintf(from, "%s1/%s", InputPath, file_header_path);
+  Failed = Append_file(fd_to, from);
+  if(Close_output_file(fd_to, out_header_path) != 0) return -1;
+  if(Failed){
+    Report_output_failure(out_header_path, "a temporary file could not be read");
+    return -1;
+  }
+
+  for(i=0; i<NbrDirectories; i++){
+    sprintf(from, "%s%d/%s", InputPath, i+1, file_header_path);
+    remove(from);
+  }
+
   return 0;
 }
 

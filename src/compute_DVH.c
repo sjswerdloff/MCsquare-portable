@@ -11,7 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_DVH.h"
-#include <errno.h>
+#include "include/File_process.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -36,7 +36,7 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
     int Length = snprintf(DVH_file_path, sizeof(DVH_file_path), "%sDVH_%s%s%s%s%s.txt", config->Output_Directory, Struct->Name,
                           config->output_robustness_suffix, config->output_beamlet_suffix, config->output_4D_suffix, config->output_beams_suffix);
     if(Length < 0 || (size_t)Length >= sizeof(DVH_file_path)){
-      printf("\n Error: the path of the DVH file of the structure \"%s\" is too long: no DVH file is written for it.\n\n", Struct->Name);
+      Report_output_failure(DVH_file_path, "the path of this DVH file is too long");
       continue;
     }
 
@@ -45,13 +45,9 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
     // file is still written, without a curve: the DVH of an earlier run in this folder must not stay beside the new dose.
     if(Struct->N_Index == 0){
       printf("\n Warning: the structure \"%s\" has no voxel: its DVH is not defined, and its DVH file has no curve.\n\n", Struct->Name);
-      FILE *file = fopen(DVH_file_path, "w");
-      if(file == NULL){
-        printf("\n Error: unable to write the DVH file \"%s\": %s.\n\n", DVH_file_path, strerror(errno));
-        continue;
-      }
-      fprintf(file, "# not defined: the structure \"%s\" has no voxel\n", Struct->Name);
-      fclose(file);
+      FILE *file = Open_output_file(DVH_file_path, "w");
+      if(file != NULL) fprintf(file, "# not defined: the structure \"%s\" has no voxel\n", Struct->Name);
+      Close_output_file(file, DVH_file_path);
       continue;
     }
 
@@ -61,44 +57,38 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
 }
 
 
+#define DVH_BINS 4096
+
 void compute_DVH(int *ListIndex, int ListSize, VAR_SCORING *Dose, VAR_SCORING DoseScaling, char *Output_file){
 
-  int NbrBins = 4096;
   float interval[2] = {0, 100};
+  float bin_size = (interval[1]-interval[0])/DVH_BINS;
 
-  float bin_size = (interval[1]-interval[0])/NbrBins;
-  float *DVH = (float*)calloc(NbrBins, sizeof(float));
+  // Voxels are counted in integers. A float stops counting at 2^24, 16.8 million voxels (issue #223).
+  unsigned int Count[DVH_BINS] = {0};
 
-  int i, bin;
+  int i, bin, Undefined = 0;
   for(i=0; i<ListSize; i++){
-    bin = floor(Dose[ListIndex[i]] * DoseScaling / bin_size);
-    if(bin >= NbrBins) bin = NbrBins-1;
-    DVH[bin] += 1;
+    double position = floor(Dose[ListIndex[i]] * DoseScaling / bin_size);
+    if(!(position >= 0)){	// not a number, or negative: it has no bin
+      Undefined++;
+      continue;
+    }
+    if(position >= DVH_BINS) bin = DVH_BINS-1;	// before the conversion: an int can't hold every dose
+    else bin = (int)position;
+    Count[bin]++;
   }
 
-  for(i=NbrBins-2; i>=0; i--){
-    DVH[i] += DVH[i+1];
+  for(i=DVH_BINS-2; i>=0; i--) Count[i] += Count[i+1];
+
+  FILE *file = Open_output_file(Output_file, "w");
+  if(file == NULL) return;
+  if(Undefined > 0){
+    printf("\n Error: the dose is negative or not a number in %d of the %d voxels of \"%s\": the DVH is not defined.\n\n", Undefined, ListSize, Output_file);
+    fprintf(file, "# not defined: the dose is negative or not a number in %d of %d voxels\n", Undefined, ListSize);
   }
-
-  for(i=NbrBins-1; i>=0; i--){
-    DVH[i] = 100*DVH[i]/DVH[0];
+  else{
+    for(i=0; i<DVH_BINS; i++) fprintf(file, "%f\t%lf\n", (i+1)*bin_size, 100*(float)Count[i]/(float)Count[0]);
   }
-
-
-  // A long structure name can make a file name that the system refuses, in a path that fits.
-  FILE *file = NULL;
-  file = fopen(Output_file, "w");
-  if(file == NULL){
-    printf("\n Error: unable to write the DVH file \"%s\": %s.\n\n", Output_file, strerror(errno));
-    free(DVH);
-    return;
-  }
-  for(i=0; i<NbrBins; i++){
-    fprintf(file, "%f\t%lf\n", (i+1)*bin_size, DVH[i]);
-  }
-  fclose(file);
-
-  if(DVH != NULL) free(DVH);
-
-  return;
+  Close_output_file(file, Output_file);
 }

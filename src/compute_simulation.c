@@ -391,8 +391,12 @@ void Display_simulation_progression(DATA_config *config, char *progress_message)
   printf("%s", progress_message);
   fflush(stdout);
 
-  // write progression in file
+  // write progression in file. It is not a result, and the terminal has it too: a failure is only a warning.
   progress_file = fopen(file_path, "a");
+  if(progress_file == NULL){
+    printf("\n Warning: unable to write \"%s\".\n", file_path);
+    return;
+  }
   fprintf(progress_file, "%s", progress_message);
   fclose(progress_file);
 

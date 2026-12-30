@@ -38,7 +38,11 @@ int isFloat(char *str);
 int isBoolean(char *str);
 unsigned int getBoolean(char *str);
 void CreateDir(char *DirName);
-int myCopyFile(char *to, char *from);
+int Append_file(FILE *fd_to, const char *from);
+FILE *Open_output_file(const char *path, const char *mode);
+int Close_output_file(FILE *file, const char *path);
+void Report_output_failure(const char *path, const char *reason);
+int Check_output_files(void);
 void str_replace(char *search , char *replace , char *subject);
 
 #endif
