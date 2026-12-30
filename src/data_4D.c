@@ -316,6 +316,8 @@ void Free_4D_Fields(DATA_4D_Fields *Fields){
   if(Fields->Ref2Phase != NULL) free(Fields->Ref2Phase);
   if(Fields->Ref2Phase_log != NULL) free(Fields->Ref2Phase_log);
 
+  free(Fields);
+
   return;
 }
 

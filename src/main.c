@@ -35,6 +35,18 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 //#include <unistd.h>
 
+// Everything read before the simulation, freed on every way out of main from the materials on (issue #191). What was
+// not read yet is NULL.
+static void Free_inputs(DATA_config *config, DATA_CT *ct, DATA_CT **CT_phases, DATA_4D_Fields *Fields, Materials *material, plan_parameters *plan, machine_parameters *machine){
+  if(config->Simu_4D_Mode == 0) Free_CT_DATA(ct);
+  else Free_4DCT(CT_phases, config->Num_4DCT_phases);
+  Free_4D_Fields(Fields);
+  Free_Materials_DATA(material, config->Num_Materials);
+  Free_Plan_Parameters(plan);
+  if(machine != NULL) Free_Machine_Parameters(machine);
+  Free_all_structs(&config->StructList);
+}
+
 int main(int argc, char *argv[]){
 
   //////////////////////
@@ -182,12 +194,7 @@ int main(int argc, char *argv[]){
   // Import material database
   Materials *material = Init_materials(&config.Num_Materials, &config.Num_Components, &config);
   if(material == NULL){
-    if(config.Simu_4D_Mode == 0) Free_CT_DATA(ct);
-    else{
-	Free_4DCT(CT_phases, config.Num_4DCT_phases);
-	if(config.Dose_4D_Accumulation == 1) Free_4D_Fields(Fields);
-    }
-    Free_Materials_DATA(material, config.Num_Materials);
+    Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
     return 1;
   }
 
@@ -199,16 +206,13 @@ int main(int argc, char *argv[]){
   // Import PBS plan
   plan_parameters *plan = read_plan_parameters(config.BDL_plan, &config, &machine);
   if(plan == NULL){
-    if(config.Simu_4D_Mode == 0) Free_CT_DATA(ct);
-    else{
-	Free_4DCT(CT_phases, config.Num_4DCT_phases);
-	if(config.Dose_4D_Accumulation == 1) Free_4D_Fields(Fields);
-    }
-    Free_Materials_DATA(material, config.Num_Materials);
-    Free_Plan_Parameters(plan);
+    Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
     return 1;
   }
-  if(Check_Fraction_Sums(&config, plan->NumberOfFractions, plan->NumberOfFields) != 0) return 1;
+  if(Check_Fraction_Sums(&config, plan->NumberOfFractions, plan->NumberOfFields) != 0){
+    Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
+    return 1;
+  }
   if(config.Export_Beam_dose == 1) config.Num_Primaries = (unsigned long)config.Num_Primaries / plan->NumberOfFields;
   // The nuclear data end at NUCLEAR_MAX_MEV (issue #154). The run goes on; it says what it leaves out.
   if(config.Simulate_Nuclear_Interactions == 1 && Plan_max_energy(plan) > NUCLEAR_MAX_MEV){
@@ -218,13 +222,7 @@ int main(int argc, char *argv[]){
 
   error = Init_RangeShifter_Data(plan, &machine, material, &config);
   if(error == 1){
-    if(config.Simu_4D_Mode == 0) Free_CT_DATA(ct);
-    else{
-	    Free_4DCT(CT_phases, config.Num_4DCT_phases);
-	    if(config.Dose_4D_Accumulation == 1) Free_4D_Fields(Fields);
-    }
-    Free_Materials_DATA(material, config.Num_Materials);
-    Free_Plan_Parameters(plan);
+    Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
     return 1;
   }
   Display_RangeShifter_Data(plan, &machine, material);
@@ -309,6 +307,7 @@ int main(int argc, char *argv[]){
     ct->Scaled_density = (VAR_DATA*)malloc(ct->Nbr_voxels * sizeof(VAR_DATA));
     if(config.Simu_4D_Mode == 1){
       for(a=0; a <config.Num_4DCT_phases; a++){
+        if(CT_phases[a] == ct) continue;  // an imported 4DCT: ct is its first phase, done above
         CT_phases[a]->Nominal_density = CT_phases[a]->density;
         CT_phases[a]->Scaled_density = (VAR_DATA*)malloc(CT_phases[a]->Nbr_voxels * sizeof(VAR_DATA));
       }
@@ -420,15 +419,7 @@ int main(int argc, char *argv[]){
   //////////////////////
 
 
-  if(config.Simu_4D_Mode == 0) Free_CT_DATA(ct);
-  else{
-    Free_4DCT(CT_phases, config.Num_4DCT_phases);
-    if(config.Dose_4D_Accumulation == 1 || config.Create_4DCT_from_Ref == 1) Free_4D_Fields(Fields);
-  }
-  Free_Materials_DATA(material, config.Num_Materials);
-  Free_Plan_Parameters(plan);
-  Free_Machine_Parameters(&machine);
-  Free_all_structs(&config.StructList);
+  Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
 
   return 0;
 }
