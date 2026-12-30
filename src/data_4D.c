@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_4D.h"
+#include "include/data_contours.h"
 
 DATA_CT **Import_4DCT(DATA_config *config){
 
@@ -87,7 +88,7 @@ DATA_CT **Import_4DCT(DATA_config *config){
     }
 
     sprintf(phase_file_path, "./4DCT/CT_%d.mhd", phaseID+1);
-    hu = import_MHD_image(phase_file_path, GridSize, VoxelLength, Origin, &header);
+    hu = import_MHD_image(phase_file_path, GridSize, VoxelLength, Origin, &header, 1);
     if(hu == NULL){
       Free_4DCT(CT, config->Num_4DCT_phases);
       return NULL;
@@ -143,6 +144,11 @@ DATA_CT **Import_4DCT(DATA_config *config){
     }
   }
 
+  if(Check_struct_grids(config, CT[0]) != 0){
+    Free_4DCT(CT, config->Num_4DCT_phases);
+    return NULL;
+  }
+
   printf("\n");
 
   return CT;
@@ -154,7 +160,7 @@ VAR_DATA *Import_Def_Field(char *file_path, int *GridSize, VAR_DATA *Spacing, VA
   int i, j, k, l, m;
   
   MHD_header header;
-  VAR_DATA *Field_tmp = import_MHD_image(file_path, GridSize, Spacing, Origin, &header);
+  VAR_DATA *Field_tmp = import_MHD_image(file_path, GridSize, Spacing, Origin, &header, 3);
   if(Field_tmp == NULL) return NULL;
 
   int NumVoxels = GridSize[0]*GridSize[1]*GridSize[2];

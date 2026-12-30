@@ -100,8 +100,13 @@ int main(int argc, char *argv[]){
   else Fields = NULL;
   
   // Import all contours
-  if((Directory_exists("./structs")) == 1) 
-    config.StructList = load_all_structs();
+  if((Directory_exists("./structs")) == 1){
+    config.StructList = load_all_structs(&error);
+    if(error != 0){
+      Free_4D_Fields(Fields);
+      return 1;
+    }
+  }
   
   // Import CT image(s)
   DATA_CT **CT_phases = NULL;

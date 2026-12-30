@@ -2,8 +2,8 @@
 # The whole engine with the sanitizers, in the modes that `make test_engine_memory` does not reach (issue #191).
 # Usage, from the repository root, after `make test_engine_memory`:  tests/test_engine_memory_modes.sh ./test_engine_memory_bin
 #
-# Three existing checks drive the engine through 4D, dynamic delivery, beamlets, each beam, robustness scenarios and
-# refused plans. They fail when the engine ends with an error, and with the sanitizers it does so for a read or write out
+# Existing checks drive the engine through 4D, dynamic delivery, beamlets, each beam, robustness scenarios, refused
+# plans, structures and refused images. They fail when the engine ends with an error, and with the sanitizers it does so for a read or write out
 # of bounds, and on Linux for memory it lost. The last run scores prompt gammas and writes every kind of output.
 set -euo pipefail
 
@@ -14,6 +14,7 @@ trap 'rm -r "$work"' EXIT
 python3 tests/test_let_phases.py run "$engine"
 python3 validation/let/phases_dynamic.py "$work/dynamic" "$engine"
 python3 tests/test_beamlet_fractions.py "$engine"
+python3 tests/test_image_files.py "$engine"
 
 mkdir "$work/gammas"
 {
@@ -30,4 +31,4 @@ if [ "$lines" != 150 ]; then
   echo "FAIL: the prompt gamma spectrum has $lines lines, expected 150"
   exit 1
 fi
-echo "PASS: no memory errors in 4D, dynamic delivery, beamlets, scenarios, refused plans and prompt gammas"
+echo "PASS: no memory errors in 4D, dynamic delivery, beamlets, scenarios, refused plans, structures, refused images and prompt gammas"

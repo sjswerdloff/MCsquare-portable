@@ -125,6 +125,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_ion_mas
      test_prompt_gamma test_mixture_components
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
+python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
 
@@ -192,6 +193,13 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Beamlets or single beams with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a
   plan of more than one fraction, the doses of beamlets (`Beamlet_Mode`) and of single beams (`Export_Beam_dose` with more
   than one field) were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
+- **Image files that don't fit their header** (`tests/test_image_files.py`). A CT, phase, motion field or structure file that
+  was cut short was accepted, and the dose was calculated on whatever was in the memory for the missing voxels. The engine now
+  refuses a file that is too short or too long, or has the wrong number of channels.
+- **Structures** (`tests/test_image_files.py`). A structure that couldn't be read was skipped, and its density override with
+  it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
+  its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
+  spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
