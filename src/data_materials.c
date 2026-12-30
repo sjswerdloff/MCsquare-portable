@@ -429,10 +429,8 @@ void Free_Materials_DATA(Materials *material, unsigned int Nbr_Materials){
     if(material[i].Elastic_Energy_List != NULL) free(material[i].Elastic_Energy_List);
     if(material[i].Nuclear_Inelastic != NULL) Free_DATA_Nuclear_Inelastic(material[i].Nuclear_Inelastic, material[i].Nbr_Inelastic_Energy);
     if(material[i].Inelastic_Energy_List != NULL) free(material[i].Inelastic_Energy_List);
-    #if Simulate_Secondary_PromptGammas==1
-      if(material[i].PG_data != NULL) Free_DATA_PG(material[i].PG_data, material[i].Nbr_PG_Energy);
-      if(material[i].PG_Energy_List != NULL) free(material[i].PG_Energy_List);
-    #endif
+    if(material[i].PG_data != NULL) Free_DATA_PG(material[i].PG_data, material[i].Nbr_PG_Energy);
+    if(material[i].PG_Energy_List != NULL) free(material[i].PG_Energy_List);
   }
 
   free(material);

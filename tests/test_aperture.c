@@ -168,16 +168,16 @@ static const char *PLAN_HEAD =
     "###FieldsID\n1\n#TotalMetersetWeightOfAllFields\n1.0\n\n#FIELD-DESCRIPTION\n###FieldID\n1\n"
     "###FinalCumulativeMeterSetWeight\n1.0\n###GantryAngle\n0\n###PatientSupportAngle\n0\n###IsocenterPosition\n0 0 0\n";
 
-static plan_parameters *read_plan(const char *field_tags, const char *cp_tags) {
+// The plan file is `text`; what the engine prints about it is not shown.
+static plan_parameters *read_plan_text(const char *text, int dynamic_delivery) {
   char path[] = "/tmp/test_aperture_plan_XXXXXX";
   int fd = mkstemp(path);
   FILE *f = fdopen(fd, "w");
-  fprintf(f, "%s%s###NumberOfControlPoints\n1\n\n#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####SpotTunnedID\n1\n"
-             "####CumulativeMetersetWeight\n0\n####Energy (MeV)\n100\n%s####NbOfScannedSpots\n1\n####X Y Weight\n0 0 1\n",
-          PLAN_HEAD, field_tags, cp_tags);
+  fputs(text, f);
   fclose(f);
   static DATA_config config;
   memset(&config, 0, sizeof config);
+  config.Dynamic_delivery = dynamic_delivery;
   machine_parameters m = machine();
   m.Beam_Model = UPenn;
   static VAR_DATA E[2] = {90, 110}, P[2] = {1e8, 1e8};
@@ -194,6 +194,15 @@ static plan_parameters *read_plan(const char *field_tags, const char *cp_tags) {
   close(devnull);
   unlink(path);
   return plan;
+}
+
+static plan_parameters *read_plan(const char *field_tags, const char *cp_tags) {
+  char text[4000];
+  snprintf(text, sizeof text,
+           "%s%s###NumberOfControlPoints\n1\n\n#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####SpotTunnedID\n1\n"
+           "####CumulativeMetersetWeight\n0\n####Energy (MeV)\n100\n%s####NbOfScannedSpots\n1\n####X Y Weight\n0 0 1\n",
+           PLAN_HEAD, field_tags, cp_tags);
+  return read_plan_text(text, 0);
 }
 
 static const char *GEOMETRY = "###ApertureIsocenterDistance\n174\n###ApertureThickness\n100\n";
@@ -267,6 +276,23 @@ static void test_plan_tags(void) {
                                             "####RangeShifterWaterEquivalentThickness\n50\n####ApertureVertices\n4\n-30 -20\n30 -20\n30 20\n-30 20\n");
   CHECK(ok != NULL, "a range shifter upstream of the aperture is accepted");
   if (ok) Free_Plan_Parameters(ok);
+}
+
+// A refused plan is freed as far as it was read (issue #191). Three fields of two layers, refused in the first field's
+// description, in its first layer, and in its first spot, which has no time for a dynamic delivery: the address
+// sanitizer stops the test if something that was never read is freed, and on Linux if something is not freed.
+static void test_a_plan_refused_halfway_is_freed(void) {
+  static const char *HEAD = "#NumberOfFractions\n1\n##NumberOfFields\n3\n###FieldsID\n1\n###FieldsID\n2\n###FieldsID\n3\n"
+                            "#FIELD-DESCRIPTION\n###FieldID\n1\n";
+  static const char *LAYER = "###NumberOfControlPoints\n2\n#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####Energy (MeV)\n100\n";
+  static const char *SPOT = "####NbOfScannedSpots\n1\n####X Y Weight\n0 0 1\n";
+  char text[2000];
+  snprintf(text, sizeof text, "%s###ApertureThickness\n0\n", HEAD);
+  CHECK(read_plan_text(text, 0) == NULL, "refused in the first of three fields");
+  snprintf(text, sizeof text, "%s%s####ApertureVertices\n2\n", HEAD, LAYER);
+  CHECK(read_plan_text(text, 0) == NULL, "refused in the first of two layers");
+  snprintf(text, sizeof text, "%s%s%s", HEAD, LAYER, SPOT);
+  CHECK(read_plan_text(text, 1) == NULL, "refused at a spot without a time");
 }
 
 // The opening at plane z is the isocentre polygon scaled by (SAD - z) / SAD.
@@ -418,6 +444,7 @@ int main(void) {
   test_a_particle_not_moving_toward_the_isocentre_does_not_pass();
   test_a_particle_past_the_face_stops_the_run();
   test_plan_tags();
+  test_a_plan_refused_halfway_is_freed();
   test_the_opening_shrinks_toward_the_source();
   test_the_safety_is_the_distance_to_the_nearest_wall();
   test_no_step_within_the_safety_crosses_a_wall();

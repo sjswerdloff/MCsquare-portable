@@ -192,7 +192,8 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 
   material->Nbr_Inelastic_Energy = Nbr_Energy;
 
-  material->Nuclear_Inelastic = (DATA_Nuclear_Inelastic*) malloc(Nbr_Energy * sizeof(DATA_Nuclear_Inelastic));
+  // Zeroed: when the file is refused halfway, the rows not read yet are freed as empty ones (issue #191).
+  material->Nuclear_Inelastic = (DATA_Nuclear_Inelastic*) calloc(Nbr_Energy, sizeof(DATA_Nuclear_Inelastic));
   material->Inelastic_Energy_List = (VAR_DATA*) malloc(Nbr_Energy * sizeof(VAR_DATA));
 
   // Go to the beginning of the file
@@ -424,7 +425,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
 
   material->Nbr_PG_Energy = Nbr_Energy;
 
-  material->PG_data = (DATA_PG*) malloc(Nbr_Energy * sizeof(DATA_PG));
+  material->PG_data = (DATA_PG*) calloc(Nbr_Energy, sizeof(DATA_PG));  // zeroed, as in the inelastic reader
   material->PG_Energy_List = (VAR_DATA*) malloc(Nbr_Energy * sizeof(VAR_DATA));
 
   // Go to the beginning of the file
@@ -568,7 +569,8 @@ void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials){
   VAR_DATA tmp;
 
   int i, j, k, index, label;
-  for(i=0; i<Nbr_Materials; i++){
+  // From 1: Init_materials gives label 0 water's table, and a table made here for it would be lost (issue #191).
+  for(i=1; i<Nbr_Materials; i++){
 
     material[i].Interp_Total_Nuclear_Cross_Section = (VAR_DATA*) calloc(Nbr_bin, sizeof(VAR_DATA));
 

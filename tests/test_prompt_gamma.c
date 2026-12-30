@@ -169,6 +169,7 @@ int main(void) {
   test_shipped_tables(material, config.Num_Materials);
   test_nitrogen_line(find(material, config.Num_Materials, "nitrogen"));
   test_whole_way((Materials *)find(material, config.Num_Materials, "copper"), &config);
+  Free_Materials_DATA(material, config.Num_Materials);
 
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: prompt gammas get their energy from their own row\n");

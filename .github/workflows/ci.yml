@@ -92,6 +92,12 @@ jobs:
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
+      - name: The fixed aperture's geometry and plan tags
+        run: make test_aperture
+
+      - name: The whole engine with the address sanitizer and the leak report (issue 191)
+        run: make test_engine_memory
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output
