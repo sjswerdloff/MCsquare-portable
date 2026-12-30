@@ -34,6 +34,23 @@ jobs:
           echo "using $(shellcheck --version | grep '^version')"
           SKIP=no-commit-to-branch uvx pre-commit run --all-files --show-diff-on-failure
 
+  # The C regression tests again, on Linux x86 with gcc: the public repository's CI runs them there, and x86 and ARM
+  # differ on conversions that C leaves undefined (issue 186).
+  c-tests-linux:
+    name: C tests (Linux gcc)
+    runs-on: hp-linux-canary
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: C regression tests (UBSan)
+        run: |
+          gcc --version
+          make -k test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid \
+            test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
+            test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
+            test_mixture_components test_aperture
+
   build-and-test:
     name: Build & Test (macOS ARM64)
     runs-on: macos-latest
