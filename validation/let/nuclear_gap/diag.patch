@@ -1,0 +1,37 @@
+--- src/compute_hadron.c	2026-12-30 00:36:20
++++ src/compute_hadron.c	2026-12-30 00:44:46
+@@ -11,6 +11,8 @@
+ 
+ 
+ #include "include/compute_hadron.h"
++#include "include/let_gap_diag.h"
++#define GAP_P(i) (let_lane && let_stop_pow && v_type0[i] == Proton)
+ 
+ 
+ // LET (StopPow): what the particle in lane i adds to the numerator when it comes to rest with energy T (eV) in a voxel
+@@ -428,6 +430,7 @@
+     if(hadron->v_type[i] == Unknown){
+       v_dE_hard[i] = 0;
+       // Stopped by its continuous loss in this step: everything it had went into the dose, and into the LET here.
++      if(v_soft_stop[i] == 1 && GAP_P(i)) gap_diag(scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], 0, 0, hadron->v_M[i] * lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+       if(v_soft_stop[i] == 1 && let_lane && let_stop_pow) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+     }
+     else{
+@@ -450,6 +453,8 @@
+         // particle below the cut-off. What the interaction itself leaves here (recoils, slow secondaries) is not scored.
+         if(let_lane && let_stop_pow){
+           LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_dE[i], v_step[i], v_let_sp[i], config);
++          if(GAP_P(i)) gap_diag(scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_T0[i], v_T0[i] - v_dE[i], 0, M_before * v_dE[i] * v_let_sp[i]);
++          if(GAP_P(i) && T_left > 0) gap_diag(scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, 0, 0, M_before * lane_track_end(hadron, i, T_left, v_init_density[i], &material[v_material_label[i]], material, config));
+           if(T_left > 0) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, lane_track_end(hadron, i, T_left, v_init_density[i], &material[v_material_label[i]], material, config));
+         }
+       }
+@@ -464,6 +469,8 @@
+         }
+ 
+         // A hard collision that takes the particle below the cut-off ends the track: the step holds all it had.
++        if(GAP_P(i) && ended == 1) gap_diag(scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], v_T0[i] - v_dE[i] - v_dE_hard[i], 0, hadron->v_M[i] * lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
++        else if(GAP_P(i)) gap_diag(scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], v_T0[i] - v_dE[i], v_dE_hard[i], hadron->v_M[i] * (v_dE[i]+v_dE_hard[i]) * v_let_sp[i]);
+         if(let_lane && let_stop_pow && ended == 1) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+         else if(let_lane) LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], config);
+       }

@@ -30,10 +30,12 @@ env:
 jobs:
   linux:
     name: Linux portable (gcc)
-    runs-on: linux
+    runs-on: hp-linux-canary
     timeout-minutes: 170
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: "D: free-space floor, 40 GB (#62)"
+        run: bash .gitea/scripts/hp-d-floor.sh 40
       - name: Build and run
         run: |
           lscpu | grep 'Model name'; gcc --version | head -1

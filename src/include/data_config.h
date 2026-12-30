@@ -62,6 +62,8 @@ void Add_vec_real_Config_element(char *Tag, DATA_config_dictionary *config_dicti
 void Add_vec_uint_Config_element(char *Tag, DATA_config_dictionary *config_dictionary, unsigned int *config, int use_default, unsigned int default_value_X, unsigned int default_value_Y, unsigned int default_value_Z, unsigned int min_value,  unsigned int max_value);
 void Add_Enum_Config_element(char *Tag, DATA_config_dictionary *config_dictionary, int *config, int use_default, int default_value, char *List);
 int Parse_Config(DATA_config *config, char *file_name);
+int Check_LET_Config(DATA_config *config);
+int Check_Fraction_Sums(DATA_config *config, int NumberOfFractions, int NumberOfFields);
 void display_config(DATA_config *config);
 
 #endif

@@ -1,0 +1,11 @@
+--- fix/src/data_nuclear.c	2026-12-30 14:14:48
++++ hold/src/data_nuclear.c	2026-12-30 14:14:48
+@@ -555,7 +555,7 @@
+ 							element->Elastic_Energy_List[index+1],
+ 							element->Nuclear_Elastic[index].Cross_section,
+ 							element->Nuclear_Elastic[index+1].Cross_section);
+-  if(Energy > element->Elastic_Energy_List[element->Nbr_Elastic_Energy-1] && cross_section < 0) cross_section = 0;
++  if(Energy > element->Elastic_Energy_List[element->Nbr_Elastic_Energy-1]) cross_section = element->Nuclear_Elastic[element->Nbr_Elastic_Energy-1].Cross_section;
+   return cross_section;
+ }
+ 

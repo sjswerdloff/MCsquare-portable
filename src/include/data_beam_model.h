@@ -33,6 +33,16 @@ enum RangeShifter_setting{
 	RS_IN
 } ;
 
+// A fixed aperture: a closed polygon of the opening, in mm in the isocentre plane of the beam's eye view (the frame of
+// Spot_X and Spot_Y). It absorbs every particle outside it at both faces of the aperture (see Apply_Aperture).
+typedef struct aperture_parameters aperture_parameters;
+struct aperture_parameters
+{
+    int NbVertices;
+    double *X;
+    double *Y;
+};
+
 typedef struct ControlPoint_parameters ControlPoint_parameters;
 struct ControlPoint_parameters
 {
@@ -47,6 +57,7 @@ struct ControlPoint_parameters
     double RS_IsocenterDist;
     double RS_WET;
     double RS_Thickness;
+    aperture_parameters *Aperture;  // NULL: no aperture. Owned by the plan read from file (plan->Apertures); copies borrow it.
 };
 
 enum RangeShifter_type{
@@ -71,6 +82,8 @@ struct field_parameters
     VAR_DATA *ControlPoints_cumulative_PDF;
     enum RangeShifter_type RS_Type;
     int RS_num;
+    double Aperture_IsocenterDist;  // cm, isocentre to the aperture's downstream face; < 0 when the plan gives none
+    double Aperture_Thickness;      // cm, along the beam; <= 0 when the plan gives none
 };
 
 typedef struct plan_parameters plan_parameters;
@@ -86,6 +99,8 @@ struct plan_parameters
     VAR_DATA normalization_factor;
     field_parameters *fields;
     VAR_DATA *Fields_cumulative_PDF;
+    int NumberOfApertures;
+    aperture_parameters **Apertures;  // owned here; NULL in the sub-plans made from a plan, which only borrow
 };
 
 enum Beam_Model_type{
@@ -111,6 +126,10 @@ struct machine_parameters
     double *RS_Density;
     int *RS_Material;
     double *RS_WET;
+
+    // Aperture: its material, or Aperture_Material < 0 for a black absorber (see Simulate_Aperture, Apply_Aperture)
+    int Aperture_Material;
+    double Aperture_Density;
 
     // Loic Grevillot beam model
     int mEnergy_order;
@@ -167,6 +186,7 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac);
 void display_machine_parameters(machine_parameters *machine);
 plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, machine_parameters *machine);
 void display_plan_parameters(plan_parameters *plan);
+double Plan_max_energy(const plan_parameters *plan);
 void Free_Plan_Parameters(plan_parameters *plan);
 void Free_Machine_Parameters(machine_parameters *mac);
 

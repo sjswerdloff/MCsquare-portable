@@ -1,0 +1,31 @@
+# Hooks see ONLY files this fork added after the split from upstream (base 85bf2911): the directories below
+# hold no upstream file. Upstream files (src/, Materials/, BDL/, Scanners/, Sample_input_data/, config.txt,
+# Makefile, README.md) are never touched.
+# Excluded inside the allowlist, because their bytes are load-bearing:
+#   *.patch                 context lines start with a space; a whitespace fixer breaks the patch
+#   validation/report_data/ rendered tables that `report_confirmatory_tables.py --check` compares byte for byte
+# CI runs these same hooks (lint job in .gitea/workflows/ci.yml).
+files: ^(validation/|docs/|\.gitea/|tests/|test_arm64\.sh$)
+exclude: (\.patch$|^validation/report_data/)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: ["--branch", "main"]
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.10
+    hooks:
+      - id: ruff-check
+
+  - repo: local
+    hooks:
+      - id: shellcheck
+        name: shellcheck (-S warning)
+        entry: shellcheck -S warning
+        language: system
+        types: [shell]

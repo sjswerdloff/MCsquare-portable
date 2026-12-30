@@ -34,7 +34,12 @@ typedef pcg32_random_t* RNG_Stream_t;
 #define VAR_COMPUTE_PRECISION 1	// 1 =  float, 2 = double
 
 #define INTERP_BIN 1.0 // MeV
+// Top of the ICRU 63 nuclear tables in Materials/ (issue #154). The data are used up to and including this energy.
+// Above it there are no data and no nuclear interaction is simulated: nothing is extrapolated.
+#define NUCLEAR_MAX_MEV 250.0
+#define NUCLEAR_LAST_ROW ((int)(NUCLEAR_MAX_MEV / INTERP_BIN)) // row of Interp_Total_Nuclear_Cross_Section at NUCLEAR_MAX_MEV
 #define PSTAR_BIN 0.5 // MeV
+#define LET_END_TMAX 2.0 // MeV per nucleon: the top of the end-of-track stopping-power table in compute_scoring.c
 
 #define BeamPOSx 2.0		// Position du point de départ des protons (cm)
 #define BeamPOSy 2.0
@@ -49,7 +54,9 @@ typedef pcg32_random_t* RNG_Stream_t;
 
 #define EM_PSTAR 1
 #define EM_FIPPEL 2
-#define EM_Method EM_PSTAR
+#ifndef EM_Method	// or set it when building: -DEM_Method=EM_FIPPEL
+  #define EM_Method EM_PSTAR
+#endif
 
 #define SP_PSTAR 1
 #define SP_GEANT4 2

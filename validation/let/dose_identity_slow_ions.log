@@ -1,0 +1,14 @@
+water nuclear False LET off: Dose.raw SAME  (425741ca98e65c15)
+water nuclear False LET on: Dose.raw SAME  (425741ca98e65c15)
+water nuclear False LET options: Dose.raw SAME  (425741ca98e65c15)
+water nuclear True LET off: Dose.raw SAME  (cd8ac74787ad3c04)
+water nuclear True LET on: Dose.raw SAME  (cd8ac74787ad3c04)
+water nuclear True LET options: Dose.raw SAME  (cd8ac74787ad3c04)
+layered nuclear False LET off: Dose.raw SAME  (dafdb89b5eec8481)
+layered nuclear False LET on: Dose.raw SAME  (dafdb89b5eec8481)
+layered nuclear False LET options: Dose.raw SAME  (dafdb89b5eec8481)
+layered nuclear True LET off: Dose.raw SAME  (f591fbdbfb27ea7f)
+layered nuclear True LET on: Dose.raw SAME  (f591fbdbfb27ea7f)
+layered nuclear True LET options: Dose.raw SAME  (f591fbdbfb27ea7f)
+control, other seed and case: DIFFERENT, as it must be
+rc=0

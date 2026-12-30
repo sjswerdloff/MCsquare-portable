@@ -15,7 +15,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 DATA_config_dictionary *Init_Config(DATA_config *config){
 
-  unsigned int Num_Config_Tags = 75;
+  unsigned int Num_Config_Tags = 77;
 
   DATA_config_dictionary *config_dictionary = (DATA_config_dictionary*) malloc(Num_Config_Tags * sizeof(DATA_config_dictionary));
 
@@ -94,6 +94,8 @@ DATA_config_dictionary *Init_Config(DATA_config *config){
   Add_bool_Config_element("Export_batch_dose", &config_dictionary[72], &config->Export_batch_dose, 1, 0);
   Add_ulong_Config_element("Max_Num_Primaries", &config_dictionary[73], &config->Max_Num_Primaries, 1, 0, 0, ULONG_MAX);
   Add_uint_Config_element("Max_Simulation_time", &config_dictionary[74], &config->Max_Simulation_time, 1, 0, 0, UINT_MAX);
+  Add_bool_Config_element("LET_In_Water", &config_dictionary[75], &config->LET_In_Water, 1, 0);
+  Add_bool_Config_element("LET_Protons_Only", &config_dictionary[76], &config->LET_Protons_Only, 1, 0);
 
 
   return config_dictionary;
@@ -578,12 +580,15 @@ int Parse_Config(DATA_config *config, char *file_name){
   CreateDir(config->Output_Directory);
 
   config->Particle_Generated_outside = 0;
+  config->Particle_Absorbed_by_aperture = 0;
   config->RangeShifter_enabled = 0;
   config->Water_Material_ID = 17;
   config->Current_Breathing_amplitude = 1.0;
 
   if(config->LET_ASCII_Output == 1 || config->LET_MHD_Output == 1 || config->LET_Sparse_Output == 1) config->Score_LET = 1;
   else config->Score_LET = 0;
+
+  if(Check_LET_Config(config) != 0) return 1;
 
   if(config->Energy_ASCII_Output == 1 || config->Energy_MHD_Output == 1 || config->Energy_Sparse_Output == 1) config->Score_Energy = 1;
   else config->Score_Energy = 0;
@@ -595,6 +600,56 @@ int Parse_Config(DATA_config *config, char *file_name){
   return 0;
 
 }
+
+// The LET settings that cannot be honoured are refused here, with the reason. Returns 0 when the settings are usable.
+int Check_LET_Config(DATA_config *config){
+
+  if(config->Score_LET == 0) return 0;
+
+  if(config->LET_Calculation_Method == 0){
+    printf("\n Warning: LET_Calculation_Method DepositedEnergy depends on the step length and is biased high before the Bragg peak (validation/let/REPORT.md). Use StopPow.\n\n");
+    if(config->LET_In_Water == 1){
+      printf("\n Error: LET_In_Water needs LET_Calculation_Method StopPow.\n\n");
+      return 1;
+    }
+  }
+  else if(config->Ecut_Pro > LET_END_TMAX){
+    printf("\n Error: LET with StopPow needs E_Cut_Pro of at most %.1f MeV: the end-of-track stopping powers (NIST PSTAR, in compute_scoring.c) stop there.\n\n", LET_END_TMAX);
+    return 1;
+  }
+  else if(config->Ecut_Pro < PSTAR_BIN){
+    // Measured (validation/let/REPORT.md, section 7): with 0.1 MeV the LET at R80 is 7.5% low.
+    printf("\n Error: LET with StopPow needs E_Cut_Pro of at least %.1f MeV: below it the ordinary steps read the first row of the stopping-power table, a straight line to zero, and the LET comes out low.\n\n", PSTAR_BIN);
+    return 1;
+  }
+
+  return 0;
+}
+
+
+// Fractions are summed only with random scenarios (Scenarios_selection_random), and the sum of a dose map must survive from
+// one fraction to the next. Run_simulation has one buffer for that, so a fraction may hold only one map: not several
+// beamlets, nor several beams (Export_Beam_dose). Run_simulation_beamlet keeps its sums in local variables, lost after
+// each fraction, even for one spot. Anything else would be summed through invalid pointers (issue #150), so it is refused.
+// Export_Beam_dose has no effect on the maps of Beamlet_Mode. Returns 0 when the settings are usable. Call it once the plan is read.
+int Check_Fraction_Sums(DATA_config *config, int NumberOfFractions, int NumberOfFields){
+
+  if(config->Robustness_Mode == 0 || config->Scenario_selection != 1 || NumberOfFractions <= 1) return 0;
+
+  if(config->Beamlet_Mode == 1){
+    if(config->Beamlet_Parallelization == 0 && config->TotalNbrSpots <= 1) return 0;
+    printf("\n Error: Beamlet_Mode cannot be used with Scenario_selection Random for a plan of %d fractions: the dose of each beamlet cannot be summed over the fractions. Set Beamlet_Mode to False.\n\n", NumberOfFractions);
+    return 1;
+  }
+
+  if(config->Export_Beam_dose == 1 && NumberOfFields > 1){
+    printf("\n Error: Export_Beam_dose cannot be used with Scenario_selection Random for a plan of %d fractions and %d fields: the dose of each beam cannot be summed over the fractions. Set Export_Beam_dose to False.\n\n", NumberOfFractions, NumberOfFields);
+    return 1;
+  }
+
+  return 0;
+}
+
 
 void display_config(DATA_config *config){
 
@@ -653,7 +708,7 @@ printf("Energy_MHD_Output = %u \n", config->Energy_MHD_Output);
 printf("Energy_Sparse_Output = %u \n", config->Energy_Sparse_Output);
 printf("Dose_ASCII_Output = %u \n", config->Dose_ASCII_Output);
 printf("Dose_MHD_Output = %u \n", config->Dose_MHD_Output);
-printf("Dose_Sparse_Output = %u \n", config->Energy_Sparse_Output);
+printf("Dose_Sparse_Output = %u \n", config->Dose_Sparse_Output);
 printf("LET_ASCII_Output = %u \n", config->LET_ASCII_Output);
 printf("LET_MHD_Output = %u \n", config->LET_MHD_Output);
 printf("LET_Sparse_Output = %u \n\n", config->LET_Sparse_Output);
@@ -674,7 +729,9 @@ printf("PG_Spectrum_NumBin = %u \n", config->PG_Spectrum_NumBin);
 printf("PG_Spectrum_Binning = %f \n\n", config->PG_Spectrum_Binning);
 
 printf("Score_LET = %u \n", config->Score_LET);
-printf("LET_Calculation_Method = %d \n\n", config->LET_Calculation_Method);
+printf("LET_Calculation_Method = %d \n", config->LET_Calculation_Method);
+printf("LET_In_Water = %u \n", config->LET_In_Water);
+printf("LET_Protons_Only = %u \n\n", config->LET_Protons_Only);
 
 printf("Export_Beam_dose = %u \n", config->Export_Beam_dose);
 printf("Dose_to_Water_conversion = %d \n\n", config->DoseToWater);

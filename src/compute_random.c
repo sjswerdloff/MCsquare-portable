@@ -40,6 +40,7 @@ static inline VAR_COMPUTE pcg32_to_float(pcg32_random_t* rng) {
     uint32_t bits = pcg32_random_r(rng);
     VAR_COMPUTE val = (bits >> 8) * (1.0f / 16777216.0f);
     // Clamp to (0, 1) to ensure log() domain validity in Box-Muller
+    // Compute_Elastic_PP (compute_nuclear_interaction.c) needs it too: at a cosine of exactly -1 or 1 its angles are 0/0.
     if (val < FLT_EPSILON) val = FLT_EPSILON;
     if (val > (1.0f - FLT_EPSILON)) val = 1.0f - FLT_EPSILON;
     return val;

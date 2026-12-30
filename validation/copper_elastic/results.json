@@ -1,0 +1,178 @@
+{
+ "edge": {
+  "behind": {
+   "Fix minus main": {
+    "difference": -0.3893936604569752,
+    "standard_error": 0.0434306935013598,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": -0.10275750819018598,
+    "standard_error": 0.07299934660711437,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -0.4921511686471612,
+    "standard_error": 0.0778871586341129,
+    "unit": "%"
+   }
+  },
+  "main_r80_mm": 260.3795214350953,
+  "peak": {
+   "Fix minus main": {
+    "difference": -0.04942795606461232,
+    "standard_error": 0.09958146042198263,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": 0.0456131563619348,
+    "standard_error": 0.074139877461412,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -0.003814799702677526,
+    "standard_error": 0.10486065413202375,
+    "unit": "%"
+   }
+  },
+  "r80": {
+   "Fix minus main": {
+    "difference": -0.007991146870529065,
+    "standard_error": 0.008371268243967033,
+    "unit": "mm"
+   },
+   "Held value minus fix": {
+    "difference": 0.008843753542794274,
+    "standard_error": 0.005659660005709862,
+    "unit": "mm"
+   },
+   "Held value minus main": {
+    "difference": 0.0008526066722652104,
+    "standard_error": 0.007538118685479367,
+    "unit": "mm"
+   }
+  },
+  "ring": {
+   "Fix minus main": {
+    "difference": -10.694075725603955,
+    "standard_error": 0.14773443577367446,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": 13.657327706335082,
+    "standard_error": 0.14975181600967008,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": 2.9632519807311244,
+    "standard_error": 0.18367101186138168,
+    "unit": "%"
+   }
+  },
+  "total": {
+   "Fix minus main": {
+    "difference": -1.5597572206016892,
+    "standard_error": 0.03224905051066896,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": 1.0689345336788254,
+    "standard_error": 0.03278839698819535,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -0.4908226869228636,
+    "standard_error": 0.028597367021699526,
+    "unit": "%"
+   }
+  }
+ },
+ "slab": {
+  "first10": {
+   "Fix minus main": {
+    "difference": -4.377229390552975,
+    "standard_error": 0.035643467046173216,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": 0.14541223806077824,
+    "standard_error": 0.0426643067790662,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -4.231817152492196,
+    "standard_error": 0.04190144457969684,
+    "unit": "%"
+   }
+  },
+  "main_r80_mm": 178.475560201494,
+  "peak": {
+   "Fix minus main": {
+    "difference": -6.730692517706518,
+    "standard_error": 0.04481163196518144,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": -2.074681071138868,
+    "standard_error": 0.03436299321917264,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -8.805373588845386,
+    "standard_error": 0.047155780621528615,
+    "unit": "%"
+   }
+  },
+  "r80": {
+   "Fix minus main": {
+    "difference": 0.12546951393014466,
+    "standard_error": 0.004450366757263583,
+    "unit": "mm"
+   },
+   "Held value minus fix": {
+    "difference": -0.14673266833918888,
+    "standard_error": 0.0028254385013103366,
+    "unit": "mm"
+   },
+   "Held value minus main": {
+    "difference": -0.021263154409044204,
+    "standard_error": 0.004182392996297891,
+    "unit": "mm"
+   }
+  },
+  "ring": {
+   "Fix minus main": {
+    "difference": -23.952213720992134,
+    "standard_error": 0.08818827012277926,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": 21.446040570265176,
+    "standard_error": 0.07372044564226428,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -2.5061731507269593,
+    "standard_error": 0.0824676556041052,
+    "unit": "%"
+   }
+  },
+  "total": {
+   "Fix minus main": {
+    "difference": -7.4492976795977945,
+    "standard_error": 0.016317382078950015,
+    "unit": "%"
+   },
+   "Held value minus fix": {
+    "difference": -0.0442462809972846,
+    "standard_error": 0.015613790996355126,
+    "unit": "%"
+   },
+   "Held value minus main": {
+    "difference": -7.493543960595079,
+    "standard_error": 0.013333840218418056,
+    "unit": "%"
+   }
+  }
+ }
+}

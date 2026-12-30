@@ -96,7 +96,8 @@ else
   TEST_CC = gcc
   TEST_OMP = -fopenmp
 endif
-TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -DVERSION='"test"'
+# float-cast-overflow by name: clang includes it in undefined, gcc does not (issue #186).
+TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -DVERSION='"test"'
 test_transport : tests/test_transport_to_ct.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_transport_to_ct.c $(TEST_SRC) $(TEST_FLAGS) -o test_transport_to_ct
 	./test_transport_to_ct
@@ -116,7 +117,87 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
+# Regression test for issue #136: scattering and energy loss use each particle's own mass.
+test_ion_mass : tests/test_ion_mass.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_ion_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_ion_mass_bin
+	./test_ion_mass_bin
 
+# Regression test for issue #137: each deposit reaches the energy grid exactly once.
+test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_energy_grid.c $(TEST_SRC) $(TEST_FLAGS) -o test_energy_grid_bin
+	./test_energy_grid_bin
+
+# Regression test for issue #141: a finished particle does not score its last energy again.
+# Finished lanes have NaN positions; get_CT_Offset must not convert them to int (issue #186), which UBSan checks here.
+test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -o test_finished_lane_bin
+	./test_finished_lane_bin
+
+# Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
+# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
+test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_track_end_bin
+	./test_let_track_end_bin
+
+test_let_options : tests/test_let_options.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_options_bin
+	./test_let_options_bin
+
+# Slow particles (issue #147): steps below 2 MeV per nucleon against NIST PSTAR and ASTAR rows.
+test_let_slow_ions : tests/test_let_slow_ions.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_slow_ions_bin
+	./test_let_slow_ions_bin
+
+# Regression test for issue #148: the LET of several 4D phases or fractions is dose-averaged. With the address
+# sanitizer too: the sums are new arrays. tests/test_let_phases.py is the same check through the whole engine.
+test_let_accumulation : tests/test_let_accumulation.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_let_accumulation.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_let_accumulation_bin
+	./test_let_accumulation_bin
+
+# Regression test for issue #154: the nuclear cross sections at the ends of the energy range against the ICRU 63
+# numbers in Materials/. With the address sanitizer too: the table gained a row and is read at its end.
+test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_nuclear_range.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_range_bin
+	./test_nuclear_range_bin
+
+# Regression test for issue #152: Simulate_Secondary_Protons False also stops the recoil protons from hydrogen.
+test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_protons_off_bin
+	./test_secondary_protons_off_bin
+
+# Regression test for issue #156, and the only build of the EM_FIPPEL option.
+test_fippel : tests/test_fippel.c $(TEST_SRC)
+	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -o test_fippel_bin
+	./test_fippel_bin
+
+# Regression test for issue #165: elastic scattering on copper above 150 MeV, where its table ends. With the address
+# sanitizer too: the defect was a read past the end of the table.
+test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
+	./test_copper_elastic_bin
+
+# Regression test for issue #169: the energy of prompt gammas, read before the start of its table. Address sanitizer too.
+test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
+	./test_prompt_gamma_bin
+
+# Regression test for issue #170: titanium's nuclear data, and labels of a mixture's components. Address sanitizer too.
+test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
+	./test_mixture_components_bin
+
+
+# The fixed-aperture absorber and its plan tags.
+test_aperture : tests/test_aperture.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_aperture.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_aperture
+	./test_aperture
+
+# The whole engine on the smoke test's plan, with both sanitizers. On Linux this also fails if the engine still holds
+# memory it has lost track of (issue #191).
+test_engine_memory : $(SRC)
+	$(TEST_CC) $(SRC) $(TEST_FLAGS) -fsanitize=address -o test_engine_memory_bin
+	mkdir -p smoke_test_output
+	./test_engine_memory_bin Sample_input_data/smoke_test_config.txt
 
 clean:
 	rm -f *~

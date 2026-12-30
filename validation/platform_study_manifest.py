@@ -105,9 +105,7 @@ def git_says_binary(data: bytes) -> bool:
                 i += 1
             else:
                 lonecr += 1
-        elif c == 0x0A:
-            printable += 1
-        elif c == 0x08 or c == 0x09 or c == 0x1B or c == 0x0C:
+        elif c == 0x0A or c == 0x08 or c == 0x09 or c == 0x1B or c == 0x0C:
             printable += 1
         elif c < 32 or c == 127:
             if c == 0:
@@ -128,20 +126,20 @@ def tree_digest(files: dict[str, bytes], order: str) -> str:
 
 def parse_cfg_template(text: str, platform: str) -> list[str]:
     """The cfg.txt lines a workflow writes for `platform`, PRIMARIES substituted and the seed left as {SEED}."""
-    prim = re.search(r'^\s+PRIMARIES:\s*"([^"]+)"\s*$', text, re.M)
+    prim = re.search(r'^\s+PRIMARIES:\s*"([^"]+)"\s*$', text, re.MULTILINE)
     if not prim:
         raise ManifestError("no PRIMARIES in the workflow env block")
-    job = re.search(rf"^  {platform}:\n(.*?)(?=^  \w+:\n|\Z)", text, re.M | re.S)
+    job = re.search(rf"^  {platform}:\n(.*?)(?=^  \w+:\n|\Z)", text, re.MULTILINE | re.DOTALL)
     if not job:
         raise ManifestError(f"no job {platform!r} in the workflow")
     if platform == "windows":
-        m = re.search(r"@\((.*?)\)\s*\|\s*\n\s*Set-Content -Encoding Ascii cfg\.txt", job.group(1), re.S)
+        m = re.search(r"@\((.*?)\)\s*\|\s*\n\s*Set-Content -Encoding Ascii cfg\.txt", job.group(1), re.DOTALL)
         if not m:
             raise ManifestError("windows cfg block not found (expected `@(...) | Set-Content -Encoding Ascii cfg.txt`)")
         toks = re.findall(r'"([^"]*)"', m.group(1))
         toks = [t.replace("$env:PRIMARIES", prim.group(1)).replace("$seed", "{SEED}") for t in toks]
     else:
-        m = re.search(r"printf '%s\\n' (.*?) > cfg\.txt", job.group(1), re.S)
+        m = re.search(r"printf '%s\\n' (.*?) > cfg\.txt", job.group(1), re.DOTALL)
         if not m:
             raise ManifestError(f"{platform} cfg block not found (expected `printf '%s\\n' ... > cfg.txt`)")
         toks = shlex.split(re.sub(r"\\\n\s*", " ", m.group(1)))

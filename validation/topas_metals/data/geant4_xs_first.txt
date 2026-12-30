@@ -1,0 +1,188 @@
+print bic O 15.9994 50.0 0.817000 0.390000
+print bic O 15.9994 100.0 0.352000 0.293000
+print bic O 15.9994 130.0 0.216000 0.285000
+print bic O 15.9994 150.0 0.159000 0.279000
+print bic O 15.9994 170.0 0.125000 0.278500
+print bic O 15.9994 200.0 0.102000 0.276000
+print bic O 15.9994 225.0 0.097000 0.273000
+print bic O 15.9994 250.0 0.092000 0.270000
+print bic Al 26.9815 50.0 1.170000 0.540000
+print bic Al 26.9815 100.0 0.564000 0.408000
+print bic Al 26.9815 130.0 0.366500 0.401500
+print bic Al 26.9815 150.0 0.275000 0.403000
+print bic Al 26.9815 170.0 0.214000 0.407000
+print bic Al 26.9815 200.0 0.163000 0.404000
+print bic Al 26.9815 225.0 0.160500 0.402000
+print bic Al 26.9815 250.0 0.158000 0.400000
+print bic Ca 40.0780 50.0 1.465000 0.715000
+print bic Ca 40.0780 100.0 0.767000 0.573000
+print bic Ca 40.0780 130.0 0.516000 0.549000
+print bic Ca 40.0780 150.0 0.400000 0.540000
+print bic Ca 40.0780 170.0 0.317500 0.540000
+print bic Ca 40.0780 200.0 0.255000 0.535000
+print bic Ca 40.0780 225.0 0.247500 0.532500
+print bic Ca 40.0780 250.0 0.240000 0.530000
+print bic Ti 47.8667 50.0 1.572183 0.801753
+print bic Ti 47.8667 100.0 0.922749 0.638406
+print bic Ti 47.8667 130.0 0.607275 0.623398
+print bic Ti 47.8667 150.0 0.460967 0.618271
+print bic Ti 47.8667 170.0 0.365388 0.617826
+print bic Ti 47.8667 200.0 0.296803 0.612303
+print bic Ti 47.8667 225.0 0.289188 0.610433
+print bic Ti 47.8667 250.0 0.281572 0.608564
+print bic Fe 55.8451 50.0 1.655000 0.885000
+print bic Fe 55.8451 100.0 1.090000 0.700000
+print bic Fe 55.8451 130.0 0.703000 0.697000
+print bic Fe 55.8451 150.0 0.523000 0.697000
+print bic Fe 55.8451 170.0 0.414000 0.696000
+print bic Fe 55.8451 200.0 0.340000 0.690000
+print bic Fe 55.8451 225.0 0.332500 0.689000
+print bic Fe 55.8451 250.0 0.325000 0.688000
+print bic Cu 63.5456 50.0 1.770000 0.950000
+print bic Cu 63.5456 100.0 1.190000 0.780000
+print bic Cu 63.5456 130.0 0.805000 0.760000
+print bic Cu 63.5456 150.0 0.635000 0.745000
+print bic Cu 63.5456 170.0 0.505000 0.737500
+print bic Cu 63.5456 200.0 0.425000 0.735000
+print bic Cu 63.5456 225.0 0.410000 0.740000
+print bic Cu 63.5456 250.0 0.395000 0.745000
+print bic Pb 207.2170 50.0 2.355000 1.910000
+print bic Pb 207.2170 100.0 2.860000 1.740000
+print bic Pb 207.2170 130.0 2.157500 1.722500
+print bic Pb 207.2170 150.0 1.740000 1.740000
+print bic Pb 207.2170 170.0 1.415000 1.735000
+print bic Pb 207.2170 200.0 1.170000 1.720000
+print bic Pb 207.2170 225.0 1.167500 1.710000
+print bic Pb 207.2170 250.0 1.165000 1.700000
+print bert O 15.9994 50.0 0.817000 0.390000
+print bert O 15.9994 100.0 0.352000 0.293000
+print bert O 15.9994 130.0 0.216000 0.285000
+print bert O 15.9994 150.0 0.159000 0.279000
+print bert O 15.9994 170.0 0.125000 0.278500
+print bert O 15.9994 200.0 0.102000 0.276000
+print bert O 15.9994 225.0 0.097000 0.273000
+print bert O 15.9994 250.0 0.092000 0.270000
+print bert Al 26.9815 50.0 1.170000 0.540000
+print bert Al 26.9815 100.0 0.564000 0.408000
+print bert Al 26.9815 130.0 0.366500 0.401500
+print bert Al 26.9815 150.0 0.275000 0.403000
+print bert Al 26.9815 170.0 0.214000 0.407000
+print bert Al 26.9815 200.0 0.163000 0.404000
+print bert Al 26.9815 225.0 0.160500 0.402000
+print bert Al 26.9815 250.0 0.158000 0.400000
+print bert Ca 40.0780 50.0 1.465000 0.715000
+print bert Ca 40.0780 100.0 0.767000 0.573000
+print bert Ca 40.0780 130.0 0.516000 0.549000
+print bert Ca 40.0780 150.0 0.400000 0.540000
+print bert Ca 40.0780 170.0 0.317500 0.540000
+print bert Ca 40.0780 200.0 0.255000 0.535000
+print bert Ca 40.0780 225.0 0.247500 0.532500
+print bert Ca 40.0780 250.0 0.240000 0.530000
+print bert Ti 47.8667 50.0 1.572183 0.801753
+print bert Ti 47.8667 100.0 0.922749 0.638406
+print bert Ti 47.8667 130.0 0.607275 0.623398
+print bert Ti 47.8667 150.0 0.460967 0.618271
+print bert Ti 47.8667 170.0 0.365388 0.617826
+print bert Ti 47.8667 200.0 0.296803 0.612303
+print bert Ti 47.8667 225.0 0.289188 0.610433
+print bert Ti 47.8667 250.0 0.281572 0.608564
+print bert Fe 55.8451 50.0 1.655000 0.885000
+print bert Fe 55.8451 100.0 1.090000 0.700000
+print bert Fe 55.8451 130.0 0.703000 0.697000
+print bert Fe 55.8451 150.0 0.523000 0.697000
+print bert Fe 55.8451 170.0 0.414000 0.696000
+print bert Fe 55.8451 200.0 0.340000 0.690000
+print bert Fe 55.8451 225.0 0.332500 0.689000
+print bert Fe 55.8451 250.0 0.325000 0.688000
+print bert Cu 63.5456 50.0 1.770000 0.950000
+print bert Cu 63.5456 100.0 1.190000 0.780000
+print bert Cu 63.5456 130.0 0.805000 0.760000
+print bert Cu 63.5456 150.0 0.635000 0.745000
+print bert Cu 63.5456 170.0 0.505000 0.737500
+print bert Cu 63.5456 200.0 0.425000 0.735000
+print bert Cu 63.5456 225.0 0.410000 0.740000
+print bert Cu 63.5456 250.0 0.395000 0.745000
+print bert Pb 207.2170 50.0 2.355000 1.910000
+print bert Pb 207.2170 100.0 2.860000 1.740000
+print bert Pb 207.2170 130.0 2.157500 1.722500
+print bert Pb 207.2170 150.0 1.740000 1.740000
+print bert Pb 207.2170 170.0 1.415000 1.735000
+print bert Pb 207.2170 200.0 1.170000 1.720000
+print bert Pb 207.2170 225.0 1.167500 1.710000
+print bert Pb 207.2170 250.0 1.165000 1.700000
+print bert Cu 63.5456 200.0 0.425000 0.735000
+count list=bert element=Cu A=63.5456 E_MeV=200.0 protons=10000000 seed=2002 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14100 n_inel_first=14089 n_el_first=10274 n_el=10278 n_el_killed=0 n_other=0 n_exit=9985900 mean_exit_MeV=199.3914 elstep_2.5=7210 exit_el_2.5=7189 exit_noel_2.5=14642 elstep_5=5220 exit_el_5=5217 exit_noel_5=2637 elstep_7.5=2888 exit_el_7.5=2913 exit_noel_7.5=824 elstep_10=1238 exit_el_10=1238 exit_noel_10=322 elstep_15=353 exit_el_15=355 exit_noel_15=63 elstep_20=160 exit_el_20=159 exit_noel_20=21
+print bert Ti 47.8667 200.0 0.296803 0.612303
+count list=bert element=Ti A=47.8667 E_MeV=200.0 protons=10000000 seed=2003 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15393 n_inel_first=15387 n_el_first=9859 n_el=9862 n_el_killed=0 n_other=0 n_exit=9984607 mean_exit_MeV=199.3567 elstep_2.5=6574 exit_el_2.5=6579 exit_noel_2.5=11127 elstep_5=4836 exit_el_5=4833 exit_noel_5=2131 elstep_7.5=2762 exit_el_7.5=2775 exit_noel_7.5=668 elstep_10=1345 exit_el_10=1349 exit_noel_10=260 elstep_15=328 exit_el_15=329 exit_noel_15=56 elstep_20=200 exit_el_20=201 exit_noel_20=16
+print bic Ca 40.0780 100.0 0.767000 0.573000
+count list=bic element=Ca A=40.0780 E_MeV=100.0 protons=10000000 seed=1008 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=17611 n_inel_first=17580 n_el_first=32041 n_el=32098 n_el_killed=0 n_other=0 n_exit=9982389 mean_exit_MeV=98.8474 elstep_2.5=22699 exit_el_2.5=22691 exit_noel_2.5=48235 elstep_5=20523 exit_el_5=20503 exit_noel_5=9477 elstep_7.5=16990 exit_el_7.5=16997 exit_noel_7.5=3547 elstep_10=12669 exit_el_10=12677 exit_noel_10=1635 elstep_15=4687 exit_el_15=4714 exit_noel_15=473 elstep_20=1293 exit_el_20=1306 exit_noel_20=169
+print bic Ca 40.0780 130.0 0.516000 0.549000
+count list=bic element=Ca A=40.0780 E_MeV=130.0 protons=10000000 seed=1009 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=17175 n_inel_first=17146 n_el_first=22051 n_el=22071 n_el_killed=0 n_other=0 n_exit=9982825 mean_exit_MeV=129.0451 elstep_2.5=14919 exit_el_2.5=14923 exit_noel_2.5=27066 elstep_5=12750 exit_el_5=12742 exit_noel_5=5325 elstep_7.5=9668 exit_el_7.5=9668 exit_noel_7.5=1842 elstep_10=6383 exit_el_10=6388 exit_noel_10=809 elstep_15=1789 exit_el_15=1795 exit_noel_15=201 elstep_20=599 exit_el_20=607 exit_noel_20=70
+print bic Ca 40.0780 150.0 0.400000 0.540000
+count list=bic element=Ca A=40.0780 E_MeV=150.0 protons=10000000 seed=1010 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=16689 n_inel_first=16674 n_el_first=17624 n_el=17638 n_el_killed=0 n_other=0 n_exit=9983311 mean_exit_MeV=149.1340 elstep_2.5=11320 exit_el_2.5=11294 exit_noel_2.5=20307 elstep_5=9276 exit_el_5=9262 exit_noel_5=3983 elstep_7.5=6617 exit_el_7.5=6596 exit_noel_7.5=1359 elstep_10=4021 exit_el_10=4012 exit_noel_10=586 elstep_15=942 exit_el_15=945 exit_noel_15=153 elstep_20=380 exit_el_20=378 exit_noel_20=54
+print bic Ca 40.0780 170.0 0.317500 0.540000
+count list=bic element=Ca A=40.0780 E_MeV=170.0 protons=10000000 seed=1011 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=16399 n_inel_first=16390 n_el_first=14089 n_el=14102 n_el_killed=0 n_other=0 n_exit=9983601 mean_exit_MeV=169.2036 elstep_2.5=8811 exit_el_2.5=8809 exit_noel_2.5=15562 elstep_5=6882 exit_el_5=6869 exit_noel_5=2894 elstep_7.5=4604 exit_el_7.5=4584 exit_noel_7.5=969 elstep_10=2503 exit_el_10=2513 exit_noel_10=394 elstep_15=570 exit_el_15=569 exit_noel_15=81 elstep_20=288 exit_el_20=289 exit_noel_20=24
+print bic Ca 40.0780 200.0 0.255000 0.535000
+count list=bic element=Ca A=40.0780 E_MeV=200.0 protons=10000000 seed=1012 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=16587 n_inel_first=16577 n_el_first=10406 n_el=10415 n_el_killed=0 n_other=0 n_exit=9983413 mean_exit_MeV=199.2827 elstep_2.5=6902 exit_el_2.5=6897 exit_noel_2.5=11290 elstep_5=5055 exit_el_5=5035 exit_noel_5=2170 elstep_7.5=3013 exit_el_7.5=3012 exit_noel_7.5=659 elstep_10=1474 exit_el_10=1491 exit_noel_10=279 elstep_15=352 exit_el_15=358 exit_noel_15=61 elstep_20=211 exit_el_20=209 exit_noel_20=18
+print bic Ca 40.0780 225.0 0.247500 0.532500
+count list=bic element=Ca A=40.0780 E_MeV=225.0 protons=10000000 seed=1013 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=16413 n_inel_first=16408 n_el_first=8536 n_el=8539 n_el_killed=0 n_other=0 n_exit=9983587 mean_exit_MeV=224.3334 elstep_2.5=6574 exit_el_2.5=6586 exit_noel_2.5=8704 elstep_5=4518 exit_el_5=4526 exit_noel_5=1578 elstep_7.5=2504 exit_el_7.5=2511 exit_noel_7.5=461 elstep_10=1087 exit_el_10=1086 exit_noel_10=189 elstep_15=271 exit_el_15=271 exit_noel_15=33 elstep_20=152 exit_el_20=155 exit_noel_20=8
+print bic Ca 40.0780 250.0 0.240000 0.530000
+count list=bic element=Ca A=40.0780 E_MeV=250.0 protons=10000000 seed=1014 areal_g_cm2=0.2000 atoms_per_barn=3.00520785e-03 n_inel=16140 n_inel_first=16137 n_el_first=7745 n_el=7748 n_el_killed=0 n_other=0 n_exit=9983860 mean_exit_MeV=249.3738 elstep_2.5=6314 exit_el_2.5=6331 exit_noel_2.5=7181 elstep_5=4185 exit_el_5=4167 exit_noel_5=1228 elstep_7.5=2104 exit_el_7.5=2081 exit_noel_7.5=385 elstep_10=823 exit_el_10=823 exit_noel_10=134 elstep_15=224 exit_el_15=225 exit_noel_15=31 elstep_20=111 exit_el_20=109 exit_noel_20=10
+print bic Cu 63.5456 100.0 1.190000 0.780000
+count list=bic element=Cu A=63.5456 E_MeV=100.0 protons=10000000 seed=1029 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=15147 n_inel_first=15125 n_el_first=28539 n_el=28578 n_el_killed=0 n_other=0 n_exit=9984853 mean_exit_MeV=99.0300 elstep_2.5=21961 exit_el_2.5=21947 exit_noel_2.5=65685 elstep_5=19837 exit_el_5=19810 exit_noel_5=11818 elstep_7.5=15741 exit_el_7.5=15736 exit_noel_7.5=4154 elstep_10=10009 exit_el_10=10029 exit_noel_10=1752 elstep_15=1815 exit_el_15=1868 exit_noel_15=473 elstep_20=949 exit_el_20=960 exit_noel_20=154
+print bic Cu 63.5456 130.0 0.805000 0.760000
+count list=bic element=Cu A=63.5456 E_MeV=130.0 protons=10000000 seed=1030 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14752 n_inel_first=14734 n_el_first=21283 n_el=21308 n_el_killed=0 n_other=0 n_exit=9985248 mean_exit_MeV=129.1950 elstep_2.5=14503 exit_el_2.5=14481 exit_noel_2.5=36094 elstep_5=12356 exit_el_5=12342 exit_noel_5=6690 elstep_7.5=8893 exit_el_7.5=8913 exit_noel_7.5=2238 elstep_10=4976 exit_el_10=5011 exit_noel_10=916 elstep_15=826 exit_el_15=847 exit_noel_15=224 elstep_20=490 exit_el_20=490 exit_noel_20=69
+print bic Cu 63.5456 150.0 0.635000 0.745000
+count list=bic element=Cu A=63.5456 E_MeV=150.0 protons=10000000 seed=1031 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14585 n_inel_first=14571 n_el_first=17186 n_el=17200 n_el_killed=0 n_other=0 n_exit=9985415 mean_exit_MeV=149.2695 elstep_2.5=11410 exit_el_2.5=11402 exit_noel_2.5=26694 elstep_5=9307 exit_el_5=9279 exit_noel_5=4963 elstep_7.5=6239 exit_el_7.5=6225 exit_noel_7.5=1621 elstep_10=3210 exit_el_10=3210 exit_noel_10=652 elstep_15=640 exit_el_15=638 exit_noel_15=154 elstep_20=404 exit_el_20=405 exit_noel_20=44
+print bic Cu 63.5456 170.0 0.505000 0.737500
+count list=bic element=Cu A=63.5456 E_MeV=170.0 protons=10000000 seed=1032 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14204 n_inel_first=14194 n_el_first=14059 n_el=14068 n_el_killed=0 n_other=0 n_exit=9985796 mean_exit_MeV=169.3269 elstep_2.5=8880 exit_el_2.5=8873 exit_noel_2.5=20566 elstep_5=6879 exit_el_5=6888 exit_noel_5=3778 elstep_7.5=4286 exit_el_7.5=4301 exit_noel_7.5=1236 elstep_10=2019 exit_el_10=2017 exit_noel_10=502 elstep_15=422 exit_el_15=424 exit_noel_15=134 elstep_20=248 exit_el_20=249 exit_noel_20=38
+print bic Cu 63.5456 200.0 0.425000 0.735000
+count list=bic element=Cu A=63.5456 E_MeV=200.0 protons=10000000 seed=2001 areal_g_cm2=0.1000 atoms_per_barn=9.47687407e-04 n_inel=7042 n_inel_first=7039 n_el_first=5205 n_el=5207 n_el_killed=0 n_other=0 n_exit=9992958 mean_exit_MeV=199.6958 elstep_2.5=3622 exit_el_2.5=3613 exit_noel_2.5=7249 elstep_5=2566 exit_el_5=2557 exit_noel_5=1299 elstep_7.5=1413 exit_el_7.5=1414 exit_noel_7.5=399 elstep_10=613 exit_el_10=615 exit_noel_10=155 elstep_15=164 exit_el_15=165 exit_noel_15=33 elstep_20=76 exit_el_20=74 exit_noel_20=13
+print bic Cu 63.5456 200.0 0.425000 0.735000
+count list=bic element=Cu A=63.5456 E_MeV=200.0 protons=10000000 seed=1033 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=13823 n_inel_first=13814 n_el_first=10363 n_el=10365 n_el_killed=0 n_other=0 n_exit=9986177 mean_exit_MeV=199.3914 elstep_2.5=7258 exit_el_2.5=7247 exit_noel_2.5=14648 elstep_5=5187 exit_el_5=5173 exit_noel_5=2727 elstep_7.5=2836 exit_el_7.5=2830 exit_noel_7.5=808 elstep_10=1184 exit_el_10=1181 exit_noel_10=303 elstep_15=335 exit_el_15=336 exit_noel_15=80 elstep_20=142 exit_el_20=142 exit_noel_20=26
+print bic Cu 63.5456 225.0 0.410000 0.740000
+count list=bic element=Cu A=63.5456 E_MeV=225.0 protons=10000000 seed=1034 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14158 n_inel_first=14149 n_el_first=9005 n_el=9008 n_el_killed=0 n_other=0 n_exit=9985842 mean_exit_MeV=224.4333 elstep_2.5=6973 exit_el_2.5=6969 exit_noel_2.5=11551 elstep_5=4587 exit_el_5=4577 exit_noel_5=1940 elstep_7.5=2276 exit_el_7.5=2275 exit_noel_7.5=566 elstep_10=847 exit_el_10=846 exit_noel_10=199 elstep_15=296 exit_el_15=298 exit_noel_15=39 elstep_20=92 exit_el_20=88 exit_noel_20=16
+print bic Cu 63.5456 250.0 0.395000 0.745000
+count list=bic element=Cu A=63.5456 E_MeV=250.0 protons=10000000 seed=1035 areal_g_cm2=0.2000 atoms_per_barn=1.89537481e-03 n_inel=14029 n_inel_first=14025 n_el_first=7991 n_el=7994 n_el_killed=0 n_other=0 n_exit=9985971 mean_exit_MeV=249.4672 elstep_2.5=6358 exit_el_2.5=6368 exit_noel_2.5=9323 elstep_5=3936 exit_el_5=3944 exit_noel_5=1593 elstep_7.5=1748 exit_el_7.5=1756 exit_noel_7.5=462 elstep_10=636 exit_el_10=630 exit_noel_10=167 elstep_15=268 exit_el_15=266 exit_noel_15=39 elstep_20=47 exit_el_20=47 exit_noel_20=14
+print bic Fe 55.8451 100.0 1.090000 0.700000
+count list=bic element=Fe A=55.8451 E_MeV=100.0 protons=10000000 seed=1022 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=16154 n_inel_first=16126 n_el_first=29643 n_el=29693 n_el_killed=0 n_other=0 n_exit=9983846 mean_exit_MeV=98.9940 elstep_2.5=23064 exit_el_2.5=23044 exit_noel_2.5=59697 elstep_5=20902 exit_el_5=20834 exit_noel_5=11267 elstep_7.5=16860 exit_el_7.5=16857 exit_noel_7.5=3917 elstep_10=11553 exit_el_10=11484 exit_noel_10=1692 elstep_15=2728 exit_el_15=2759 exit_noel_15=483 elstep_20=972 exit_el_20=989 exit_noel_20=153
+print bic Fe 55.8451 130.0 0.703000 0.697000
+count list=bic element=Fe A=55.8451 E_MeV=130.0 protons=10000000 seed=1023 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=15114 n_inel_first=15089 n_el_first=22487 n_el=22517 n_el_killed=0 n_other=0 n_exit=9984886 mean_exit_MeV=129.1629 elstep_2.5=14724 exit_el_2.5=14717 exit_noel_2.5=33015 elstep_5=12661 exit_el_5=12620 exit_noel_5=6396 elstep_7.5=9291 exit_el_7.5=9313 exit_noel_7.5=2142 elstep_10=5518 exit_el_10=5561 exit_noel_10=870 elstep_15=1148 exit_el_15=1178 exit_noel_15=195 elstep_20=595 exit_el_20=598 exit_noel_20=57
+print bic Fe 55.8451 150.0 0.523000 0.697000
+count list=bic element=Fe A=55.8451 E_MeV=150.0 protons=10000000 seed=1024 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=14914 n_inel_first=14909 n_el_first=17573 n_el=17587 n_el_killed=0 n_other=0 n_exit=9985086 mean_exit_MeV=149.2386 elstep_2.5=10637 exit_el_2.5=10644 exit_noel_2.5=24337 elstep_5=8668 exit_el_5=8677 exit_noel_5=4526 elstep_7.5=5945 exit_el_7.5=5971 exit_noel_7.5=1535 elstep_10=3266 exit_el_10=3282 exit_noel_10=626 elstep_15=632 exit_el_15=636 exit_noel_15=146 elstep_20=380 exit_el_20=381 exit_noel_20=39
+print bic Fe 55.8451 170.0 0.414000 0.696000
+count list=bic element=Fe A=55.8451 E_MeV=170.0 protons=10000000 seed=1025 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=15118 n_inel_first=15107 n_el_first=13855 n_el=13868 n_el_killed=0 n_other=0 n_exit=9984882 mean_exit_MeV=169.2988 elstep_2.5=8352 exit_el_2.5=8348 exit_noel_2.5=18725 elstep_5=6502 exit_el_5=6493 exit_noel_5=3452 elstep_7.5=4142 exit_el_7.5=4140 exit_noel_7.5=1084 elstep_10=2051 exit_el_10=2067 exit_noel_10=417 elstep_15=440 exit_el_15=446 exit_noel_15=89 elstep_20=271 exit_el_20=272 exit_noel_20=31
+print bic Fe 55.8451 200.0 0.340000 0.690000
+count list=bic element=Fe A=55.8451 E_MeV=200.0 protons=10000000 seed=1026 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=15243 n_inel_first=15238 n_el_first=9709 n_el=9713 n_el_killed=0 n_other=0 n_exit=9984757 mean_exit_MeV=199.3678 elstep_2.5=6605 exit_el_2.5=6597 exit_noel_2.5=13336 elstep_5=4689 exit_el_5=4682 exit_noel_5=2380 elstep_7.5=2628 exit_el_7.5=2637 exit_noel_7.5=747 elstep_10=1195 exit_el_10=1198 exit_noel_10=269 elstep_15=288 exit_el_15=289 exit_noel_15=52 elstep_20=154 exit_el_20=153 exit_noel_20=19
+print bic Fe 55.8451 225.0 0.332500 0.689000
+count list=bic element=Fe A=55.8451 E_MeV=225.0 protons=10000000 seed=1027 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=15124 n_inel_first=15114 n_el_first=8061 n_el=8062 n_el_killed=0 n_other=0 n_exit=9984876 mean_exit_MeV=224.4118 elstep_2.5=6287 exit_el_2.5=6297 exit_noel_2.5=10598 elstep_5=4256 exit_el_5=4237 exit_noel_5=1795 elstep_7.5=2135 exit_el_7.5=2143 exit_noel_7.5=545 elstep_10=866 exit_el_10=871 exit_noel_10=186 elstep_15=272 exit_el_15=271 exit_noel_15=31 elstep_20=110 exit_el_20=107 exit_noel_20=10
+print bic Fe 55.8451 250.0 0.325000 0.688000
+count list=bic element=Fe A=55.8451 E_MeV=250.0 protons=10000000 seed=1028 areal_g_cm2=0.2000 atoms_per_barn=2.15672981e-03 n_inel=14957 n_inel_first=14951 n_el_first=7393 n_el=7394 n_el_killed=0 n_other=0 n_exit=9985043 mean_exit_MeV=249.4471 elstep_2.5=6063 exit_el_2.5=6061 exit_noel_2.5=8478 elstep_5=3816 exit_el_5=3806 exit_noel_5=1442 elstep_7.5=1761 exit_el_7.5=1764 exit_noel_7.5=427 elstep_10=639 exit_el_10=644 exit_noel_10=150 elstep_15=252 exit_el_15=252 exit_noel_15=23 elstep_20=54 exit_el_20=56 exit_noel_20=1
+print bic O 15.9994 100.0 0.352000 0.293000
+count list=bic element=O A=15.9994 E_MeV=100.0 protons=10000000 seed=1001 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=23343 n_inel_first=23308 n_el_first=38140 n_el=38219 n_el_killed=0 n_other=0 n_exit=9976657 mean_exit_MeV=98.7215 elstep_2.5=25995 exit_el_2.5=25951 exit_noel_2.5=18204 elstep_5=23566 exit_el_5=23503 exit_noel_5=3954 elstep_7.5=19974 exit_el_7.5=19922 exit_noel_7.5=1517 elstep_10=15970 exit_el_10=15931 exit_noel_10=722 elstep_15=8208 exit_el_15=8198 exit_noel_15=244 elstep_20=3424 exit_el_20=3419 exit_noel_20=99
+print bic O 15.9994 130.0 0.216000 0.285000
+count list=bic element=O A=15.9994 E_MeV=130.0 protons=10000000 seed=1002 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=21820 n_inel_first=21790 n_el_first=24954 n_el=24991 n_el_killed=0 n_other=0 n_exit=9978180 mean_exit_MeV=128.9449 elstep_2.5=15627 exit_el_2.5=15601 exit_noel_2.5=10710 elstep_5=13670 exit_el_5=13649 exit_noel_5=2268 elstep_7.5=10928 exit_el_7.5=10922 exit_noel_7.5=880 elstep_10=8110 exit_el_10=8094 exit_noel_10=414 elstep_15=3383 exit_el_15=3376 exit_noel_15=115 elstep_20=1118 exit_el_20=1124 exit_noel_20=40
+print bic O 15.9994 150.0 0.159000 0.279000
+count list=bic element=O A=15.9994 E_MeV=150.0 protons=10000000 seed=1003 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=21487 n_inel_first=21471 n_el_first=19062 n_el=19083 n_el_killed=0 n_other=0 n_exit=9978513 mean_exit_MeV=149.0457 elstep_2.5=11592 exit_el_2.5=11583 exit_noel_2.5=7978 elstep_5=9925 exit_el_5=9919 exit_noel_5=1662 elstep_7.5=7689 exit_el_7.5=7679 exit_noel_7.5=615 elstep_10=5381 exit_el_10=5380 exit_noel_10=286 elstep_15=2038 exit_el_15=2049 exit_noel_15=76 elstep_20=630 exit_el_20=634 exit_noel_20=22
+print bic O 15.9994 170.0 0.125000 0.278500
+count list=bic element=O A=15.9994 E_MeV=170.0 protons=10000000 seed=1004 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=21272 n_inel_first=21257 n_el_first=14745 n_el=14754 n_el_killed=0 n_other=0 n_exit=9978728 mean_exit_MeV=169.1240 elstep_2.5=8981 exit_el_2.5=8974 exit_noel_2.5=6314 elstep_5=7521 exit_el_5=7513 exit_noel_5=1298 elstep_7.5=5594 exit_el_7.5=5588 exit_noel_7.5=499 elstep_10=3731 exit_el_10=3749 exit_noel_10=200 elstep_15=1292 exit_el_15=1297 exit_noel_15=61 elstep_20=390 exit_el_20=390 exit_noel_20=20
+print bic O 15.9994 200.0 0.102000 0.276000
+count list=bic element=O A=15.9994 E_MeV=200.0 protons=10000000 seed=1005 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=21112 n_inel_first=21107 n_el_first=10266 n_el=10272 n_el_killed=0 n_other=0 n_exit=9978888 mean_exit_MeV=199.2123 elstep_2.5=7135 exit_el_2.5=7127 exit_noel_2.5=4676 elstep_5=5808 exit_el_5=5801 exit_noel_5=934 elstep_7.5=4065 exit_el_7.5=4064 exit_noel_7.5=356 elstep_10=2499 exit_el_10=2502 exit_noel_10=167 elstep_15=680 exit_el_15=679 exit_noel_15=42 elstep_20=225 exit_el_20=225 exit_noel_20=12
+print bic O 15.9994 225.0 0.097000 0.273000
+count list=bic element=O A=15.9994 E_MeV=225.0 protons=10000000 seed=1006 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=21042 n_inel_first=21036 n_el_first=8583 n_el=8583 n_el_killed=0 n_other=0 n_exit=9978958 mean_exit_MeV=224.2687 elstep_2.5=6764 exit_el_2.5=6758 exit_noel_2.5=3638 elstep_5=5349 exit_el_5=5344 exit_noel_5=743 elstep_7.5=3605 exit_el_7.5=3601 exit_noel_7.5=276 elstep_10=2103 exit_el_10=2104 exit_noel_10=118 elstep_15=481 exit_el_15=486 exit_noel_15=29 elstep_20=155 exit_el_20=156 exit_noel_20=11
+print bic O 15.9994 250.0 0.092000 0.270000
+count list=bic element=O A=15.9994 E_MeV=250.0 protons=10000000 seed=1007 areal_g_cm2=0.2000 atoms_per_barn=7.52796276e-03 n_inel=20762 n_inel_first=20752 n_el_first=7834 n_el=7837 n_el_killed=0 n_other=0 n_exit=9979238 mean_exit_MeV=249.3140 elstep_2.5=6436 exit_el_2.5=6427 exit_noel_2.5=2898 elstep_5=4906 exit_el_5=4881 exit_noel_5=616 elstep_7.5=3183 exit_el_7.5=3178 exit_noel_7.5=187 elstep_10=1743 exit_el_10=1745 exit_noel_10=72 elstep_15=365 exit_el_15=368 exit_noel_15=16 elstep_20=104 exit_el_20=104 exit_noel_20=6
+print bic Ti 47.8667 100.0 0.922749 0.638406
+count list=bic element=Ti A=47.8667 E_MeV=100.0 protons=10000000 seed=1015 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=16851 n_inel_first=16828 n_el_first=30234 n_el=30278 n_el_killed=0 n_other=0 n_exit=9983149 mean_exit_MeV=98.9711 elstep_2.5=22708 exit_el_2.5=22684 exit_noel_2.5=48829 elstep_5=20551 exit_el_5=20502 exit_noel_5=9447 elstep_7.5=16914 exit_el_7.5=16904 exit_noel_7.5=3365 elstep_10=12307 exit_el_10=12321 exit_noel_10=1514 elstep_15=3821 exit_el_15=3857 exit_noel_15=364 elstep_20=1113 exit_el_20=1117 exit_noel_20=128
+print bic Ti 47.8667 130.0 0.607275 0.623398
+count list=bic element=Ti A=47.8667 E_MeV=130.0 protons=10000000 seed=1016 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=16177 n_inel_first=16163 n_el_first=22010 n_el=22032 n_el_killed=0 n_other=0 n_exit=9983823 mean_exit_MeV=129.1453 elstep_2.5=14665 exit_el_2.5=14657 exit_noel_2.5=27696 elstep_5=12540 exit_el_5=12522 exit_noel_5=5352 elstep_7.5=9363 exit_el_7.5=9355 exit_noel_7.5=1840 elstep_10=5937 exit_el_10=5949 exit_noel_10=777 elstep_15=1412 exit_el_15=1430 exit_noel_15=198 elstep_20=579 exit_el_20=585 exit_noel_20=67
+print bic Ti 47.8667 150.0 0.460967 0.618271
+count list=bic element=Ti A=47.8667 E_MeV=150.0 protons=10000000 seed=1017 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15632 n_inel_first=15620 n_el_first=17563 n_el=17575 n_el_killed=0 n_other=0 n_exit=9984368 mean_exit_MeV=149.2247 elstep_2.5=11103 exit_el_2.5=11107 exit_noel_2.5=20294 elstep_5=9065 exit_el_5=9064 exit_noel_5=3877 elstep_7.5=6290 exit_el_7.5=6275 exit_noel_7.5=1298 elstep_10=3617 exit_el_10=3613 exit_noel_10=543 elstep_15=786 exit_el_15=792 exit_noel_15=123 elstep_20=411 exit_el_20=409 exit_noel_20=35
+print bic Ti 47.8667 170.0 0.365388 0.617826
+count list=bic element=Ti A=47.8667 E_MeV=170.0 protons=10000000 seed=1018 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15660 n_inel_first=15644 n_el_first=14029 n_el=14037 n_el_killed=0 n_other=0 n_exit=9984340 mean_exit_MeV=169.2866 elstep_2.5=8611 exit_el_2.5=8579 exit_noel_2.5=15726 elstep_5=6756 exit_el_5=6749 exit_noel_5=2974 elstep_7.5=4318 exit_el_7.5=4316 exit_noel_7.5=983 elstep_10=2254 exit_el_10=2254 exit_noel_10=393 elstep_15=512 exit_el_15=510 exit_noel_15=75 elstep_20=272 exit_el_20=272 exit_noel_20=25
+print bic Ti 47.8667 200.0 0.296803 0.612303
+count list=bic element=Ti A=47.8667 E_MeV=200.0 protons=10000000 seed=1019 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15599 n_inel_first=15593 n_el_first=10073 n_el=10078 n_el_killed=0 n_other=0 n_exit=9984401 mean_exit_MeV=199.3567 elstep_2.5=6738 exit_el_2.5=6714 exit_noel_2.5=11240 elstep_5=4873 exit_el_5=4871 exit_noel_5=2097 elstep_7.5=2770 exit_el_7.5=2773 exit_noel_7.5=668 elstep_10=1301 exit_el_10=1303 exit_noel_10=265 elstep_15=333 exit_el_15=336 exit_noel_15=46 elstep_20=189 exit_el_20=190 exit_noel_20=20
+print bic Ti 47.8667 225.0 0.289188 0.610433
+count list=bic element=Ti A=47.8667 E_MeV=225.0 protons=10000000 seed=1020 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15503 n_inel_first=15499 n_el_first=8246 n_el=8252 n_el_killed=0 n_other=0 n_exit=9984497 mean_exit_MeV=224.4018 elstep_2.5=6332 exit_el_2.5=6323 exit_noel_2.5=8929 elstep_5=4363 exit_el_5=4344 exit_noel_5=1638 elstep_7.5=2318 exit_el_7.5=2316 exit_noel_7.5=505 elstep_10=1008 exit_el_10=995 exit_noel_10=193 elstep_15=265 exit_el_15=267 exit_noel_15=43 elstep_20=117 exit_el_20=117 exit_noel_20=11
+print bic Ti 47.8667 250.0 0.281572 0.608564
+count list=bic element=Ti A=47.8667 E_MeV=250.0 protons=10000000 seed=1021 areal_g_cm2=0.2000 atoms_per_barn=2.51621214e-03 n_inel=15411 n_inel_first=15402 n_el_first=7365 n_el=7371 n_el_killed=0 n_other=0 n_exit=9984589 mean_exit_MeV=249.4380 elstep_2.5=6025 exit_el_2.5=6009 exit_noel_2.5=7289 elstep_5=3855 exit_el_5=3845 exit_noel_5=1278 elstep_7.5=1873 exit_el_7.5=1891 exit_noel_7.5=383 elstep_10=703 exit_el_10=703 exit_noel_10=147 elstep_15=254 exit_el_15=254 exit_noel_15=34 elstep_20=91 exit_el_20=91 exit_noel_20=10

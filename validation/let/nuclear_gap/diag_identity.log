@@ -1,0 +1,10 @@
+Dose.raw plain seed 7: sha256 cd8ac74787ad3c047fdd624f7f1e2db7a226bde3df611ee0aca4393ccd887c66  -
+Dose.raw diag  seed 7: sha256 cd8ac74787ad3c047fdd624f7f1e2db7a226bde3df611ee0aca4393ccd887c66  -
+Dose.raw plain seed 8: sha256 f71f2243e247819fe45c1e85e0d151dd2875d9e64b8b44e224ea377479a113aa  -
+Dose.raw: diagnostic build identical to plain build
+Dose.raw: control (another seed) differs, as it must
+LET.raw plain seed 7: sha256 478f9c38c866e7592cefe9cad7699c0e36c1862b6079968b5a804b71e8d3991e  -
+LET.raw diag  seed 7: sha256 478f9c38c866e7592cefe9cad7699c0e36c1862b6079968b5a804b71e8d3991e  -
+LET.raw plain seed 8: sha256 03cae15a07e9082f40aa2d09c0e99cac641dab5a48d535e06992284de0d3f3e0  -
+LET.raw: diagnostic build identical to plain build
+LET.raw: control (another seed) differs, as it must

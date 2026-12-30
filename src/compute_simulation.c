@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_simulation.h"
+#include "include/compute_LET_accumulation.h"
 
 
 void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
@@ -105,7 +106,9 @@ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_
   static VAR_SCORING *dose_accumulation = NULL;
   static VAR_SCORING *PG_accumulation = NULL;
   static VAR_SCORING *PG_Spectrum_accumulation = NULL;
-  static VAR_SCORING *LET_accumulation = NULL;
+  static VAR_SCORING *LET_numerator_sum = NULL;
+  static VAR_SCORING *LET_denominator_sum = NULL;
+  static VAR_COMPUTE LET_first_weight = 0;
   VAR_COMPUTE *deformed;
   VAR_COMPUTE norm_factor = 1;
 
@@ -192,21 +195,31 @@ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_
 
     if(config->Score_LET == 1){
 
-      if(config->Current_4D_phase == 0 && (config->Current_fraction == 1 || config->Fraction_accumulation == 0)) LET_accumulation = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+      // Dose-averaged over the phases and fractions: sum the numerators and the denominators, divide once at the end.
+      // The weight of a run is what its dose is multiplied by, relative to the first run that has a weight: a single
+      // phase or fraction then has the weight 1 and its LET is the same to the last bit as without accumulation.
+      VAR_COMPUTE LET_weight = 0;
+      if(Num_simulated_primaries > 0) LET_weight = plan->normalization_factor / Num_simulated_primaries;
 
-      if(config->Simu_4D_Mode == 0){
-        for(ii=0; ii<Tot_scoring.Nbr_voxels; ii++) LET_accumulation[ii] += Tot_scoring.LET[ii] * norm_factor;
+      if(config->Current_4D_phase == 0 && (config->Current_fraction == 1 || config->Fraction_accumulation == 0)){
+        LET_numerator_sum = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+        LET_denominator_sum = (VAR_SCORING*)calloc(Tot_scoring.Nbr_voxels, sizeof(VAR_SCORING));
+        LET_first_weight = 0;
       }
-      else{
-        deformed = Image_deformation(Tot_scoring.LET, Tot_scoring.GridSize, Tot_scoring.VoxelLength, Tot_scoring.Origin, Fields->Phase2Ref[config->Current_4D_phase], Fields->GridSize, Fields->Spacing, Fields->Origin);
-        for(ii=0; ii<Tot_scoring.Nbr_voxels; ii++) LET_accumulation[ii] += deformed[ii] * norm_factor;
-        free(deformed);
-      }
-      
+      if(LET_first_weight == 0) LET_first_weight = LET_weight;
+      if(LET_first_weight > 0) LET_weight /= LET_first_weight;
+
+      if(config->Simu_4D_Mode == 0) LET_Accumulate(LET_numerator_sum, LET_denominator_sum, &Tot_scoring, ct, LET_weight, NULL, Fields, config);
+      else LET_Accumulate(LET_numerator_sum, LET_denominator_sum, &Tot_scoring, ct, LET_weight, Fields->Phase2Ref[config->Current_4D_phase], Fields, config);
+
       if(config->Current_4D_phase == (config->Num_4DCT_phases-1) && config->Current_fraction == plan->NumberOfFractions){
         export_results = 1;
+        LET_Divide(LET_numerator_sum, LET_denominator_sum, Tot_scoring.Nbr_voxels);
         if(Tot_scoring.LET != NULL) free(Tot_scoring.LET);
-        Tot_scoring.LET = LET_accumulation;
+        Tot_scoring.LET = LET_numerator_sum;	// freed with Tot_scoring
+        free(LET_denominator_sum);
+        LET_numerator_sum = NULL;
+        LET_denominator_sum = NULL;
       }
     }
 
@@ -337,6 +350,7 @@ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_
   if(config->Robustness_Mode == 0 && config->Beamlet_Mode == 0){
     if(config->Particle_Generated_outside != 0) printf("\nNbr primaries simulated: %lu (%u generated outside the geometry) \n", Num_simulated_primaries, config->Particle_Generated_outside);
     else printf("\nNbr primaries simulated: %lu \n", Num_simulated_primaries);
+    if(config->Particle_Absorbed_by_aperture != 0) printf("Particles absorbed by the aperture: %u \n", config->Particle_Absorbed_by_aperture);
   }
 
   printf("MC computation time: %f s \n", (time_MC-time_init));

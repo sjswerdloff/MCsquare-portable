@@ -13,6 +13,24 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include "include/compute_hadron.h"
 
 
+// LET (StopPow): what the particle in lane i adds to the numerator when it comes to rest with energy T (eV) in a voxel
+// of this density and medium. See LET_Track_End in compute_scoring.c.
+static VAR_COMPUTE lane_track_end(Hadron *hadron, int i, VAR_COMPUTE T, VAR_COMPUTE density, Materials *medium, Materials *material, DATA_config *config){
+  return LET_Track_End(T, hadron->v_mass[i], hadron->v_charge[i], density, medium, &material[config->Water_Material_ID], config->LET_In_Water);
+}
+
+
+// LET (StopPow): scores the energy dE that the particle in lane i lost while going from T0 to T1 (eV), without coming
+// to rest. Above LET_END_TMAX per nucleon: with stop_pow, the mean of the tabulated stopping power at the two ends.
+// A step with an end below it: with the integral of the slow-particle tables between the two ends (LET_Step_Integral),
+// because the ordinary tables are wrong there (too high for protons by 1-2%, a straight line to zero below 0.5 MeV per
+// nucleon, and charge 2 for an alpha that holds electrons).
+static void lane_let_step(Hadron *hadron, int i, DATA_Scoring *scoring, VAR_COMPUTE x, VAR_COMPUTE y, VAR_COMPUTE z, VAR_COMPUTE M, VAR_COMPUTE dE, VAR_COMPUTE step, VAR_COMPUTE stop_pow, VAR_COMPUTE T0, VAR_COMPUTE T1, VAR_COMPUTE density, Materials *medium, Materials *material, DATA_config *config){
+  if(fmin(T0, T1) >= LET_END_TMAX * hadron->v_mass[i] * UMeV) LET_Scoring(scoring, x, y, z, M, dE, step, stop_pow, config);
+  else LET_Scoring_Integral(scoring, x, y, z, M, dE, LET_Step_Integral(T0, T1, hadron->v_mass[i], hadron->v_charge[i], density, medium, &material[config->Water_Material_ID], config->LET_In_Water));
+}
+
+
 void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DATA_CT *ct, Hadron_buffer *secondary_hadron, int *Nbr_secondaries, VSLStreamStatePtr RNG_Stream, DATA_config *config){
   
   __assume_aligned(&hadron->v_x, 64);
@@ -100,6 +118,30 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
     }
   #endif
 
+
+  // LET. What the scorer needs from the start of the step: the energy and kind of each particle, and for StopPow the
+  // stopping power the LET is made of (v_let_sp), kept apart from the one that moves the particle (v_stop_pow).
+  // LET_In_Water: water at unit density at the particle's energy. Otherwise the medium at the voxel's density.
+  // Nothing here draws a random number or changes the transport.
+  const int let_stop_pow = (config->Score_LET == 1 && config->LET_Calculation_Method == 1);
+  ALIGNED_(64) VAR_COMPUTE v_T0[VLENGTH];
+  ALIGNED_(64) VAR_COMPUTE v_let_sp[VLENGTH];
+  ALIGNED_(64) int v_type0[VLENGTH];
+  ALIGNED_(64) int v_soft_stop[VLENGTH];
+  ALIGNED_(64) int v_let_water_ID[VLENGTH];
+  for (int i = 0; i < VLENGTH; i++) {
+      v_T0[i] = hadron->v_T[i];
+      v_type0[i] = hadron->v_type[i];
+      v_soft_stop[i] = 0;
+      v_let_water_ID[i] = config->Water_Material_ID;
+      v_let_sp[i] = v_stop_pow[i];
+  }
+  if(let_stop_pow && config->LET_In_Water == 1){
+    Total_Stop_Pow(hadron, material, v_let_water_ID, v_let_sp);
+    for (int i = 0; i < VLENGTH; i++) {
+        v_let_sp[i] = hadron->v_charge[i]*hadron->v_charge[i] * v_let_sp[i];
+    }
+  }
 
   #if InterfaceCrossing==FictitiousInteraction
     ALIGNED_(64) VAR_COMPUTE v_Dist_Interface[VLENGTH];
@@ -287,9 +329,11 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
   #endif
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-    if((hadron->v_T[i] - v_dE[i]) <= (config->Ecut_Pro * UMeV)){
+    // A finished lane can still hold its last energy, already scored, in v_T (#141).
+    if(hadron->v_type[i] != Unknown && (hadron->v_T[i] - v_dE[i]) <= (config->Ecut_Pro * UMeV)){
         v_dE[i] = hadron->v_T[i];
         hadron->v_type[i] = Unknown;
+        v_soft_stop[i] = 1;	// for the LET, below: this step's energy is all the particle had
       }
   }
     #pragma omp simd
@@ -362,11 +406,20 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
 
   ALIGNED_(64) VAR_COMPUTE v_stop_pow2[VLENGTH];
   // Once for all lanes, as upstream; it was recomputed inside the lane loop.
-  if(config->Score_LET == 1 && config->LET_Calculation_Method == 1){
+  // The mean of the stopping power at the two ends of the step. For a step that ends in a nuclear interaction this is
+  // still the energy before the interaction, which is what its continuous loss needs.
+  if(let_stop_pow && config->LET_In_Water == 1){
+    Total_Stop_Pow(hadron, material, v_let_water_ID, v_stop_pow2);
+      #pragma omp simd
+    for (int i = 0; i < VLENGTH; i++) {
+        v_let_sp[i] = 0.5 * (v_let_sp[i] + hadron->v_charge[i]*hadron->v_charge[i] * v_stop_pow2[i]);
+    }
+  }
+  else if(let_stop_pow){
     Total_Stop_Pow(hadron, material, v_material_label, v_stop_pow2);
       #pragma omp simd
     for (int i = 0; i < VLENGTH; i++) {
-        v_stop_pow[i] = 0.5 * (v_stop_pow[i] + v_init_density[i] * hadron->v_charge[i]*hadron->v_charge[i] * v_stop_pow2[i]);
+        v_let_sp[i] = 0.5 * (v_let_sp[i] + v_init_density[i] * hadron->v_charge[i]*hadron->v_charge[i] * v_stop_pow2[i]);
     }
   }
 
@@ -381,29 +434,50 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
       if(v_mask[i] == 0.0) continue;	// si on croise une interface, on ne continue pas le step.
     #endif
 
-    if(hadron->v_type[i] == Unknown) v_dE_hard[i] = 0;
+    // LET of this lane: on, and of a particle the scorer is asked for.
+    const int let_lane = (config->Score_LET == 1 && (config->LET_Protons_Only == 0 || v_type0[i] == Proton));
+    if(hadron->v_type[i] == Unknown){
+      v_dE_hard[i] = 0;
+      // Stopped by its continuous loss in this step: everything it had went into the dose, and into the LET here.
+      if(v_soft_stop[i] == 1 && let_lane && let_stop_pow) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_T0[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+    }
     else{
 
       // Nuclear interactions
       if(v_interaction_type[i] == 2){
+        const VAR_COMPUTE M_before = hadron->v_M[i];
+        VAR_COMPUTE T_left = 0;
         v_dE_hard[i] = Compute_Nuclear_interaction(i, hadron, material, v_material_label[i], secondary_hadron, Nbr_secondaries, scoring, RNG_Stream, config);
 
         if(hadron->v_T[i] <= (config->Ecut_Pro * UMeV)){
 	      hadron->v_type[i] = Unknown;
 	      v_dE_hard[i] += hadron->v_T[i];
+	      T_left = hadron->v_T[i];
         }
         
         v_SPR[i] = 1.0; //SPR not use for dose-to-water conversion of nuclear interaction
+
+        // LET (StopPow): the continuous loss of the step, and the end of the track if the interaction left the
+        // particle below the cut-off. What the interaction itself leaves here (recoils, slow secondaries) is not scored.
+        if(let_lane && let_stop_pow){
+          lane_let_step(hadron, i, scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, v_dE[i], v_step[i], v_let_sp[i], v_T0[i], v_T0[i]-v_dE[i], v_init_density[i], &material[v_material_label[i]], material, config);
+          if(T_left > 0) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], M_before, T_left, lane_track_end(hadron, i, T_left, v_init_density[i], &material[v_material_label[i]], material, config));
+        }
       }
 
       // Scoring for EM interactions
       else if(v_interaction_type[i] == 1 || v_interaction_type[i] == 0){
+        int ended = 0;
         if(hadron->v_T[i] <= (config->Ecut_Pro * UMeV)){
           v_dE_hard[i] += hadron->v_T[i];
           hadron->v_type[i] = Unknown;
+          ended = 1;
         }
 
-        if(config->Score_LET == 1) LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_stop_pow[i], config);
+        // A hard collision that takes the particle below the cut-off ends the track: the step holds all it had.
+        if(let_lane && let_stop_pow && ended == 1) LET_Scoring_Integral(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], lane_track_end(hadron, i, v_T0[i], v_init_density[i], &material[v_material_label[i]], material, config));
+        else if(let_lane && let_stop_pow) lane_let_step(hadron, i, scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], v_T0[i], hadron->v_T[i], v_init_density[i], &material[v_material_label[i]], material, config);
+        else if(let_lane) LET_Scoring(scoring, scoring_x[i], scoring_y[i], scoring_z[i], hadron->v_M[i], v_dE[i]+v_dE_hard[i], v_step[i], v_let_sp[i], config);
       }
 
     }
