@@ -16,13 +16,17 @@ test_update_material_labels
 test_secondary_angle
 test_energy_grid_bin
 test_finished_lane_bin
+test_scoring_grid_bin
 test_engine_memory_bin
+test_beam_spot_bin
 test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin
 test_copper_elastic_bin
 test_prompt_gamma_bin
 test_mixture_components_bin
+test_nuclear_files_closed_bin
+test_engine_memory_modes_output/
 test_nuclear_range_bin
 test_let_slow_ions_bin
 test_let_accumulation_bin

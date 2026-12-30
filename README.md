@@ -120,15 +120,16 @@ The C regression tests run with UndefinedBehaviorSanitizer. They build with gcc 
 libomp on macOS:
 
 ```
-make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
+make test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
-     test_prompt_gamma test_mixture_components
+     test_prompt_gamma test_mixture_components test_scoring_grid test_nuclear_files_closed
 python3 tests/test_no_dose.py ./MCsquare_portable
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_scenario_breathing.py ./MCsquare_portable
 python3 tests/test_scenario_setup.py ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_scenario_phases.py ./MCsquare_portable
+python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
 
@@ -183,6 +184,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
   too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their
   energy bins. They are the centres: known gamma lines are in the row nearest to them.
+- **A spot correlation of exactly 0** (`make test_beam_spot`), also a spot size or a divergence of exactly 0. Upstream
+  divides by zero. Depending on the spot, no proton reached the patient (an empty dose, with exit code 0), or the beam
+  had no divergence, without a warning. A correlation outside -1 to 1 is now refused. Other beams are unchanged.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
@@ -206,6 +210,13 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   simulate every phase and write a file for each, as they already did for beamlets.
 - **Setup errors of `Scenario_selection All`** (`tests/test_scenario_setup.py`). With a setup error in only one of y and z,
   that direction was never shifted. The scenarios still ran, so a plan looked robust against an error that was not applied.
+- **Image files that don't fit their header** (`tests/test_image_files.py`). A CT, phase, motion field or structure file that
+  was cut short was accepted, and the dose was calculated on whatever was in the memory for the missing voxels. The engine now
+  refuses a file that is too short or too long, or has the wrong number of channels.
+- **Structures** (`tests/test_image_files.py`). A structure that couldn't be read was skipped, and its density override with
+  it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
+  its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
+  spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its
