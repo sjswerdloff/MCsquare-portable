@@ -121,8 +121,10 @@ libomp on macOS:
 
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
-     test_let_track_end test_let_options
+     test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
+     test_prompt_gamma
 tests/test_long_output_path.sh ./MCsquare_portable
+python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 ```
 
 The validation and analysis tools under `validation/` have their own tests, run with
@@ -148,6 +150,23 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   [OpenMCsquare work item 42](https://gitlab.com/openmcsquare/MCsquare/-/work_items/42), with the patch
   (`validation/topas/openmcsquare/fix_secondary_angle_energy.patch`). Whether the corrected dose is closer
   to physical dose has not been shown.
+- **Nuclear interactions between 249 and 250 MeV** (`make test_nuclear_range`). The ICRU 63 data go to 250 MeV, but
+  upstream's table stops one row short and no nuclear interaction happens from 249 MeV up. The data are now used up
+  to 250 MeV. Above 250 MeV there are no data and no nuclear interaction, as before; the run now says so when a plan
+  asks for more than 250 MeV. See `validation/nuclear_range/REPORT.md`.
+- **Elastic scattering on copper above 150 MeV** (`make test_copper_elastic`). Copper's elastic table ends at
+  150 MeV, and above that upstream reads past its end, for the cross section and for the angles. In brass, which is
+  mostly copper, what came out depended on the memory after the table; in our builds the inelastic share of its nuclear
+  interactions fell from 30% at 150 MeV to none from 180 MeV up. No table is read outside its rows now. Between 150 and
+  250 MeV copper keeps the angular distribution of 150 MeV, and its elastic cross section follows the straight line
+  through its last two points down to zero at 209.5 MeV. **Both are approximations, not data**, and the guess is not
+  small: with copper's 150 MeV value held instead, the dose 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV
+  is higher by 21% of the unfixed engine's value and the peak lower by 2.1%; only the total dose behind the brass is the same. See
+  `validation/copper_elastic/REPORT.md`.
+- **Energy of prompt gammas** (`make test_prompt_gamma`; only with `Score_PromptGammas True`, the dose is not affected).
+  A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
+  too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their
+  energy bins. They are the centres: known gamma lines are in the row nearest to them.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
@@ -158,6 +177,13 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Material labels** (`make test_material_labels`). An inner loop in `CT_Transport_SPR` reused the
   outer lane index. That code is not reached in default builds, because `define.h` sets
   `InterfaceCrossing` to `VoxelInterface`.
+- **Beamlets or single beams with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a
+  plan of more than one fraction, the doses of beamlets (`Beamlet_Mode`) and of single beams (`Export_Beam_dose` with more
+  than one field) were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
+- **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
+  `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
+- **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
+  the energy per nucleon. Only the `EM_FIPPEL` build option, which default builds do not use, is affected.
 
 ## Licence and attribution
 

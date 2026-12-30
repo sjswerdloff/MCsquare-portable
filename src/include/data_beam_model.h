@@ -186,6 +186,7 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac);
 void display_machine_parameters(machine_parameters *machine);
 plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, machine_parameters *machine);
 void display_plan_parameters(plan_parameters *plan);
+double Plan_max_energy(const plan_parameters *plan);
 void Free_Plan_Parameters(plan_parameters *plan);
 void Free_Machine_Parameters(machine_parameters *mac);
 

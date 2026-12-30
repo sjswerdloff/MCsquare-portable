@@ -15,14 +15,21 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 void Fippel_Stop_Pow_correction(Hadron *hadron, VAR_COMPUTE *v_density, VAR_COMPUTE *v_result){
 
   __assume_aligned(&hadron->v_T, 64);
+  __assume_aligned(&hadron->v_mass, 64);
   __assume_aligned(v_density, 64);
   __assume_aligned(v_result, 64);
 
+  // The formula is for protons. The correction depends on the speed, so other ions need their energy per nucleon, as in Total_Stop_Pow.
+  ALIGNED_(64) VAR_COMPUTE v_scaled_T[VLENGTH];
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+      v_scaled_T[i] = hadron->v_T[i]/hadron->v_mass[i];
+  }
 
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
     if(v_density[i] >= 0.9){
-        v_result[i] = 1.0123 - 3.386e-5 * hadron->v_T[i]/UMeV + 0.291*(1+pow(hadron->v_T[i]/UMeV, -0.3421)) * (pow(v_density[i], -0.7) - 1);
+        v_result[i] = 1.0123 - 3.386e-5 * v_scaled_T[i]/UMeV + 0.291*(1+pow(v_scaled_T[i]/UMeV, -0.3421)) * (pow(v_density[i], -0.7) - 1);
       }
 
       // lung
@@ -32,7 +39,7 @@ void Fippel_Stop_Pow_correction(Hadron *hadron, VAR_COMPUTE *v_density, VAR_COMP
 
   
       else if(v_density[i] > 0.26 && v_density[i] < 0.9){
-        v_result[i] = 1.0123 - 3.386e-5 * hadron->v_T[i]/UMeV + 0.291*(1+pow(hadron->v_T[i]/UMeV, -0.3421)) * 0.0765;
+        v_result[i] = 1.0123 - 3.386e-5 * v_scaled_T[i]/UMeV + 0.291*(1+pow(v_scaled_T[i]/UMeV, -0.3421)) * 0.0765;
         v_result[i] = ((v_result[i] - 0.9925) / (0.9 - 0.26))*(v_density[i] - 0.26) + 0.9925;
       }
 

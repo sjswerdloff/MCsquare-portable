@@ -56,6 +56,15 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
       v_index[i] = (int)floor(v_T[i]);
   }
 
+  // The table ends with the row at NUCLEAR_MAX_MEV (250 MeV, the top of the ICRU 63 data). That energy itself is read
+  // from the last pair of rows. Anything above it is read there too, to stay inside the table, and set to zero below.
+  // Before issue #154 every energy from 249 MeV up was read from rows 0 and 1, which are zero only for hydrogen and
+  // for mixtures.
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+    if(v_index[i] >= NUCLEAR_LAST_ROW) v_index[i] = NUCLEAR_LAST_ROW - 1;
+  }
+
   ALIGNED_(64) VAR_COMPUTE v_T1[VLENGTH];
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
@@ -67,11 +76,6 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
   for (int i = 0; i < VLENGTH; i++) {
       v_T2[i] = (v_index[i]+1) * UMeV * INTERP_BIN;
   }
-
-    #pragma omp simd
-  for (int i = 0; i < VLENGTH; i++) {
-    if(v_index[i] >= 249) v_index[i] = 0;
-  } // nuclear cross sections tabulated up to 250 MeV
 
   ALIGNED_(64) VAR_COMPUTE v_Cross_section1[VLENGTH];
   for(i=0; i<VLENGTH; i++){
@@ -90,7 +94,22 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
       v_result[i] = v_result[i] * v_density[i];
   }
 
+  // No data above NUCLEAR_MAX_MEV: no nuclear interaction, for every material.
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+    if(hadron->v_T[i] > NUCLEAR_MAX_MEV*UMeV) v_result[i] = 0.0;
+  }
+
   return;
+}
+
+
+// Row of Interp_Total_Nuclear_Cross_Section to interpolate from, with the next one, at an energy in MeV that is not
+// above NUCLEAR_MAX_MEV. At NUCLEAR_MAX_MEV itself that is the last pair of rows.
+static int total_cross_section_row(VAR_COMPUTE Energy){
+  int index = (int)floor(Energy / INTERP_BIN);
+  if(index >= NUCLEAR_LAST_ROW) index = NUCLEAR_LAST_ROW - 1;
+  return index;
 }
 
 
@@ -110,22 +129,17 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
   // Pure material (no mixture)
   else if(material[material_label].Nuclear_data_type == ICRU){  
 
-    if(Energy > 7.0 && Energy < 249.0){
+    if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
       rnd = single_rand_uniform(RNG_Stream);
  
-      index = (int)floor(Energy / INTERP_BIN);
+      index = total_cross_section_row(Energy);
       VAR_COMPUTE Total_cross_section = Linear_Interpolation(	Energy, 
 								(VAR_COMPUTE)index * INTERP_BIN, 
 								(VAR_COMPUTE)(index+1) * INTERP_BIN, 
 								(VAR_COMPUTE)material[material_label].Interp_Total_Nuclear_Cross_Section[index], 
 								(VAR_COMPUTE)material[material_label].Interp_Total_Nuclear_Cross_Section[index+1]);
 
-      index = Binary_Search(Energy, material[material_label].Elastic_Energy_List, material[material_label].Nbr_Elastic_Energy);
-      VAR_COMPUTE Elastic_cross_section = Linear_Interpolation(	Energy, 
-								material[material_label].Elastic_Energy_List[index], 
-								material[material_label].Elastic_Energy_List[index+1], 
-								material[material_label].Nuclear_Elastic[index].Cross_section, 
-								material[material_label].Nuclear_Elastic[index+1].Cross_section);
+      VAR_COMPUTE Elastic_cross_section = Nuclear_elastic_cross_section(&material[material_label], Energy);
       Elastic_cross_section = Elastic_cross_section / Total_cross_section;
 
 
@@ -137,7 +151,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
       // Nuclear inelastic interaction
       else{
 	dE = 0.0;
-	index = Binary_Search(Energy, material[material_label].Inelastic_Energy_List, material[material_label].Nbr_Inelastic_Energy);
+	index = Nuclear_energy_row(Energy, material[material_label].Inelastic_Energy_List, material[material_label].Nbr_Inelastic_Energy);
 	dE += Compute_Nuclear_Inelastic_proton(hadron_index, hadron, secondary_hadron, Nbr_secondaries, &material[material_label], index, RNG_Stream, config);
 	dE += Compute_Nuclear_Inelastic_deuteron(hadron_index, hadron, secondary_hadron, Nbr_secondaries, &material[material_label], index, RNG_Stream, config);
 	dE += Compute_Nuclear_Inelastic_alpha(hadron_index, hadron, secondary_hadron, Nbr_secondaries, &material[material_label], index, RNG_Stream, config);
@@ -160,7 +174,10 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
 
     int i, target_label;
 
-    index = (int)floor(Energy / INTERP_BIN);
+    // Not reached: total_Nuclear_cross_section is zero above the data. Kept so that the table is never read past its end.
+    if(Energy > NUCLEAR_MAX_MEV) return 0.0;
+
+    index = total_cross_section_row(Energy);
     VAR_COMPUTE Total_cross_section = Linear_Interpolation(	Energy, 
 								(VAR_COMPUTE)index * INTERP_BIN, 
 								(VAR_COMPUTE)(index+1) * INTERP_BIN, 
@@ -181,18 +198,14 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
       }
 
       else if(material[target_label].Nuclear_data_type == ICRU){
-	if(Energy > 7.0 && Energy < 249.0){
-	  index = Binary_Search(Energy, material[target_label].Elastic_Energy_List, material[target_label].Nbr_Elastic_Energy);
-	  cross_section += material[material_label].Mixture_Components_fraction[i] * Linear_Interpolation(	Energy, 
-														material[target_label].Elastic_Energy_List[index], 
-														material[target_label].Elastic_Energy_List[index+1], 
-														material[target_label].Nuclear_Elastic[index].Cross_section, 
-														material[target_label].Nuclear_Elastic[index+1].Cross_section);
+	if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
+	  // The same value as the mixture's table holds; it read past the end of copper's table above 150 MeV (issue #165).
+	  cross_section += material[material_label].Mixture_Components_fraction[i] * Nuclear_elastic_cross_section(&material[target_label], Energy);
 	  if(rnd <= cross_section){
 	    return Compute_Elastic_ICRU(hadron_index, hadron, &material[target_label], RNG_Stream);
 	  }
 
-      	  index = Binary_Search(Energy, material[target_label].Inelastic_Energy_List, material[target_label].Nbr_Inelastic_Energy);
+      	  index = Nuclear_energy_row(Energy, material[target_label].Inelastic_Energy_List, material[target_label].Nbr_Inelastic_Energy);
       	  cross_section += material[material_label].Mixture_Components_fraction[i] * Linear_Interpolation(	Energy, 
 														material[target_label].Inelastic_Energy_List[index], 
 														material[target_label].Inelastic_Energy_List[index+1], 
@@ -268,6 +281,8 @@ VAR_COMPUTE Compute_Elastic_PP(int hadron_index, Hadron *hadron, Hadron_buffer *
   hadron->v_T[hadron_index] = hadron->v_T[hadron_index] - dE;
 
   if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].T;
+  // Not transported: deposited on the spot, as in Compute_Nuclear_Inelastic_proton. Same weight M as the incident proton, so no ratio of weights.
+  if(config->Simulate_Secondary_Protons == 0) return secondary_hadron[*Nbr_secondaries].T;
 
   *Nbr_secondaries += 1;
 
@@ -281,10 +296,15 @@ VAR_COMPUTE Compute_Elastic_ICRU(int hadron_index, Hadron *hadron, Materials *ma
   VAR_COMPUTE cos_theta_CM, rnd;
   VAR_DATA diff_cross_section[36];    
 
-  index = Binary_Search(hadron->v_T[hadron_index]/UMeV, material->Elastic_Energy_List, material->Nbr_Elastic_Energy);
+  // Above the element's last energy (copper only: 150 MeV) the angular distribution of the last energy is held. This
+  // is an approximation: the true distribution narrows as the energy rises. The rows read are always inside the table;
+  // row index+1 used to be read past its end (issue #165).
+  VAR_COMPUTE Table_energy = hadron->v_T[hadron_index]/UMeV;
+  if(Table_energy > material->Elastic_Energy_List[material->Nbr_Elastic_Energy-1]) Table_energy = material->Elastic_Energy_List[material->Nbr_Elastic_Energy-1];
+  index = Nuclear_energy_row(Table_energy, material->Elastic_Energy_List, material->Nbr_Elastic_Energy);
 
   for(i=0; i<36; i++){
-    diff_cross_section[i] = (VAR_DATA)Linear_Interpolation(	hadron->v_T[hadron_index]/UMeV, 
+    diff_cross_section[i] = (VAR_DATA)Linear_Interpolation(	Table_energy, 
 								material->Elastic_Energy_List[index], 
 								material->Elastic_Energy_List[index+1], 
 								material->Nuclear_Elastic[index].Diff_Cross_section[i], 
@@ -728,13 +748,48 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_alpha(int hadron_index, Hadron *hadron, Ha
 }
 
 
+// Energy (MeV) of a prompt gamma, from a random number between 0 and 1. The rows of the table are the centres of its
+// energy bins (issue #169): a row is chosen by its cross section, then the energy uniformly between the middles to the
+// rows on either side. Returns -1 when the table is empty.
+// The cross sections are per MeV, so choosing a row by its value alone needs evenly spaced rows, as in every shipped
+// table. A table with uneven rows would need each value multiplied by the width of its bin.
+VAR_COMPUTE PromptGamma_energy(const DATA_PG *data, VAR_COMPUTE rnd){
+
+  int i, row = -1;
+  VAR_COMPUTE total = 0, sum = 0;
+  for(i=0; i<data->Nbr_data; i++) total += data->Diff_Cross_section[i];
+
+  // The last row with a cross section is kept if rounding puts the target at the end of the table.
+  VAR_COMPUTE target = rnd * total, position = 1;
+  for(i=0; i<data->Nbr_data; i++){
+    if(data->Diff_Cross_section[i] <= 0) continue;
+    row = i;
+    if(target < sum + data->Diff_Cross_section[i]){
+      position = (target - sum) / data->Diff_Cross_section[i];
+      break;
+    }
+    sum += data->Diff_Cross_section[i];
+  }
+  if(row < 0) return -1;
+  if(data->Nbr_data == 1) return data->Energy_list[0];
+
+  // The first and last bins are as wide on their outer side as on their inner side, but not below zero.
+  const VAR_DATA *E = data->Energy_list;
+  VAR_COMPUTE below = (row > 0) ? E[row] - E[row-1] : E[1] - E[0];
+  VAR_COMPUTE above = (row < data->Nbr_data-1) ? E[row+1] - E[row] : below;
+  VAR_COMPUTE low = fmax(0.0, E[row] - below/2), high = E[row] + above/2;
+  return low + position * (high - low);
+}
+
+
 void Compute_PromptGamma(int hadron_index, Hadron *hadron, Materials *material, DATA_Scoring *scoring, VSLStreamStatePtr RNG_Stream, DATA_config *config){
 
   VAR_COMPUTE Energy = hadron->v_T[hadron_index]/UMeV;
   int index, interp_index;
   index = Binary_Search(Energy, material->PG_Energy_List, material->Nbr_PG_Energy);
 
-  if( index < 0 || (index+1) > material->Nbr_PG_Energy ) return;
+  // No prompt gamma outside the table. `>=`: row index+1 is read below, and with `>` the last row let it through.
+  if( index < 0 || (index+1) >= material->Nbr_PG_Energy ) return;
   if(material->PG_data[index].Multiplicity == 0.0 || material->PG_data[index+1].Multiplicity == 0.0) return;
 
 
@@ -751,25 +806,9 @@ void Compute_PromptGamma(int hadron_index, Hadron *hadron, Materials *material, 
   if((Energy - material->PG_Energy_List[index]) < (material->PG_Energy_List[index+1] - Energy)) interp_index = index;
   else interp_index = index + 1;
 
-  VAR_DATA *diff_cross_section = (VAR_DATA*) malloc(material->PG_data[interp_index].Nbr_data * sizeof(VAR_DATA));
-  
-  diff_cross_section[0] = material->PG_data[interp_index].Diff_Cross_section[0];
-  int i;
-  for(i=1; i<material->PG_data[interp_index].Nbr_data; i++){
-    diff_cross_section[i] = diff_cross_section[i-1] + material->PG_data[interp_index].Diff_Cross_section[i];
-  }
-  
   // échantillonnage de l'énergie de la particule secondaire
-  VAR_COMPUTE rnd = single_rand_uniform(RNG_Stream) * diff_cross_section[material->PG_data[interp_index].Nbr_data - 1];
-  int secondary_index = Binary_Search(rnd, diff_cross_section, material->PG_data[interp_index].Nbr_data);
-
-  VAR_COMPUTE PG_energy =  Linear_Interpolation(rnd, 
-						diff_cross_section[secondary_index], 
-						diff_cross_section[secondary_index+1],
-						material->PG_data[interp_index].Energy_list[secondary_index], 
-						material->PG_data[interp_index].Energy_list[secondary_index+1]);
-  free(diff_cross_section);
-
+  VAR_COMPUTE PG_energy = PromptGamma_energy(&material->PG_data[interp_index], single_rand_uniform(RNG_Stream));
+  if(PG_energy < 0) return;
 
   PG_Scoring(scoring, hadron->v_x[hadron_index], hadron->v_y[hadron_index], hadron->v_z[hadron_index], M, PG_energy, config);
 

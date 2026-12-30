@@ -530,9 +530,41 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
 }
 
 
+// The row of a table's energy list to interpolate from, together with the next one. It is always inside the list:
+// 0 at or below the first energy, Nbr_Energy - 2 at or above the last. Every lookup by energy in the nuclear tables
+// goes through here, so none reads before the first row or after the last (issue #165). Inside the list it is the
+// row Binary_Search gives.
+int Nuclear_energy_row(VAR_COMPUTE Energy, VAR_DATA *Energy_List, int Nbr_Energy){
+  int index = Binary_Search(Energy, Energy_List, Nbr_Energy);
+  if(index > Nbr_Energy - 2) index = Nbr_Energy - 2;
+  if(index < 0) index = 0;
+  return index;
+}
+
+
+// Elastic cross section of an element (cm2/g) at an energy in MeV, for a mixture's table and for the sampling, which
+// must agree.
+// Above the element's last energy there are no data. That happens for copper only, whose table ends at 150 MeV while
+// interactions go on to 250 MeV. The value there is the straight line through the last two points, as the table has
+// always had it, but never below zero: for copper the line reaches zero at 209.5 MeV. This is an approximation, not
+// data (validation/copper_elastic/REPORT.md).
+VAR_COMPUTE Nuclear_elastic_cross_section(Materials *element, VAR_COMPUTE Energy){
+  int index = Nuclear_energy_row(Energy, element->Elastic_Energy_List, element->Nbr_Elastic_Energy);
+  VAR_COMPUTE cross_section = Linear_Interpolation(	Energy,
+							element->Elastic_Energy_List[index],
+							element->Elastic_Energy_List[index+1],
+							element->Nuclear_Elastic[index].Cross_section,
+							element->Nuclear_Elastic[index+1].Cross_section);
+  if(Energy > element->Elastic_Energy_List[element->Nbr_Elastic_Energy-1] && cross_section < 0) cross_section = 0;
+  return cross_section;
+}
+
+
 void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials){
 
-  int Nbr_bin = ceil(250.0 / INTERP_BIN);
+  // Rows 0 to NUCLEAR_LAST_ROW. The row at 250 MeV was missing, so the data between 249 and 250 MeV could not be
+  // read (issue #154).
+  int Nbr_bin = NUCLEAR_LAST_ROW + 1;
   VAR_DATA tmp;
 
   int i, j, k, index, label;
@@ -613,15 +645,8 @@ void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials){
 
 	  else if(material[label].Nuclear_data_type == ICRU){
 	    if(j*INTERP_BIN > 7){
-	      index = Binary_Search((j*INTERP_BIN), material[label].Elastic_Energy_List, material[label].Nbr_Elastic_Energy);
-	      if(index < 0) index = 0;
-	      else if(index >= material[label].Nbr_Elastic_Energy-1) index = material[label].Nbr_Elastic_Energy - 2;
 	      material[i].Interp_Total_Nuclear_Cross_Section[j] += 	material[i].Mixture_Components_fraction[k] 
-									* (VAR_DATA)Linear_Interpolation(	(j*INTERP_BIN), 
-												material[label].Elastic_Energy_List[index], 
-												material[label].Elastic_Energy_List[index+1], 
-												material[label].Nuclear_Elastic[index].Cross_section, 
-												material[label].Nuclear_Elastic[index+1].Cross_section);
+									* (VAR_DATA)Nuclear_elastic_cross_section(&material[label], (j*INTERP_BIN));
 
 	      index = Binary_Search((j*INTERP_BIN), material[label].Inelastic_Energy_List, material[label].Nbr_Inelastic_Energy);
 	      if(index < 0) index = 0;

@@ -154,6 +154,34 @@ test_let_accumulation : tests/test_let_accumulation.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_let_accumulation.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_let_accumulation_bin
 	./test_let_accumulation_bin
 
+# Regression test for issue #154: the nuclear cross sections at the ends of the energy range against the ICRU 63
+# numbers in Materials/. With the address sanitizer too: the table gained a row and is read at its end.
+test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_nuclear_range.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_range_bin
+	./test_nuclear_range_bin
+
+# Regression test for issue #152: Simulate_Secondary_Protons False also stops the recoil protons from hydrogen.
+# Finished lanes as above.
+test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_secondary_protons_off_bin
+	./test_secondary_protons_off_bin
+
+# Regression test for issue #156, and the only build of the EM_FIPPEL option. Finished lanes as above.
+test_fippel : tests/test_fippel.c $(TEST_SRC)
+	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_fippel_bin
+	./test_fippel_bin
+
+# Regression test for issue #165: elastic scattering on copper above 150 MeV, where its table ends. With the address
+# sanitizer too: the defect was a read past the end of the table.
+test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
+	./test_copper_elastic_bin
+
+# Regression test for issue #169: the energy of prompt gammas, read before the start of its table. Address sanitizer too.
+test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
+	./test_prompt_gamma_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

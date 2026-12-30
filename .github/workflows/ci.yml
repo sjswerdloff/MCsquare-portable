@@ -68,6 +68,24 @@ jobs:
           python3 tests/test_let_phases.py run ./MCsquare_portable
           python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_portable
 
+      - name: Nuclear cross sections at the ends of the energy range (issue #154)
+        run: make test_nuclear_range
+
+      - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
+        run: python3 tests/test_beamlet_fractions.py ./MCsquare_portable
+
+      - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
+        run: make test_secondary_protons_off
+
+      - name: The Fippel build option uses the energy per nucleon (issue 156)
+        run: make test_fippel
+
+      - name: Elastic scattering on copper above 150 MeV stays inside its table (issue #165)
+        run: make test_copper_elastic
+
+      - name: Prompt gammas get their energy from their own row (issue 169)
+        run: make test_prompt_gamma
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

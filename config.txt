@@ -24,7 +24,7 @@ BDL_Plan_File 			PlanPencil.txt			# Path to the treatment plan file. Default: Pl
 
 ### Physical parameters
 Simulate_Nuclear_Interactions	True	# Enable/Disable the simulation of nuclear interactions. Default: True
-Simulate_Secondary_Protons	True	# Enable/Disable the simulation of secondary protons (emitted during nuclear interactions). Default: True
+Simulate_Secondary_Protons	True	# Enable/Disable the simulation of secondary protons (emitted during nuclear interactions, recoil protons from hydrogen included). False: their energy is deposited where they are produced. Default: True
 Simulate_Secondary_Deuterons	True	# Enable/Disable the simulation of secondary deuterons (emitted during nuclear interactions). Default: True
 Simulate_Secondary_Alphas	True	# Enable/Disable the simulation of secondary alphas (emitted during nuclear interactions). Default: True
 
@@ -55,6 +55,8 @@ Random_Period_Error		5.0		# Random error in percent of the breathing motion peri
 
 ### Beamlet simulation
 Beamlet_Mode			False 	# Enable/Disable the beamlet computation mode. Default: False
+				# Refused with Robustness_Mode True, Scenario_selection Random and a plan of more than one fraction: beamlets cannot be summed over fractions.
+				# (Only a plan with a single spot is accepted there, with Beamlet_Parallelization False.)
 Beamlet_Parallelization		False	# Parallelization on beamlet level is sometimes faster for beamlet simulation. This requires more memory. Default: False
 
 
@@ -106,6 +108,7 @@ LET_Protons_Only		False	# False: every transported particle is scored (protons, 
 					# With StopPow, a step below 2 MeV per nucleon is scored with NIST's stopping powers of water: PSTAR for protons and deuterons, ASTAR for alphas (a slow alpha holds electrons).
 
 Export_Beam_dose		False	# Export dose distribution for each beam (True) or entire plan (False). Default: Disable
+					# Refused with Robustness_Mode True, Scenario_selection Random and a plan of more than one fraction and more than one field: beams cannot be summed over fractions.
 Dose_to_Water_conversion	Disabled # Select the method employed to convert simulation results (dose to medium) to dose to water (Disabled, PostProcessing, OnlineSPR). Default: Disabled
 
 Dose_Segmentation			False	# Enable/Disable a segmentation of the dose map based on a density thresholding (remove dose artifacts in the air). Default: False

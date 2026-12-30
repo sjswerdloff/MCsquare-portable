@@ -1191,6 +1191,18 @@ void display_plan_parameters(plan_parameters *plan){
 
 
 
+// The highest energy any control point of the plan asks for, in MeV; 0 for a plan without control points.
+double Plan_max_energy(const plan_parameters *plan){
+  double max_energy = 0.0;
+  for(int f = 0; f < plan->NumberOfFields; f++){
+    for(int c = 0; c < plan->fields[f].NumberOfControlPoints; c++){
+      if(plan->fields[f].ControlPoints[c].Energy > max_energy) max_energy = plan->fields[f].ControlPoints[c].Energy;
+    }
+  }
+  return max_energy;
+}
+
+
 void Free_Plan_Parameters(plan_parameters *plan){
 
   if (plan == NULL) return;
