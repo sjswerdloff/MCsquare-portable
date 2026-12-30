@@ -44,17 +44,24 @@ void get_CT_Offset(Hadron *hadron, DATA_CT *ct, int *v_index){
   // L'axe x du repère simulation ne correspond pas à l'axe x du repère CT : x_simu = -x_ct + Lx
   // Conversion position -> index CT : index = floor(x/dx)
 
+  // A lane outside the grid is finished. Written so that a position that is not a number counts as outside too:
+  // finished lanes hold such positions.
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-      v_index[i] = 	(int)floor( (-hadron->v_x[i] + ct->Length[0]) / ct->VoxelLength[0] ) 
-			+ ct->GridSize[0] * (int)floor( hadron->v_y[i] / ct->VoxelLength[1] ) 
-			+ ct->GridSize[0] * ct->GridSize[1] * (int)floor( hadron->v_z[i] / ct->VoxelLength[2] );
+    if(!(hadron->v_x[i] >= 0 && hadron->v_y[i] >= 0 && hadron->v_z[i] >= 0 &&
+         hadron->v_x[i] < ct->Length[0] && hadron->v_y[i] < ct->Length[1] && hadron->v_z[i] < ct->Length[2])) hadron->v_type[i] = Unknown;
   }
 
+  // Only live lanes get an index. Converting any other position to int is undefined: x86 gives the smallest int, and
+  // the product with the grid size then overflows; ARM gives 0 (issue #186).
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-    if(	hadron->v_x[i] < 0 || hadron->v_y[i] < 0 || hadron->v_z[i] < 0 || 
-    	hadron->v_x[i] >= ct->Length[0] || hadron->v_y[i] >= ct->Length[1] || hadron->v_z[i] >= ct->Length[2]) hadron->v_type[i] = Unknown;
+    v_index[i] = 0;
+    if(hadron->v_type[i] != Unknown){
+      v_index[i] = 	(int)floor( (-hadron->v_x[i] + ct->Length[0]) / ct->VoxelLength[0] )
+			+ ct->GridSize[0] * (int)floor( hadron->v_y[i] / ct->VoxelLength[1] )
+			+ ct->GridSize[0] * ct->GridSize[1] * (int)floor( hadron->v_z[i] / ct->VoxelLength[2] );
+    }
   }
 
     #pragma omp simd

@@ -127,25 +127,24 @@ test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
 	./test_energy_grid_bin
 
 # Regression test for issue #141: a finished particle does not score its last energy again.
-# Finished lanes have NaN positions, which get_CT_Offset converts to int before it discards the result, so that
-# one UBSan check is off here.
+# Finished lanes have NaN positions; get_CT_Offset must not convert them to int (issue #186), which UBSan checks here.
 test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_finished_lane_bin
+	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -o test_finished_lane_bin
 	./test_finished_lane_bin
 
 # Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
-# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only. Finished lanes as above.
+# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
 test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_track_end_bin
+	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_track_end_bin
 	./test_let_track_end_bin
 
 test_let_options : tests/test_let_options.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_options_bin
+	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_options_bin
 	./test_let_options_bin
 
 # Slow particles (issue #147): steps below 2 MeV per nucleon against NIST PSTAR and ASTAR rows.
 test_let_slow_ions : tests/test_let_slow_ions.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_slow_ions_bin
+	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_slow_ions_bin
 	./test_let_slow_ions_bin
 
 # Regression test for issue #148: the LET of several 4D phases or fractions is dose-averaged. With the address
@@ -161,14 +160,13 @@ test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
 	./test_nuclear_range_bin
 
 # Regression test for issue #152: Simulate_Secondary_Protons False also stops the recoil protons from hydrogen.
-# Finished lanes as above.
 test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_secondary_protons_off_bin
+	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_protons_off_bin
 	./test_secondary_protons_off_bin
 
-# Regression test for issue #156, and the only build of the EM_FIPPEL option. Finished lanes as above.
+# Regression test for issue #156, and the only build of the EM_FIPPEL option.
 test_fippel : tests/test_fippel.c $(TEST_SRC)
-	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_fippel_bin
+	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -o test_fippel_bin
 	./test_fippel_bin
 
 # Regression test for issue #165: elastic scattering on copper above 150 MeV, where its table ends. With the address
