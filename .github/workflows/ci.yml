@@ -62,6 +62,9 @@ jobs:
       - name: Positions on the faces of the CT grid (issue 206)
         run: make test_grid_faces
 
+      - name: The engine stops before it overruns a list of particles
+        run: make test_particle_buffers
+
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
 

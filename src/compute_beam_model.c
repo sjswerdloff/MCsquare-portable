@@ -675,8 +675,7 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
   ALIGNED_(64) int v_ControlPoint_index[VLENGTH];
   ALIGNED_(64) int v_spot_index[VLENGTH];
 
-  // Primaries plus the secondaries the range shifter and the aperture make (Simulate_Aperture refuses to overrun it)
-  enum { NEW_HADRONS_CAPACITY = 1024 };
+  // Primaries plus the secondaries the range shifter and the aperture make
   Hadron_buffer New_hadrons[NEW_HADRONS_CAPACITY];
   field_parameters *New_hadrons_field[NEW_HADRONS_CAPACITY];
   ControlPoint_parameters *New_hadrons_layer[NEW_HADRONS_CAPACITY];
@@ -703,7 +702,7 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
   // Range shifter simulation
   if(use_RS == 1){
     Transport_to_RangeShifter(New_hadrons, New_hadrons_layer, Nbr_New_hadrons);
-    Simulate_RangeShifter(New_hadrons, New_hadrons_layer, New_hadrons_field, &Nbr_New_hadrons, config, machine, material, RNG_Stream);
+    Simulate_RangeShifter(New_hadrons, New_hadrons_layer, New_hadrons_field, &Nbr_New_hadrons, NEW_HADRONS_CAPACITY, config, machine, material, RNG_Stream);
   }
 
   // Aperture: after the range shifter (so its secondaries are collimated too), before the patient
@@ -749,6 +748,7 @@ void Generate_PBS_particle(Hadron_buffer *hadron, int *Nbr_hadrons, VAR_DATA CT_
 */
     }
     else if(New_hadrons[i].type != Unknown){
+      Check_particle_buffer("new particles", *Nbr_hadrons, 1, HADRON_BUFFER_CAPACITY);
       Copy_particle_buffer(&hadron[*Nbr_hadrons], &New_hadrons[i]);
       *Nbr_hadrons = *Nbr_hadrons + 1;
     }
