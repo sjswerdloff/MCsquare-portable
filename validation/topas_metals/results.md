@@ -48,6 +48,8 @@ z = (thin target - direct) / standard error. List `bic`.
 **Check 1 (direct against thin target):** 70 comparisons, largest |z| 3.0, 1 beyond 3, 3 beyond 2 (about 3 expected by chance); mean z +0.40, root mean square 1.10 (1 expected). No step limited by a nuclear process was without effect.
 **The first attempt failed this check:** 70 comparisons, largest |z| 60.0, 50 beyond 3, 55 beyond 2 (about 3 expected by chance); mean z +17.07, root mean square 25.27 (1 expected). It counted steps by process name with Geant4's integral approach on, which ends some steps with no interaction (see `xs.cc`); it is kept in `data/geant4_xs_first.txt`.
 
+Largest overcount of the first attempt, elastic, thin target / direct: 1.596.
+
 **Check 2 (Geant4 against the engine's ICRU table where it is complete), inelastic:**
 
 | Element | MeV | Geant4, b | ICRU, b | Geant4 / ICRU |
@@ -184,6 +186,18 @@ Largest disagreement between Geant4 and ICRU on the donors' own inelastic values
 
 Geant4's inelastic values over A^(2/3) (barn), a check of the scaling itself: Ca 0.0489, 0.0461, 0.0457, 0.0453; Ti 0.0484, 0.0469, 0.0464, 0.0462; Fe 0.0479, 0.0477, 0.0472, 0.0471; Cu 0.0490, 0.0468, 0.0462, 0.0468 (100, 150, 200, 250 MeV).
 
+**The plan's limit on the rule for B:** the winner's margin (10.8 points, Calcium x A^(2/3) over Calcium as it is) is smaller than the largest disagreement between Geant4 and ICRU on the donors (20.5%). Verdict by the plan: **NOT ROBUST**. By donor: calcium disagrees by at most 1.9%, iron by at most 20.5%.
+
+**Elastic beyond 5 degrees, per titanium atom, against Geant4's titanium** (nuclear elastic, thin target). Engine side: the donor's angular table
+summed from 5 degrees. In brackets, value / Geant4 - 1. The last two columns are the donors against Geant4 for their own element.
+
+| MeV | Geant4 Ti, b | Alloy today (iron, per unit mass) | Calcium as it is | Calcium x 1.126 | Calcium's table / Geant4 Ca - 1 | Iron's table / Geant4 Fe - 1 |
+|---|---|---|---|---|---|---|
+| 100 | 0.8027 ± 0.0056 | 0.675 (-16%) | 0.544 (-32%) | 0.613 (-24%) | -20% | -18% |
+| 150 | 0.3564 ± 0.0038 | 0.291 (-18%) | 0.238 (-33%) | 0.268 (-25%) | -23% | -15% |
+| 200 | 0.1950 ± 0.0028 | 0.186 (-4%) | 0.157 (-19%) | 0.177 (-9%) | -8% | +0% |
+| 250 | 0.1538 ± 0.0025 | 0.179 (+16%) | 0.159 (+4%) | 0.179 (+17%) | +15% | +19% |
+
 ## 5. Published measurements of the reaction cross section, 90 to 260 MeV
 
 Rows of the EXFOR library as tabulated by IAEA-NDS (`data/exfor_p_non_90_260MeV.txt`, written by `exfor_rows.py`). Geant4: the direct
@@ -214,6 +228,8 @@ ICRU: the engine's file for that element (for titanium, the calcium file it hold
 ## 6. Dose behind 20 mm of brass at 200 MeV
 
 Energy per primary. Engine: 1e6 primaries a seed. TOPAS: 500000 histories a seed.
+
+**Brass's stopping power file over the mass-weighted sum of the copper and lead files** (`G4_Stop_Pow.dat`): 50 MeV 1.006, 100 MeV 0.956, 150 MeV 0.932, 200 MeV 0.918, 250 MeV 0.908.
 
 **Water case** (mean ± standard error over seeds)
 
@@ -286,3 +302,5 @@ Relative standard error of R: `bic` 0.13%, `bert` 0.12% (limit 1%).
 | 140-160 | 2763.1 ± 3.1 | 3629.5 ± 2.6 | 3457.6 ± 6.5 | 4451.0 ± 4.4 | 3334.2 ± 5.2 | 3457.2 ± 5.2 | 1838.1 ± 4.9 |
 | 160-180 | 5464.0 ± 3.5 | 6743.1 ± 4.6 | 3554.2 ± 5.6 | 4256.6 ± 5.1 | 4036.4 ± 3.2 | 4050.4 ± 3.4 | 2936.6 ± 7.5 |
 | 180-200 | 235.2 ± 0.9 | 250.7 ± 0.5 | 0.0 ± 0.0 | 0.0 ± 0.0 | 0.1 ± 0.0 | 0.1 ± 0.0 | 0.1 ± 0.0 |
+
+**The ring's agreement is a sum of differences that cancel with depth.** Engine, line, brass stopping power summed, against `bic`: 20-40 mm -23.1%; 80-120 mm +17.2%; 160-180 mm -11.9%; 20-178 mm +1.0%.

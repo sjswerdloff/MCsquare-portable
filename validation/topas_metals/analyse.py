@@ -173,6 +173,9 @@ def cross_sections(md: list[str]) -> None:
     md += ["", f"**Check 1 (direct against thin target):** {check1(direct, counts, md)}. No step limited by a nuclear process was without effect.",
            (f"**The first attempt failed this check:** {check1(*read_xs('geant4_xs_first.txt'), None)}. It counted steps by process name with Geant4's "
            "integral approach on, which ends some steps with no interaction (see `xs.cc`); it is kept in `data/geant4_xs_first.txt`."), ""]
+    first_direct, first_counts = read_xs("geant4_xs_first.txt")
+    over = max(counted(row)["elastic"][0] / first_direct[(key[0], key[1], key[2])][0] for key, row in first_counts.items())
+    md += [f"Largest overcount of the first attempt, elastic, thin target / direct: {over:.3f}.", ""]
 
     md += ["**Check 2 (Geant4 against the engine's ICRU table where it is complete), inelastic:**", "",
            "| Element | MeV | Geant4, b | ICRU, b | Geant4 / ICRU |", "|---|---|---|---|---|"]
@@ -260,6 +263,7 @@ def cross_sections(md: list[str]) -> None:
             order = np.argsort(worst)
             md += [(f"**Rule for B:** smallest largest error: **{choices[order[0]][0]}** ({100 * worst[order[0]]:.1f}%), then {choices[order[1]][0]} "
                    f"({100 * worst[order[1]]:.1f}%). Margin {100 * (worst[order[1]] - worst[order[0]]):.1f} points."), ""]
+            margin, first, second = worst[order[1]] - worst[order[0]], choices[order[0]][0], choices[order[1]][0]
     md += ["**Controls: Geant4 against the engine's ICRU table for the two donors, and titanium's thin-target check**", "",
            "| MeV | Ca inelastic: Geant4 | ICRU | Geant4 / ICRU | Fe inelastic: Geant4 | ICRU | Geant4 / ICRU | Ca elastic: Geant4 | ICRU listed | Fe elastic: Geant4 | ICRU listed |",
            "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -277,6 +281,25 @@ def cross_sections(md: list[str]) -> None:
            f"**Iron's rise from 150 to 250 MeV:** ICRU x{i_rise:.3f}, Geant4 x{g_rise:.3f}. Does Geant4 show it: **{verdict}**.", "",
            "Geant4's inelastic values over A^(2/3) (barn), a check of the scaling itself: "
            + "; ".join(f"{s} " + ", ".join(f"{direct[('bic', s, e)][1] / g4_a(counts, s) ** (2 / 3):.4f}" for e in (100.0, 150.0, 200.0, 250.0)) for s in ("Ca", "Ti", "Fe", "Cu")) + " (100, 150, 200, 250 MeV).", ""]
+
+    disagreement = max(abs(r - 1) for r in ratios)
+    ca_worst, fe_worst = max(abs(r - 1) for r in ratios[0::2]), max(abs(r - 1) for r in ratios[1::2])
+    robust = margin >= disagreement
+    md += [(f"**The plan's limit on the rule for B:** the winner's margin ({100 * margin:.1f} points, {first} over {second}) is "
+            f"{'not smaller' if robust else 'smaller'} than the largest disagreement between Geant4 and ICRU on the donors ({100 * disagreement:.1f}%). "
+            f"Verdict by the plan: **{'robust' if robust else 'NOT ROBUST'}**. By donor: calcium disagrees by at most {100 * ca_worst:.1f}%, iron by at most {100 * fe_worst:.1f}%."), ""]
+
+    scale = (a_ti / a_ca) ** (2 / 3)
+    md += ["**Elastic beyond 5 degrees, per titanium atom, against Geant4's titanium** (nuclear elastic, thin target). Engine side: the donor's angular table",
+           "summed from 5 degrees. In brackets, value / Geant4 - 1. The last two columns are the donors against Geant4 for their own element.", "",
+           f"| MeV | Geant4 Ti, b | Alloy today (iron, per unit mass) | Calcium as it is | Calcium x {scale:.3f} | Calcium's table / Geant4 Ca - 1 | Iron's table / Geant4 Fe - 1 |",
+           "|---|---|---|---|---|---|---|"]
+    for energy in (100.0, 150.0, 200.0, 250.0):
+        g = {s: counted(counts[("bic", s, energy, 0.2)])["el5"] for s in ("Ti", "Ca", "Fe")}
+        ca5, fe5 = icru_elastic_from_5deg("calcium", energy), icru_elastic_from_5deg("iron", energy)
+        cells = [f"{v:.3f} ({100 * (v / g['Ti'][0] - 1):+.0f}%)" for v in (fe5 * a_ti / a_fe, ca5, ca5 * scale)]
+        md.append(f"| {energy:.0f} | {pm(*g['Ti'], 4)} | " + " | ".join(cells) + f" | {100 * (ca5 / g['Ca'][0] - 1):+.0f}% | {100 * (fe5 / g['Fe'][0] - 1):+.0f}% |")
+    md.append("")
 
 
     exfor = HERE / "data" / "exfor_p_non_90_260MeV.txt"
@@ -362,6 +385,10 @@ def slab(md: list[str]) -> None:
              "c_holdSP": "Engine, hold, brass stopping power summed", "bic": "TOPAS `bic`", "bert": "TOPAS `bert`", "noel": "TOPAS `noel`",
              "opt4": "TOPAS `opt4`", "bic+ng": "TOPAS `bic`, neutrons and gammas included"}
     md += ["## 6. Dose behind 20 mm of brass at 200 MeV", "", "Energy per primary. Engine: 1e6 primaries a seed. TOPAS: 500000 histories a seed.", ""]
+    sp = {m: np.loadtxt(MATERIALS / m / "G4_Stop_Pow.dat") for m in ("Brass", "copper", "lead")}
+    summed = 0.8637729 * sp["copper"][:, 1] + 0.1362271 * sp["lead"][:, 1]  # the fractions of Brass/Material_Properties.dat
+    md += ["**Brass's stopping power file over the mass-weighted sum of the copper and lead files** (`G4_Stop_Pow.dat`): "
+           + ", ".join(f"{e:.0f} MeV {sp['Brass'][int(2 * e), 1] / summed[int(2 * e)]:.3f}" for e in (50.0, 100.0, 150.0, 200.0, 250.0)) + ".", ""]
     for case, keys in (("water", ("T", "F", "R")), ("slab", ("T", "F", "P", "R", "R80", "Rown"))):
         arms = [a for a in names if f"{a.split('+')[0]}_{case}" in runs]
         md += [f"**{case.capitalize()} case** (mean ± standard error over seeds)", "",
@@ -431,6 +458,14 @@ def slab(md: list[str]) -> None:
         cells = [pm(*mean_se([1000 * r["ring"][lo : lo + 20].sum() for r in runs[a].values()]), 1) for a in arms]
         md.append(f"| {lo + FRONT_MM}-{lo + FRONT_MM + 20} | " + " | ".join(cells) + " |")
     md.append("")
+    if "c_lineSP_slab" in runs:
+
+        def band(arm: str, lo: int, hi: int) -> float:
+            """Mean ring energy of an arm between two depths (mm from the entry face)."""
+            return float(np.mean([r["ring"][lo - FRONT_MM : hi - FRONT_MM].sum() for r in runs[arm].values()]))
+
+        md += ["**The ring's agreement is a sum of differences that cancel with depth.** Engine, line, brass stopping power summed, against `bic`: "
+               + "; ".join(f"{lo}-{hi} mm {100 * (band('c_lineSP_slab', lo, hi) / band('bic_slab', lo, hi) - 1):+.1f}%" for lo, hi in ((20, 40), (80, 120), (160, 180), (20, 178))) + ".", ""]
 
 
 def main() -> int:

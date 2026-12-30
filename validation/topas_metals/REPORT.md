@@ -2,7 +2,8 @@
 
 30 December 2026. Issues #165 and #170. Engine: main `4940385`, built on the Mac Studio. OpenTOPAS 4.3.0, Geant4 11.3.2.
 The plan, [`PLAN.md`](PLAN.md), was committed (`f233f60`) before any result was read. Every number below is copied from
-[`results.md`](results.md), which `analyse.py` writes. ± is a standard error. Nothing in the engine was changed.
+[`results.md`](results.md), which `analyse.py` writes, or worked out from two numbers there, unless another source is
+named beside it. ± is a standard error. Nothing in the engine was changed.
 MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
 
 ## The answers
@@ -31,21 +32,45 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
   The engine draws every angle from that table, so copper scatters 2.2 to 2.6 times as often beyond 7.5 degrees as
   Geant4 does, also below 150 MeV. Copper's inelastic cross section is fine: within 3% of Geant4 from 100 to 250 MeV.
 
-**B. Titanium: calcium's inelastic cross section scaled by (A_Ti/A_Ca)^(2/3) = 1.126.**
+**B. Titanium: calcium's cross sections, inelastic and elastic, scaled by (A_Ti/A_Ca)^(2/3) = 1.126. By the plan's
+own limit this preference is "not robust"; I think it stands, for the reasons in the second point.**
 
 - Largest error against Geant4's titanium, 100 to 250 MeV: calcium scaled 3.4%; calcium as it is 14.2% (always low);
   iron as it is, per unit mass, 21.9%; iron scaled 28.3%. The two iron choices are good to 7% up to 170 MeV and go
   wrong above, because ICRU's iron rises and nothing else does.
+- **The plan's limit: not robust.** The winner's margin over the next choice is 10.8 points. Geant4 and ICRU
+  disagree on the donors' own inelastic values by up to 20.5%, which is more, and the plan then calls the preference
+  not robust. Why I still hold it: the 20.5% is all iron (its rise, next point but one); calcium agrees with Geant4
+  within 1.9% at every energy; and the first two choices are both calcium, so the disagreement on iron cannot swap
+  them. What it cannot do is rank calcium against iron by Geant4 alone; the measurements below do that.
 - **Geant4 has no titanium data.** Its titanium is calcium and iron scaled by A^(2/3) (read in its source and
   rebuilt to 0.00%). So the test above is partly circular. What stands on its own: (1) Geant4's values for calcium,
   iron and copper divided by A^(2/3) agree within 4% of each other at each energy, so the scaling holds across
   titanium's neighbours; (2) the one measurement found for titanium, 0.674 ± 0.019 barn at 99.9 MeV: calcium scaled
-  gives 0.656 (0.9 standard errors low), iron as it is 0.622 (2.7 low), calcium as it is 0.583 (4.8 low).
+  gives 0.656 (0.9 standard errors low), iron scaled 0.655 (1.0 low), iron as it is 0.622 (2.7 low), calcium as it
+  is 0.583 (4.8 low). **So the measurement supports the scaling. It does not choose calcium over iron.** Iron is
+  ruled out by its rise, against the measurement at 230 MeV (next point).
 - **Iron's rise is not in Geant4 and not in the measurement.** From 150 to 250 MeV ICRU's iron goes up by 1.288,
   Geant4's by 0.987. Measured at 230 MeV: 0.683 ± 0.012 and 0.685 ± 0.013 barn; Geant4 0.689; ICRU's file 0.812,
   19% high. This also touches pure iron, and the alloy as it is today.
-- Elastic: every choice is 18 to 45% below Geant4's titanium, but the two sides do not count the same thing
-  (below). From 5 degrees, calcium's table gives 0.238 barn at 150 MeV and Geant4's titanium 0.360 ± 0.004.
+- **Elastic: scale it too, and it still ends further from Geant4 than the alloy is today.** The listed values of
+  every choice are 18 to 45% below Geant4's titanium, but the two sides do not count the same thing (below). On a
+  like measure, nuclear scattering beyond 5 degrees per titanium atom, against Geant4's titanium (0.356 ± 0.004 barn
+  at 150 MeV; Cora's table, recomputed in results section 4):
+
+  | MeV | Alloy today (iron, per unit mass) | Calcium as it is | Calcium x 1.126 |
+  |---|---|---|---|
+  | 100 | -16% | -32% | -24% |
+  | 150 | -18% | -33% | -25% |
+  | 200 | -4% | -19% | -9% |
+  | 250 | +16% | +4% | +17% |
+
+  Correcting the alloy's label to calcium without scaling would lower its elastic scattering from 18% to 33% below
+  Geant4 at 150 MeV. Scaling by 1.126 brings it to 25% below, still further off than today up to 200 MeV. Part of
+  the gap is ICRU against Geant4, not the choice of donor: on the same measure calcium's own table is 23% below
+  Geant4's calcium and iron's 15% below Geant4's iron at 150 MeV. The engine applies the listed value, which is 4
+  to 16% above the table summed from 5 degrees, so in the engine each figure is that much less low; the order is the
+  same. **The rod test of #170 must look at the scatter beside the rod as well as the range.**
 
 ## Three things found on the way
 
@@ -53,11 +78,15 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
    sum of the engine's own copper and lead tables: 0.956 at 100 MeV, 0.918 at 200, 0.908 at 250. Behind the slab the
    engine's R80 is 178.60 mm and TOPAS's 171.12 mm: **7.5 mm longer**. With the summed table in a what-if copy
    (4 seeds) the engine gives 170.34 mm, the total dose behind the slab comes within 0.4% of TOPAS (from 3.3%), and
-   the ring is 1.0% above TOPAS for line and 27.5% for hold. The answer to A does not change.
+   the ring is 1.0% above TOPAS for line and 27.5% for hold. The answer to A does not change. Neither small number
+   is a measure of accuracy. In water alone the engine is 1.5% above TOPAS, unexplained (item 2), so 0.4% behind the
+   brass may be two differences partly cancelling. The 1.0% in the ring is a sum of differences that cancel with
+   depth: 23.1% low at 20 to 40 mm, 17.2% high at 80 to 120 mm, 11.9% low at 160 to 180 mm.
 2. **Water alone, the engine deposits 1.5% more energy than TOPAS** between 20 and 220 mm depth at 200 MeV (0.9%
-   more when TOPAS's neutrons and gammas are counted). The plan's limit was 1%. The cause was not found here.
+   more when TOPAS's neutrons and gammas are counted). The plan's limit was 1%. The cause was not found here; it is issue #179. Only one of
+   the two Geant4 lists was run in water.
 3. **Counting Geant4's steps by process name overcounts.** With its default "integral approach" a step can end on a
-   nuclear process with no interaction. My first thin-target count was up to 44% high for elastic. Corrected by
+   nuclear process with no interaction. My first thin-target count was up to 60% high for elastic. Corrected by
    switching that option off; the first data are kept.
 
 ## What was measured, read and inferred
@@ -101,8 +130,9 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
 | Water, ring, engine - TOPAS | +0.069 ± 0.018 MeV (1.5%), 50 times smaller than the difference between the candidates |
 | Hold - line here against the laptop's `../copper_elastic` | ring +28.21 ± 0.10% of line here, +28.21 ± 0.09% there; peak -2.22 and -2.23% |
 | Water, hold against line (no copper) | equal: T +0.0004 ± 0.0002 MeV; not bit for bit, the runs use 4 threads |
-| Reduction given the wrong axis order | refuses (6% of the energy near the axis) |
-| The check for a campaign process, with a process started in a folder called `campaign9` | reports it, then clears |
+| Reduction given the wrong axis order | refuses (6% of the energy near the axis; from the run's own message, not in `results.md`) |
+| The check for a campaign process, with a process started in a folder called `campaign9` | reports it (exit 1), then clears (exit 0) |
+| The same check when `ps` or `lsof` fails, or `lsof` returns nothing (stand-ins first on PATH; laptop only) | stops with exit 2 and the tool's own error, never "no campaign process". Added after review; the version used for the runs would have read a failed listing as "none" |
 
 ## Departures from the plan
 
@@ -117,6 +147,12 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
   runs) and seeds 205 to 210 of the what-if arms. Everything the decision rule needs was complete.
 - Added after results were seen: the tables beyond 7.5 and 12.5 degrees, and the four choices against the
   titanium measurement.
+- **Left out of the first version, added after review (Cyril, Cora):** the plan's "not robust" verdict for
+  titanium, which `analyse.py` did not compute; iron scaled in the comparison with the titanium measurement; the
+  effect of the recommendation on elastic scattering; the ring's agreement by depth. Two numbers were wrong and are
+  corrected: Geant4's titanium beyond 5 degrees (0.360, now 0.356) and the first attempt's overcount (44%, now
+  60%). The first was copied from the first attempt's data; the second was one point (oxygen at 100 MeV), not the
+  largest. `analyse.py` now also prints the overcount and brass's stopping power ratios. No new runs were made.
 
 ## Not checked, and what I am unsure of
 
@@ -126,9 +162,10 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
   the yardstick measures what comes out of an interaction, not how often one happens.
 - Geant4 is a model here, not a measurement. Its copper and iron inelastic values agree with the measurements found
   within 7%; its elastic values were not compared with any measurement.
-- Angles: Geant4's are in the laboratory, the engine's in the centre of mass (2% apart for copper).
+- Angles: Geant4's are in the laboratory, the engine's in the centre of mass (about 2% apart for copper and
+  titanium's neighbours, 6% for oxygen; my estimate from the mass ratio, not measured).
 - Why brass's stopping power table is low, and whether upstream MCsquare has the same file.
-- The cause of the 1.5% in water. Lead's elastic table (direct values only, no thin target).
+- The cause of the 1.5% in water (#179). Lead's elastic table (direct values only, no thin target).
 - EXFOR rows are as tabulated by IAEA-NDS; Renberg's two rows per energy are both listed, and I did not find out
   what distinguishes them.
 - The what-if arms have 4 seeds; their standard errors are less sure than the others'.
@@ -139,9 +176,10 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
    no data above 150 MeV. A table rebuilt to Geant4's values beyond 5 degrees would be the candidate to test.
 2. `Materials/Brass/G4_Stop_Pow.dat` moves the range behind brass by millimetres. Five more materials, Ti-6Al-4V among them, have
    the same fault in their files: issue #176.
-3. Titanium: calcium's tables with the inelastic value times 1.126, the alloy's two labels corrected in the same
-   change, then the rod in water against TOPAS (#170). The alloy's
-   stopping power (#176) has to be corrected first, or the rod will show that instead.
+3. Titanium: calcium's tables with **both** the inelastic and the elastic cross section times 1.126, the alloy's two
+   labels corrected in the same change, then the rod in water against TOPAS (#170), looking at the scatter beside
+   the rod as well as the range: the alloy's elastic scattering will still be further from Geant4 than it is today.
+   The alloy's stopping power (#176) has to be corrected first, or the rod will show that instead.
 4. Iron's inelastic table above 170 MeV is in issue #177 too.
 
 ## Reproduce
