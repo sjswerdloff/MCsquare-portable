@@ -15,9 +15,10 @@ same TOPAS runs. Ring, 20 to 50 mm from the axis, MeV per primary; brass as copp
 | Old copper, control (section 1 of "Three things" gave 1.0% above) | 11.906 ± 0.015 | +0.9% |
 | Corrected copper, line | 8.649 ± 0.007 | -26.7% |
 
-So the agreement of "line" in A came from two errors that cancelled. What is missing is probably single Coulomb scattering at wide
-angles (#183): at 150 MeV Geant4 has 0.258 barn of it beyond 5 degrees, beside 0.491 of nuclear elastic scattering, and the engine has
-none. That is inferred, not tested. With main's own brass, which has zinc, line gives 8.442 ± 0.012 and hold 9.197 ± 0.007. More on #165.
+So the old copper value hid another difference, and the agreement of "line" in A was an accident. The cause is open (#183). Two
+candidates: the engine has no single scattering between its central bell curve and 5 degrees; and Geant4 adds Coulomb (0.258 barn beyond
+5 degrees at 150 MeV) to nuclear elastic scattering (0.491), while the engine's table (0.475) very likely holds both, partly
+cancelling. With main's own brass, which has zinc, line gives 8.442 ± 0.012 and hold 9.197 ± 0.007. More on #165.
 
 ## The answers
 

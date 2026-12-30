@@ -174,9 +174,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   their cross sections counted from 2.5 degrees, and their angular tables start at 5. Phosphorus is in bone. Behind 30 mm of
   cortical bone at 150 MeV a pencil beam had 0.5% too little dose on its axis, and 5 to 7% too much from 15 mm out, where the
   dose is under 1% of the axis. The new cross sections are the sums of the tables, as for the other elements; they are not
-  ICRU 63's numbers. **Behind brass the engine now agrees less well with TOPAS, because the old copper value hid another fault:**
+  ICRU 63's numbers. **Behind brass the engine now agrees less well with TOPAS, because the old copper value hid another difference:**
   at 200 MeV, behind 20 mm of copper and lead, the energy 20 to 50 mm from the axis is 27% below TOPAS, where it was within 1%.
-  The likely cause is single Coulomb scattering at wide angles, which the engine leaves out (issue #183).
+  The cause is not known yet, nor whether all of it is the engine's (issue #183).
 - **Elastic scattering on copper above 150 MeV** (`make test_copper_elastic`). Copper's elastic table ends at
   150 MeV, and above that upstream reads past its end, for the cross section and for the angles. In brass, which is
   mostly copper, what came out depended on the memory after the table; in our builds the inelastic share of its nuclear
