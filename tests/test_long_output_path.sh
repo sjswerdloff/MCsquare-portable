@@ -5,10 +5,11 @@
 # CONFIG_PATH_MAX instead of overflowing.
 #
 # Usage: tests/test_long_output_path.sh <MCsquare binary>   (run from the repository root)
+# Each run works in a new folder under the system's temporary folder. Nothing is deleted.
 set -u
 BIN=${1:?usage: $0 <MCsquare binary>}
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/mcsq_longpath.XXXXXX")
-trap 'rm -rf "$WORK"' EXIT
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/mcsq_longpath.XXXXXX") || { echo "FAIL: mktemp failed"; exit 1; }
+echo "working folder (kept): $WORK"
 fail=0
 
 # A directory path of about 900 characters: far past the old 200, inside the OS path limit

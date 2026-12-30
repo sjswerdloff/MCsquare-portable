@@ -117,6 +117,11 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
+# Regression test for issue #128: the beam spot at a correlation, a size or a divergence of exactly 0.
+test_beam_spot : tests/test_beam_spot.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_beam_spot.c $(TEST_SRC) $(TEST_FLAGS) -o test_beam_spot_bin
+	./test_beam_spot_bin
+
 # Regression test for issue #136: scattering and energy loss use each particle's own mass.
 test_ion_mass : tests/test_ion_mass.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_ion_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_ion_mass_bin
@@ -132,6 +137,17 @@ test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
 test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -o test_finished_lane_bin
 	./test_finished_lane_bin
+
+# Regression test for issue #188: a point gets its own voxel of a separate scoring grid, or none. With the address
+# sanitizer too: the defect was an index one past the last voxel.
+test_scoring_grid : tests/test_scoring_grid.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_scoring_grid.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_scoring_grid_bin
+	./test_scoring_grid_bin
+
+# Regression test for issue #206: a position on a face of the CT gets a voxel of its own row, column and slice.
+test_grid_faces : tests/test_grid_faces.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_grid_faces.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_grid_faces_bin
+	./test_grid_faces_bin
 
 # Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
 # interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
@@ -186,6 +202,10 @@ test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
 	./test_mixture_components_bin
 
+# Regression test for issue #194: the readers of nuclear data close their file, also when they refuse it.
+test_nuclear_files_closed : tests/test_nuclear_files_closed.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_nuclear_files_closed.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_files_closed_bin
+	./test_nuclear_files_closed_bin
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

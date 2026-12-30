@@ -239,14 +239,20 @@ DATA_CT *Create_Ref_from_4DCT(DATA_config *config, DATA_4D_Fields *Fields, DATA_
   }
 
   int i;
-  #pragma omp parallel for private(i, phaseID)
-  for(i=0; i<ct->Nbr_voxels; i++){
+  #pragma omp parallel private(i, phaseID)
+  {
+    VAR_COMPUTE *tmp = (VAR_COMPUTE*)malloc(config->Num_4DCT_phases * sizeof(VAR_COMPUTE));	// one for each thread
 
-    VAR_COMPUTE tmp[20];
-    for(phaseID=0; phaseID < config->Num_4DCT_phases; phaseID++) tmp[phaseID] = deformed[phaseID][i];
+    #pragma omp for
+    for(i=0; i<ct->Nbr_voxels; i++){
 
-    ct->density[i] = compute_median(tmp, config->Num_4DCT_phases);
-    ct->material[i] = (unsigned short int)Density_to_Material_convertion(ct->density[i], ct);
+      for(phaseID=0; phaseID < config->Num_4DCT_phases; phaseID++) tmp[phaseID] = deformed[phaseID][i];
+
+      ct->density[i] = compute_median(tmp, config->Num_4DCT_phases);
+      ct->material[i] = (unsigned short int)Density_to_Material_convertion(ct->density[i], ct);
+    }
+
+    free(tmp);
   }
 
   // clean memory

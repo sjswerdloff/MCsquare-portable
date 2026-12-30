@@ -105,38 +105,39 @@ VAR_COMPUTE Trilinear_Interpolation(VAR_DATA *x, VAR_DATA *image, int *GridSize)
 
 
   // We assume that the deformation vector x is given in voxel units with the same spacing as the image.
+  // Each position is compared with the grid before it is converted to int: a conversion out of range is undefined.
 
-  int Id_x = floor(x[0]);
-  VAR_COMPUTE X = x[0];
-  if(Id_x > GridSize[0]-2){
+  int Id_x = 0;
+  VAR_COMPUTE X = 0;
+  if(x[0] >= GridSize[0]-1){
     Id_x = GridSize[0]-2;
     X = GridSize[0]-1;
   }
-  else if(Id_x < 0){
-    Id_x = 0;
-    X = 0;
+  else if(x[0] >= 0){
+    Id_x = floor(x[0]);
+    X = x[0];
   }
 
-  int Id_y = floor(x[1]);
-  VAR_COMPUTE Y = x[1];
-  if(Id_y > GridSize[1]-2){
+  int Id_y = 0;
+  VAR_COMPUTE Y = 0;
+  if(x[1] >= GridSize[1]-1){
     Id_y = GridSize[1]-2;
     Y = GridSize[1]-1;
   }
-  else if(Id_y < 0){
-    Id_y = 0;
-    Y = 0;
+  else if(x[1] >= 0){
+    Id_y = floor(x[1]);
+    Y = x[1];
   }
 
-  int Id_z = floor(x[2]);
-  VAR_COMPUTE Z = x[2];
-  if(Id_z > GridSize[2]-2){
+  int Id_z = 0;
+  VAR_COMPUTE Z = 0;
+  if(x[2] >= GridSize[2]-1){
     Id_z = GridSize[2]-2;
     Z = GridSize[2]-1;
   }
-  else if(Id_z < 0){
-    Id_z = 0;
-    Z = 0;
+  else if(x[2] >= 0){
+    Id_z = floor(x[2]);
+    Z = x[2];
   }
 
   int Id1 = (Id_x) + GridSize[0]*(Id_y) + GridSize[0]*GridSize[1]*(Id_z);

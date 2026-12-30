@@ -86,6 +86,10 @@ typedef pcg32_random_t* RNG_Stream_t;
 // name and suffixes appended to Output_Directory, so derived paths cannot overflow.
 #define PATH_SIZE 4096
 #define CONFIG_PATH_MAX 1024
+// The name of a structure is its file name without the extension (issue #212). No system gives a file name longer
+// than this (255 bytes on Linux and macOS, 259 on Windows), and a longer one is refused. With Output_Directory,
+// "DVH_", four suffixes of up to 99 characters and ".txt", a path stays far below PATH_SIZE.
+#define STRUCT_NAME_SIZE 1024
 
 #define WATER_LABEL 17
 

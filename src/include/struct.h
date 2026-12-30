@@ -138,7 +138,7 @@ struct DATA_CT{
 
 typedef struct DATA_Struct DATA_Struct;
 struct DATA_Struct{
-	char Name[50];
+	char Name[STRUCT_NAME_SIZE];	// the file name without its extension
 	int GridSize[3];
 	VAR_DATA VoxelLength[3];
 	VAR_DATA Origin[3];
@@ -325,6 +325,7 @@ struct DATA_config{
 	unsigned int LET_ASCII_Output;
 	unsigned int LET_MHD_Output;
 	unsigned int LET_Sparse_Output;
+	unsigned int LET_Weight_MHD_Output;
 	unsigned int Densities_Output;
 	unsigned int Materials_Output;
 	unsigned int Compute_DVH;
@@ -382,6 +383,7 @@ struct DATA_config{
 	int Current_fraction;
 	int Fraction_accumulation;
 	enum Scenario_type Current_scenario_type;
+	double Scored_dose;	// sum of all dose maps of the current scenario, see Check_Scored_Dose
 	VAR_DATA MCS_const;
 	unsigned int Score_LET;
 	unsigned int Score_Energy;

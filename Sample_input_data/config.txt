@@ -81,6 +81,11 @@ Dose_Sparse_Output		False	# Enable/Disable the output of Dose in Sparse matrix f
 LET_ASCII_Output		False	# Enable/Disable the output of LET in ASCII format. Default: False
 LET_MHD_Output			False	# Enable/Disable the output of LET in MHD format. Default: False
 LET_Sparse_Output		False	# Enable/Disable the output of LET in Sparse matrix format. Default: False
+LET_Weight_MHD_Output		False	# Enable/Disable the output of LET_Weight.mhd, the denominator of the dose-averaged LET of each voxel. Default: False
+					# It is the energy the LET scorer counted in the voxel, in eV per simulated primary times the plan's normalisation factor: the scaling of the Energy output.
+					# The LET of a region is sum(LET x LET_Weight) / sum(LET_Weight) over its voxels. Unlike Energy, a negative voxel is not set to 0.
+					# It is not the Energy output: the LET puts a whole step in one voxel, and leaves out what LET_Protons_Only and nuclear interactions leave out (see below).
+					# On its own it turns the LET scoring on. Refused with 4D_Dose_Accumulation, with Robustness_Mode and Scenario_selection Random, and with Beamlet_Mode.
 
 Densities_Output		False	# Enable/Disable the export of the density map (converted from the CT image). Default: False
 Materials_Output		False	# Enable/Disable the export of the map of materials (converted from the CT image). Default: False

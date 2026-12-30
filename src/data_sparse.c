@@ -23,6 +23,8 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #endif
 
 #include "include/data_sparse.h"
+#include <limits.h>
+#include <stdint.h>
 
 void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *scoring, plan_parameters *plan, VAR_SCORING *data, VAR_SCORING threshold){
 
@@ -225,7 +227,10 @@ VAR_DATA *import_Sparse_image(char *file_name, int *GridSize, VAR_DATA *VoxelLen
   // Read Header data
   DATA_Sparse_Header Header = Read_Sparse_Header(file_name);
 
-  if(Header.SimulationTimestamp == 0) return NULL;
+  if(Header.SimulationTimestamp == 0){
+    printf("\n Error: the sparse header \"%s\" is not valid, or has no SimulationDate.\n\n", file_name);
+    return NULL;
+  }
 
   if(Header.Beamlet_mode != 0){
     printf("Error: Unable to import Sparse file \"%s\" in Beamlet mode.\n", file_name);
@@ -233,6 +238,11 @@ VAR_DATA *import_Sparse_image(char *file_name, int *GridSize, VAR_DATA *VoxelLen
   }
   if(Header.ImageSize[0] <= 0 || Header.ImageSize[1] <= 0 || Header.ImageSize[2] <= 0){
     printf("\n Error: the three ImageSize values must > 0 in \"%s\".\n\n", file_name);
+    return NULL;
+  }
+  // The engine counts voxels with int. In double, the product itself can't overflow.
+  if((double)Header.ImageSize[0] * Header.ImageSize[1] * Header.ImageSize[2] > INT_MAX){
+    printf("\n Error: the image is too large in \"%s\".\n\n", file_name);
     return NULL;
   }
   if(Header.VoxelSpacing[0] <= 0.0 || Header.VoxelSpacing[1] <= 0.0 || Header.VoxelSpacing[2] <= 0.0){
@@ -265,10 +275,15 @@ VAR_DATA *import_Sparse_image(char *file_name, int *GridSize, VAR_DATA *VoxelLen
 	return NULL;
   }
 
-  uint32_t NonZeroVoxels, NbrContinuousValues, ReadVoxels, FirstIndex;
-  int NbrVoxels = Header.ImageSize[0]*Header.ImageSize[1]*Header.ImageSize[2];
+  uint32_t NonZeroVoxels, NbrContinuousValues, FirstIndex;
+  uint64_t ReadVoxels = 0;	// 64 bits: sums of two uint32_t can't overflow
+  uint32_t NbrVoxels = Header.ImageSize[0]*Header.ImageSize[1]*Header.ImageSize[2];
 
-  fread(&NonZeroVoxels, sizeof(uint32_t), 1, fid);
+  if(fread(&NonZeroVoxels, sizeof(uint32_t), 1, fid) != 1){
+	printf("Error: \"%s\" ends before its number of non-zero values.\n", file_path_bin);
+	fclose(fid);
+	return NULL;
+  }
   if(NonZeroVoxels > NbrVoxels){
 	printf("Error: Number of non-zero values must be lower than number of voxels in \"%s\".\n", file_path_bin);
 	fclose(fid);
@@ -276,24 +291,42 @@ VAR_DATA *import_Sparse_image(char *file_name, int *GridSize, VAR_DATA *VoxelLen
   }
 
   VAR_DATA *data = (VAR_DATA*)calloc(NbrVoxels, sizeof(VAR_DATA));
+  if(data == NULL){
+	printf("Error: not enough memory for the image \"%s\".\n", file_path_bin);
+	fclose(fid);
+	return NULL;
+  }
 
-  ReadVoxels = 0;
+  // An image without non-zero values has no block at all.
+  while(ReadVoxels < NonZeroVoxels){
+    if(fread(&NbrContinuousValues, sizeof(uint32_t), 1, fid) != 1 || fread(&FirstIndex, sizeof(uint32_t), 1, fid) != 1){
+	printf("Error: \"%s\" ends after %llu of its %u non-zero values.\n", file_path_bin, (unsigned long long)ReadVoxels, NonZeroVoxels);
+	fclose(fid);
+	free(data);
+	return NULL;
+    }
 
-  while(1){
-    fread(&NbrContinuousValues, sizeof(uint32_t), 1, fid);
-    ReadVoxels += NbrContinuousValues;
-
-    fread(&FirstIndex, sizeof(uint32_t), 1, fid);
-    if((FirstIndex+NbrContinuousValues) >= NbrVoxels){
+    if((uint64_t)FirstIndex + NbrContinuousValues > NbrVoxels){
 	printf("Error: Exceeds the maximum index in \"%s\".\n", file_path_bin);
 	fclose(fid);
 	free(data);
 	return NULL;
     }
 
-    fread(&data[FirstIndex], sizeof(float), NbrContinuousValues, fid);
+    if(fread(&data[FirstIndex], sizeof(float), NbrContinuousValues, fid) != NbrContinuousValues){
+	printf("Error: \"%s\" ends inside a block of %u values, after %llu of its %u non-zero values.\n", file_path_bin, NbrContinuousValues, (unsigned long long)ReadVoxels, NonZeroVoxels);
+	fclose(fid);
+	free(data);
+	return NULL;
+    }
+    ReadVoxels += NbrContinuousValues;
+  }
 
-    if(ReadVoxels >= NonZeroVoxels) break;
+  if(ReadVoxels != NonZeroVoxels || fgetc(fid) != EOF){
+	printf("Error: \"%s\" has more data than its %u non-zero values.\n", file_path_bin, NonZeroVoxels);
+	fclose(fid);
+	free(data);
+	return NULL;
   }
 
   fclose(fid);
@@ -382,7 +415,7 @@ DATA_Sparse_Header Read_Sparse_Header(char *file_name){
 
     else if(strcmp(read_token, "PlanName") == 0){
 	read_token = strtok(NULL, " \t=\r\n");
-	strcpy(Header.PlanName, read_token);
+	if(read_token != NULL) strcpy(Header.PlanName, read_token);	// a header cut off after the tag has no value
     }
 
     else if(strcmp(read_token, "ImageSize") == 0){
@@ -450,12 +483,12 @@ DATA_Sparse_Header Read_Sparse_Header(char *file_name){
 
     else if(strcmp(read_token, "BinaryFile") == 0){
 	read_token = strtok(NULL, " \t=\r\n");
-	strcpy(Header.BinaryFile, read_token);
+	if(read_token != NULL) strcpy(Header.BinaryFile, read_token);	// a header cut off after the tag has no value
     }
 
     else if(strcmp(read_token, "SimulationMode") == 0){
 	read_token = strtok(NULL, " \t=\r\n");
-	if(strcmp(read_token, "Beamlet") == 0) Header.Beamlet_mode = 1;
+	if(read_token != NULL && strcmp(read_token, "Beamlet") == 0) Header.Beamlet_mode = 1;
     }
 
     else if(strcmp(read_token, "NbrSpots") == 0){
