@@ -244,9 +244,11 @@ jobs:
           old="$(getconf DARWIN_USER_TEMP_DIR)"
           echo "job's own folder: ${RUNNER_TEMP:?}"
           echo "old folder: $old, $(find "$old" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') entries"
-          du -sk "$old"/* 2> "$RUNNER_TEMP/du_errors" > "$RUNNER_TEMP/sizes" || echo "du could not read everything: $(wc -l < "$RUNNER_TEMP/du_errors") errors"
-          awk '{ kb += $1 } END { printf "total %.1f GiB; the ten largest, in KiB:\n", kb / 1048576 }' "$RUNNER_TEMP/sizes"
-          sort -rn "$RUNNER_TEMP/sizes" | sed -n '1,10p'
+          # Not "$old"/*: with thousands of names that is longer than a command may be.
+          du -k -d 1 "$old" 2> "$RUNNER_TEMP/du_errors" > "$RUNNER_TEMP/sizes" || echo "du could not read everything: $(wc -l < "$RUNNER_TEMP/du_errors") errors"
+          [ -s "$RUNNER_TEMP/sizes" ] || { cat "$RUNNER_TEMP/du_errors"; echo "no sizes"; exit 1; }
+          echo "KiB, the whole folder first, then its ten largest:"
+          sort -rn "$RUNNER_TEMP/sizes" | sed -n '1,11p'
 
       - name: Test summary
         if: always()
