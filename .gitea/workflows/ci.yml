@@ -49,10 +49,18 @@ jobs:
           make -k test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
-            test_mixture_components test_nuclear_files_closed test_aperture test_scoring_grid test_grid_faces test_engine_memory
+            test_mixture_components test_nuclear_files_closed test_dvh test_aperture test_scoring_grid test_grid_faces test_engine_memory
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
+
+      # The sanitizer build is not what users run. Ubuntu's gcc adds checks to optimised builds that change what undefined C does.
+      - name: The engine as users build it (issue 235)
+        run: |
+          make MCsquare_portable
+          python3 tests/test_output_files.py ./MCsquare_portable
+          python3 tests/test_beamlet_fractions.py ./MCsquare_portable
+          python3 tests/test_damaged_data.py ./MCsquare_portable
 
   build-and-test:
     name: Build & Test (macOS ARM64)
@@ -153,6 +161,9 @@ jobs:
       - name: A density override with an imported 4DCT is refused (issue 211)
         run: python3 tests/test_overrides_4d.py ./MCsquare_arm64
 
+      - name: A result that can't be written ends the run with an error (issue 223)
+        run: python3 tests/test_output_files.py ./MCsquare_arm64
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
@@ -174,8 +185,14 @@ jobs:
       - name: The readers of nuclear data close their files (issue 194)
         run: make test_nuclear_files_closed
 
+      - name: A DVH counts more than 2^24 voxels (issue 223)
+        run: make test_dvh
+
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
+
+      - name: Several threads simulate exactly the number of primaries asked for (issue 145)
+        run: python3 tests/test_number_of_primaries.py ./MCsquare_arm64
 
       - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
         run: python3 tests/test_let_weight.py run ./MCsquare_arm64 20000 "$(mktemp -d)/case"

@@ -11,11 +11,12 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_ascii.h"
+#include "include/File_process.h"
 
 void export_dose_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
 
-  FILE *file = NULL;
-  file = fopen(file_name, "w");
+  FILE *file = Open_output_file(file_name, "w");
+  if(file == NULL) return;
 
   int i,j,k,index=0;
   for(i=1; i<=GridSize[2]; i++){
@@ -27,7 +28,7 @@ void export_dose_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
     }
   }
 
-  fclose(file);
+  Close_output_file(file, file_name);
 
   return;
 }
@@ -35,8 +36,8 @@ void export_dose_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
 
 void export_PG_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
 
-  FILE *file = NULL;
-  file = fopen(file_name, "w");
+  FILE *file = Open_output_file(file_name, "w");
+  if(file == NULL) return;
 
   int i,j,k,index=0;
   for(i=1; i<=GridSize[2]; i++){
@@ -48,7 +49,7 @@ void export_PG_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
     }
   }
 
-  fclose(file);
+  Close_output_file(file, file_name);
 
   return;
 }
@@ -56,8 +57,8 @@ void export_PG_ascii(char *file_name, int GridSize[3], VAR_SCORING *data){
 
 void export_PG_spectrum_ascii(char *file_name, int NumBin, VAR_DATA Binning, VAR_SCORING *data){
 
-  FILE *file = NULL;
-  file = fopen(file_name, "w");
+  FILE *file = Open_output_file(file_name, "w");
+  if(file == NULL) return;
 
   // One line per bin. There was one more, read from after the end of the spectrum (issue #191).
   int i;
@@ -65,7 +66,7 @@ void export_PG_spectrum_ascii(char *file_name, int NumBin, VAR_DATA Binning, VAR
     fprintf(file, "%f\t%f\n", i*Binning, data[i]);
   }
 
-  fclose(file);
+  Close_output_file(file, file_name);
 
   return;
 }

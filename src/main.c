@@ -119,7 +119,7 @@ int main(int argc, char *argv[]){
 
     if(config.Create_Ref_from_4DCT == 0){	
       if(config.Create_4DCT_from_Ref == 1){
-        ct = Read_CT_MHD(&config);		// Import reference image
+        if(Refuse_overrides_in_4D(&config, 0) == 0) ct = Read_CT_MHD(&config);		// Import reference image
         if(ct == NULL){
           Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;
@@ -286,6 +286,12 @@ int main(int argc, char *argv[]){
     free(mat);
   }
 
+  // A folder that can't take these maps can't take the dose either: stop before the simulation, not after it.
+  if(Check_output_files() != 0){
+    Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
+    return 1;
+  }
+
   //////////////////////
   // Start computation
   //////////////////////
@@ -339,27 +345,29 @@ int main(int argc, char *argv[]){
     strcat(file_path, "Robustness_scenarios.txt");
 
     FILE *file_hdl = NULL;
-    file_hdl = fopen(file_path, "w");
-    fprintf(file_hdl, "Robustness Parameters:\n");
-    fprintf(file_hdl, "----------------------\n");
-    fprintf(file_hdl, "Systematic Setup Error = %.3f %.3f %.3f cm\n", config.Systematic_Setup_Error[0], config.Systematic_Setup_Error[1], config.Systematic_Setup_Error[2]);
-    fprintf(file_hdl, "Random Setup Error = %.3f %.3f %.3f cm\n", config.Random_Setup_Error[0], config.Random_Setup_Error[1], config.Random_Setup_Error[2]);
-    fprintf(file_hdl, "Systematic Range Error = %.2f %%\n", config.Systematic_Range_Error);
-    if(config.Simu_4D_Mode == 1){
-      fprintf(file_hdl, "Systematic motion amplitude error = %.2f %%\n", config.Systematic_Amplitude_Error);
-      fprintf(file_hdl, "Random motion amplitude error = %.2f %%\n", config.Random_Amplitude_Error);
+    file_hdl = Open_output_file(file_path, "w");
+    if(file_hdl != NULL){
+      fprintf(file_hdl, "Robustness Parameters:\n");
+      fprintf(file_hdl, "----------------------\n");
+      fprintf(file_hdl, "Systematic Setup Error = %.3f %.3f %.3f cm\n", config.Systematic_Setup_Error[0], config.Systematic_Setup_Error[1], config.Systematic_Setup_Error[2]);
+      fprintf(file_hdl, "Random Setup Error = %.3f %.3f %.3f cm\n", config.Random_Setup_Error[0], config.Random_Setup_Error[1], config.Random_Setup_Error[2]);
+      fprintf(file_hdl, "Systematic Range Error = %.2f %%\n", config.Systematic_Range_Error);
+      if(config.Simu_4D_Mode == 1){
+        fprintf(file_hdl, "Systematic motion amplitude error = %.2f %%\n", config.Systematic_Amplitude_Error);
+        fprintf(file_hdl, "Random motion amplitude error = %.2f %%\n", config.Random_Amplitude_Error);
+      }
+      if(config.Dynamic_delivery == 1){
+        fprintf(file_hdl, "Systematic motion period error = %.2f %%\n", config.Systematic_Period_Error);
+        fprintf(file_hdl, "Random motion period error = %.2f %%\n", config.Random_Period_Error);
+      }
+      if(config.Scenario_selection == 1) fprintf(file_hdl, "Scenario selection: random sampling\n");
+      else if(config.Scenario_selection == 2) fprintf(file_hdl, "Scenario selection: reduced set of scenarios\n");
+      else fprintf(file_hdl, "Scenario selection: all combinations\n");
+      fprintf(file_hdl, "\n");
+      fprintf(file_hdl, "Uncertainty scenarios:\n");
+      fprintf(file_hdl, "----------------------\n");
     }
-    if(config.Dynamic_delivery == 1){
-      fprintf(file_hdl, "Systematic motion period error = %.2f %%\n", config.Systematic_Period_Error);
-      fprintf(file_hdl, "Random motion period error = %.2f %%\n", config.Random_Period_Error);
-    }
-    if(config.Scenario_selection == 1) fprintf(file_hdl, "Scenario selection: random sampling\n");
-    else if(config.Scenario_selection == 2) fprintf(file_hdl, "Scenario selection: reduced set of scenarios\n");
-    else fprintf(file_hdl, "Scenario selection: all combinations\n");
-    fprintf(file_hdl, "\n");
-    fprintf(file_hdl, "Uncertainty scenarios:\n");
-    fprintf(file_hdl, "----------------------\n");
-    fclose(file_hdl);
+    Close_output_file(file_hdl, file_path);
 
     double time_init = omp_get_wtime();
     printf("\nInitialization time: %f s \n\n", (time_init-time_start));
@@ -388,19 +396,21 @@ int main(int argc, char *argv[]){
     	strcpy(config.output_beamlet_suffix, "");
     	strcpy(config.output_robustness_suffix, "_Nominal");
 
-	file_hdl = fopen(file_path, "a");
-	fprintf(file_hdl, "Nominal: ");
-	fprintf(file_hdl, "Systematic_Setup(%.2f %.2f %.2f mm) ", 10*config.Current_Systematic_setup[0], 10*config.Current_Systematic_setup[1], 10*config.Current_Systematic_setup[2]);
-	fprintf(file_hdl, "Random_Setup(%.2f %.2f %.2f mm) ", 10*config.Current_Random_setup[0], 10*config.Current_Random_setup[1], 10*config.Current_Random_setup[2]);
-	fprintf(file_hdl, "Systematic_Range(%+.2f %%) ", config.Current_Range_error);
-	if(config.Simu_4D_Mode == 1) fprintf(file_hdl, "Motion_amplitude(%.1f %%) ", 100*config.Current_Breathing_amplitude);
-        if(config.Dynamic_delivery == 1){
-          fprintf(file_hdl, "Motion_period(%.1f %%) ", 100*config.Current_Breathing_period);
-          fprintf(file_hdl, "Start_delivery(%.1f %% period) ", 100*config.Current_init_delivery_points[0]);
-        }
-	fprintf(file_hdl, "\n");
+	file_hdl = Open_output_file(file_path, "a");
+	if(file_hdl != NULL){
+  	fprintf(file_hdl, "Nominal: ");
+  	fprintf(file_hdl, "Systematic_Setup(%.2f %.2f %.2f mm) ", 10*config.Current_Systematic_setup[0], 10*config.Current_Systematic_setup[1], 10*config.Current_Systematic_setup[2]);
+  	fprintf(file_hdl, "Random_Setup(%.2f %.2f %.2f mm) ", 10*config.Current_Random_setup[0], 10*config.Current_Random_setup[1], 10*config.Current_Random_setup[2]);
+  	fprintf(file_hdl, "Systematic_Range(%+.2f %%) ", config.Current_Range_error);
+  	if(config.Simu_4D_Mode == 1) fprintf(file_hdl, "Motion_amplitude(%.1f %%) ", 100*config.Current_Breathing_amplitude);
+          if(config.Dynamic_delivery == 1){
+            fprintf(file_hdl, "Motion_period(%.1f %%) ", 100*config.Current_Breathing_period);
+            fprintf(file_hdl, "Start_delivery(%.1f %% period) ", 100*config.Current_init_delivery_points[0]);
+          }
+  	fprintf(file_hdl, "\n");
 
-	fclose(file_hdl);
+	}
+	Close_output_file(file_hdl, file_path);
 	
 	if(config.Simu_4D_Mode == 1 && config.Dose_4D_Accumulation == 0){
 	  config.Simu_4D_Mode = 0;
@@ -444,5 +454,5 @@ int main(int argc, char *argv[]){
 
   Free_inputs(&config, ct, CT_phases, Fields, material, plan, &machine);
 
-  return 0;
+  return Check_output_files();
 }

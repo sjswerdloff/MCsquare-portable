@@ -31,6 +31,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 int File_exists(const char *FileName);
 int Directory_exists(const char *DirName);
 double get_units(char *str);
+const char *Shown(const char *token);
 int isUnsignedInt(char *str);
 int isInt(char *str);
 int isUnsignedFloat(char *str);
@@ -38,7 +39,12 @@ int isFloat(char *str);
 int isBoolean(char *str);
 unsigned int getBoolean(char *str);
 void CreateDir(char *DirName);
-int myCopyFile(char *to, char *from);
+int Append_file(FILE *fd_to, const char *from);
+FILE *Open_output_file(const char *path, const char *mode);
+int Close_output_file(FILE *file, const char *path);
+void Report_output_failure(const char *path, const char *reason);
+int Count_output_failures(void);
+int Check_output_files(void);
 void str_replace(char *search , char *replace , char *subject);
 
 #endif

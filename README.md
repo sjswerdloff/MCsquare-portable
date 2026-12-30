@@ -132,7 +132,10 @@ python3 tests/test_scenario_phases.py ./MCsquare_portable
 python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
+python3 tests/test_output_files.py ./MCsquare_portable
+python3 tests/test_damaged_data.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
+python3 tests/test_number_of_primaries.py ./MCsquare_portable
 python3 tests/test_let_weight.py run ./MCsquare_portable
 ```
 
@@ -180,6 +183,14 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   out itself, so it was subtracted twice: right up to about 40 MeV, 8 to 11% too low at 200 MeV, and the beam went too
   deep behind them. The tables are now Geant4's total stopping power. See `validation/stopping_power/REPORT.md`.
   Phosphorus had an electron density 17% too low, which matters only where phosphorus is used on its own.
+- **Damaged nuclear data and beam models** (`tests/test_damaged_data.py`). A file that was cut short, or in which a line was
+  missing, could give another dose with exit code 0, or make the engine read outside its tables. The engine now refuses it and
+  says what is wrong: every table must be complete, and the nuclear data must go up to 250 MeV (the elastic data of copper to
+  150 MeV, where the shipped file ends). A beam model needs at least two energies. One with Windows line ends is now read; it
+  used to be taken for the old format. A wrong number that is possible can't be noticed.
+  **If your beam model is now refused** because it has more rows than it says: the engine used to leave out the last rows, so
+  the highest energies. Correct the number above the table. The `BDL_default_DN_RangeShifter.txt` of OpenTPS is such a file:
+  it says 26 energies and has 27.
 - **Titanium in Ti-6Al-4V** (`make test_mixture_components`). A wrong label gave the alloy's titanium iron's nuclear data, and
   titanium's own were calcium's, unscaled (ICRU 63 has no titanium). The label is corrected and titanium's cross
   sections are worked out from calcium's and iron's. The engine now warns when the label and the name of a mixture's
@@ -231,12 +242,34 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
   spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
-- **Density overrides with an imported 4DCT** (`tests/test_overrides_4d.py`). A structure's density override was applied only
-  to the image in `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit
-  code 0. A mask fits one image and the engine does not move it to the other phases, so it now refuses an override together
-  with an imported 4DCT. Structures without an override are used as before.
+- **Image and structure headers** (`tests/test_image_files.py`). Big-endian data (`ElementByteOrderMSB` or
+  `BinaryDataByteOrderMSB` `True`) were read as little-endian and simulated: they are now refused. A structure file name of
+  50 characters or more was written past the end of its buffer: any name now fits. A sparse structure whose header was cut
+  off was skipped as a file of notes, and its DVH was missing: it is now refused, and a text file that is skipped gets a
+  warning. A structure without voxels got a DVH of `nan`: it now gets a warning, and a DVH file that says so and has no
+  curve. If it has a density override, the run is refused: the override used to do nothing, without a message.
+- **Density overrides in 4D** (`tests/test_overrides_4d.py`). A structure's density override was applied only to the image in
+  `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
+  made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D
+  mode. Structures without an override are used as before.
+- **Results that can't be written** (`tests/test_output_files.py`). An output file that couldn't be opened crashed the run. One
+  that couldn't be written to its end, on a full disk for example, was left short, with no message and exit code 0. Merging
+  the files of the beamlets on a full disk never ended, and beamlets that couldn't be merged were deleted. The engine now
+  names each file that failed, still writes the others, and ends with exit code 1. In beamlet mode with
+  `Beamlet_Parallelization`, the sparse LET is now also merged if it is the only sparse output.
+- **Beamlets calculated in parallel, on Ubuntu** (`tests/test_output_files.py`). With `Beamlet_Parallelization`, normal builds lost
+  the output folder from the path of each beamlet, so there was no merged result. The path was printed into itself, which C
+  leaves undefined.
+- **Beamlets in one sparse file** (`tests/test_output_files.py`). In beamlet mode without `Beamlet_Parallelization`, a plan name
+  with a space, `=` or `#` left only the last beamlet in the file. The header still gave the number of all spots, and the exit
+  code was 0. The name no longer matters. If a beamlet can't be written, no other is added after it.
+- **Counts of a DVH** (`make test_dvh`). They stopped at 2^24, 16.8 million voxels in one bin. Smaller structures get the same
+  DVH as before. A structure with a dose that is not a number gets a DVH file that says so, without a curve.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
+- **Number of primaries** (`tests/test_number_of_primaries.py`). With several threads the engine could simulate a few groups of
+  primaries more than asked: up to 240 instead of 160 in the test. The dose was divided by the number really simulated, so
+  it was right. The number is now exact: the one asked for, rounded up to whole groups in each batch.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its
   map and ended with exit code 0. It now ends with an error and exit code 1.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of

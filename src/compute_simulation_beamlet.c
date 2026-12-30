@@ -16,6 +16,8 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
 
+  int Failures_before = Count_output_failures();
+
   int spotID;
 
   int tot_phases;
@@ -358,7 +360,8 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      // Never print a string into itself: C leaves the result undefined, and gcc on Ubuntu lost the output folder (issue #235).
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_Energy");
 	      strcat(file_path, config->output_robustness_suffix);
@@ -380,7 +383,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_Dose");
 	      strcat(file_path, config->output_robustness_suffix);
@@ -402,7 +405,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_LET");
 	      strcat(file_path, config->output_robustness_suffix);
@@ -445,8 +448,11 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 
   #pragma omp barrier
 
-  if(config->Energy_Sparse_Output == 1 || config->Dose_Sparse_Output == 1){
+  if(config->Energy_Sparse_Output == 1 || config->Dose_Sparse_Output == 1 || config->LET_Sparse_Output == 1){
 
+    int Merged = 1;
+    // A beamlet that was cut short looks whole once it is merged, and moves the data of all beamlets after it.
+    int Incomplete = Count_output_failures() > Failures_before;
     char InPath[PATH_SIZE], InFile[PATH_SIZE], OutPath[PATH_SIZE];
 
     if(config->Simu_4D_Mode == 0 || config->Dose_4D_Accumulation == 1) tot_phases = 1;
@@ -467,24 +473,37 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_Energy%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_Energy%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Incomplete){
+	  Report_output_failure(OutPath, "the files of its beamlets are not complete, so they were not merged");
+	  Merged = 0;
+	}
+	else if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
       if(config->Dose_Sparse_Output == 1){
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_Dose%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_Dose%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Incomplete){
+	  Report_output_failure(OutPath, "the files of its beamlets are not complete, so they were not merged");
+	  Merged = 0;
+	}
+	else if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
       if(config->LET_Sparse_Output == 1){
         sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
         sprintf(InFile, "Sparse_LET%s%s.txt", config->output_robustness_suffix, config->output_4D_suffix);
         sprintf(OutPath, "%sSparse_LET%s%s.txt", config->Output_Directory, config->output_robustness_suffix, config->output_4D_suffix);
-	Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath);
+	if(Incomplete){
+	  Report_output_failure(OutPath, "the files of its beamlets are not complete, so they were not merged");
+	  Merged = 0;
+	}
+	else if(Merge_Sparse_Files(InPath, InFile, config->TotalNbrSpots, OutPath) != 0) Merged = 0;
       }
     }
     
     sprintf(InPath, "%stmp/Beamlet_", config->Output_Directory);
-    Remove_temporary_folders(InPath, config->TotalNbrSpots);
+    if(Merged == 1) Remove_temporary_folders(InPath, config->TotalNbrSpots);
+    else printf("\n Warning: the files of the beamlets that were not merged are still in \"%stmp\".\n\n", config->Output_Directory);
   
     
   }

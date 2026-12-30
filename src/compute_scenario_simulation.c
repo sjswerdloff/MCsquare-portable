@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_scenario_simulation.h"
+#include "include/File_process.h"
 
 
 void Scenarios_selection_all(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields, char *file_path, enum Scenario_selection_shape Selection_shape){
@@ -86,9 +87,11 @@ void Scenarios_selection_all(DATA_config *config, Materials *material, DATA_CT *
 
           // log
           sprintf(config->output_robustness_suffix, "_Scenario_%d-%d", config->Current_scenario, config->TotalNumScenarios);
-          file_hdl = fopen(file_path, "a");
-          fprintf(file_hdl, "Scenario (%d/%d): Systematic_Setup(%.3f %.3f %.3f mm) Random_Setup(%.3f %.3f %.3f mm) Systematic_Range(%.2f %%)\n", config->Current_scenario, config->TotalNumScenarios, 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2], 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2], config->Current_Range_error);
-          fclose(file_hdl);
+          file_hdl = Open_output_file(file_path, "a");
+          if(file_hdl != NULL){
+            fprintf(file_hdl, "Scenario (%d/%d): Systematic_Setup(%.3f %.3f %.3f mm) Random_Setup(%.3f %.3f %.3f mm) Systematic_Range(%.2f %%)\n", config->Current_scenario, config->TotalNumScenarios, 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2], 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2], config->Current_Range_error);
+          }
+          Close_output_file(file_hdl, file_path);
 
           // run simulation
           Scenario_simulation(config, material, ct, CT_phases, plan, machine, Fields);
@@ -164,9 +167,11 @@ void Scenarios_selection_reduced(DATA_config *config, Materials *material, DATA_
 
         // log
         sprintf(config->output_robustness_suffix, "_Scenario_%d-%d", config->Current_scenario, config->TotalNumScenarios);
-        file_hdl = fopen(file_path, "a");
-        fprintf(file_hdl, "Scenario (%d/%d): Systematic_Setup(%.3f %.3f %.3f mm) Random_Setup(%.3f %.3f %.3f mm) Systematic_Range(%.2f %%)\n", config->Current_scenario, config->TotalNumScenarios, 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2], 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2], config->Current_Range_error);
-        fclose(file_hdl);
+        file_hdl = Open_output_file(file_path, "a");
+        if(file_hdl != NULL){
+          fprintf(file_hdl, "Scenario (%d/%d): Systematic_Setup(%.3f %.3f %.3f mm) Random_Setup(%.3f %.3f %.3f mm) Systematic_Range(%.2f %%)\n", config->Current_scenario, config->TotalNumScenarios, 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2], 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2], config->Current_Range_error);
+        }
+        Close_output_file(file_hdl, file_path);
 
         // run simulation
         Scenario_simulation(config, material, ct, CT_phases, plan, machine, Fields);
@@ -281,21 +286,23 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
       // Simulation
       sprintf(config->output_robustness_suffix, "_Scenario_%d-%d", config->Current_scenario, config->TotalNumScenarios);
 	    
-      file_hdl = fopen(file_path, "a");
-      fprintf(file_hdl, "Scenario (%d/%d): ", config->Current_scenario, config->TotalNumScenarios);
-      fprintf(file_hdl, "Systematic_Setup(%.2f %.2f %.2f mm) ", 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2]);
-      fprintf(file_hdl, "Random_Setup(%.2f %.2f %.2f mm) ", 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2]);
-      fprintf(file_hdl, "Systematic_Range(%+.2f %%) ", config->Current_Range_error);
-      if(config->Simu_4D_Mode == 1) fprintf(file_hdl, "Motion_amplitude(%.1f %%) ", 100*config->Current_Breathing_amplitude);
-      if(config->Simu_4D_Mode == 1 && config->Dose_4D_Accumulation == 0) fprintf(file_hdl, "4D_phase(%.1d) ", config->Current_4D_phase+1);
-      if(config->Dynamic_delivery == 1){
-        fprintf(file_hdl, "Motion_period(%.1f s) ", config->Current_Breathing_period);
-        fprintf(file_hdl, "Start_delivery(");
-        for(f=0;f<plan->NumberOfFields;f++) fprintf(file_hdl, "%.1f%% ", 100*config->Current_init_delivery_points[f]);
-        fprintf(file_hdl, "period) ");
+      file_hdl = Open_output_file(file_path, "a");
+      if(file_hdl != NULL){
+        fprintf(file_hdl, "Scenario (%d/%d): ", config->Current_scenario, config->TotalNumScenarios);
+        fprintf(file_hdl, "Systematic_Setup(%.2f %.2f %.2f mm) ", 10*config->Current_Systematic_setup[0], 10*config->Current_Systematic_setup[1], 10*config->Current_Systematic_setup[2]);
+        fprintf(file_hdl, "Random_Setup(%.2f %.2f %.2f mm) ", 10*config->Current_Random_setup[0], 10*config->Current_Random_setup[1], 10*config->Current_Random_setup[2]);
+        fprintf(file_hdl, "Systematic_Range(%+.2f %%) ", config->Current_Range_error);
+        if(config->Simu_4D_Mode == 1) fprintf(file_hdl, "Motion_amplitude(%.1f %%) ", 100*config->Current_Breathing_amplitude);
+        if(config->Simu_4D_Mode == 1 && config->Dose_4D_Accumulation == 0) fprintf(file_hdl, "4D_phase(%.1d) ", config->Current_4D_phase+1);
+        if(config->Dynamic_delivery == 1){
+          fprintf(file_hdl, "Motion_period(%.1f s) ", config->Current_Breathing_period);
+          fprintf(file_hdl, "Start_delivery(");
+          for(f=0;f<plan->NumberOfFields;f++) fprintf(file_hdl, "%.1f%% ", 100*config->Current_init_delivery_points[f]);
+          fprintf(file_hdl, "period) ");
+        }
+        fprintf(file_hdl, "\n");
       }
-      fprintf(file_hdl, "\n");
-      fclose(file_hdl);
+      Close_output_file(file_hdl, file_path);
 
       Scenario_simulation(config, material, ct, CT_phases, plan, machine, Fields);
 
