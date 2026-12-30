@@ -133,6 +133,12 @@ test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -o test_finished_lane_bin
 	./test_finished_lane_bin
 
+# Regression test for issue #188: a point gets its own voxel of a separate scoring grid, or none. With the address
+# sanitizer too: the defect was an index one past the last voxel.
+test_scoring_grid : tests/test_scoring_grid.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_scoring_grid.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_scoring_grid_bin
+	./test_scoring_grid_bin
+
 # Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
 # interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
 test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)

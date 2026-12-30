@@ -101,32 +101,29 @@ void get_scoring_index(DATA_Scoring *scoring, VAR_COMPUTE *v_x, VAR_COMPUTE *v_y
 
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
-      v_index[i] = 	(int)floor( (scoring->Length[0]-v_x[i]+scoring->Offset[0]) / scoring->VoxelLength[0] ) 
-			+ scoring->GridSize[0] * (int)floor( (v_y[i]-scoring->Offset[1]) / scoring->VoxelLength[1] ) 
-			+ scoring->GridSize[0] * scoring->GridSize[1] * (int)floor( (v_z[i]-scoring->Offset[2]) / scoring->VoxelLength[2] );
-  }
-
-    #pragma omp simd
-  for (int i = 0; i < VLENGTH; i++) {
-    if(v_x[i] < scoring->Offset[0] || v_y[i] < scoring->Offset[1] || v_z[i] < scoring->Offset[2] || 
-    	 v_x[i] > scoring->Grid_end[0] || v_y[i] > scoring->Grid_end[1] || v_z[i] > scoring->Grid_end[2] ||
-    	 v_index[i] < 0 || v_index[i] > scoring->Nbr_voxels) v_index[i] = -1;
+      v_index[i] = get_single_scoring_index(scoring, v_x[i], v_y[i], v_z[i]);
   }
   
 }
 
 
+// The voxel of the scoring grid that holds a point, or -1 if none does.
 int get_single_scoring_index(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_COMPUTE position_y, VAR_COMPUTE position_z){
   
-  if(position_x < scoring->Offset[0] || position_y < scoring->Offset[1] || position_z < scoring->Offset[2] || position_x > scoring->Grid_end[0] || position_y > scoring->Grid_end[1] || position_z > scoring->Grid_end[2]) return -1;
+  // Written so that a position that is not a number counts as outside too: finished lanes hold such positions, and
+  // converting one to int is undefined.
+  if(!(position_x >= scoring->Offset[0] && position_y >= scoring->Offset[1] && position_z >= scoring->Offset[2] &&
+       position_x <= scoring->Grid_end[0] && position_y <= scoring->Grid_end[1] && position_z <= scoring->Grid_end[2])) return -1;
 
-   int index = 	(int)floor( (scoring->Length[0]-position_x+scoring->Offset[0]) / scoring->VoxelLength[0] ) 
-			+ scoring->GridSize[0] * (int)floor( (position_y-scoring->Offset[1]) / scoring->VoxelLength[1] ) 
-			+ scoring->GridSize[0] * scoring->GridSize[1] * (int)floor( (position_z-scoring->Offset[2]) / scoring->VoxelLength[2] );
+  int IDx = (int)floor( (scoring->Length[0]-position_x+scoring->Offset[0]) / scoring->VoxelLength[0] );
+  int IDy = (int)floor( (position_y-scoring->Offset[1]) / scoring->VoxelLength[1] );
+  int IDz = (int)floor( (position_z-scoring->Offset[2]) / scoring->VoxelLength[2] );
 
-  if(index >= scoring->Nbr_voxels) return -1;	// >=: a point on the far z face must not reach one past the last voxel
+  // A point on a face, or rounded onto it, can come out one past the end of its axis: in the sum below that would be
+  // a voxel of the next row or slice, or one past the last voxel.
+  if(IDx < 0 || IDy < 0 || IDz < 0 || IDx >= scoring->GridSize[0] || IDy >= scoring->GridSize[1] || IDz >= scoring->GridSize[2]) return -1;
 
-  return index;
+  return IDx + scoring->GridSize[0] * IDy + scoring->GridSize[0] * scoring->GridSize[1] * IDz;
   
 }
 

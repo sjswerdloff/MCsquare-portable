@@ -49,7 +49,7 @@ jobs:
           make -k test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
-            test_mixture_components test_aperture test_engine_memory
+            test_mixture_components test_aperture test_engine_memory test_scoring_grid
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
@@ -104,6 +104,9 @@ jobs:
 
       - name: A finished particle does not score again (issue #141)
         run: make test_finished_lane
+
+      - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
+        run: make test_scoring_grid
 
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
