@@ -33,17 +33,25 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
     
     DATA_Struct *Struct = &config->StructList->Structs[i];
 
-    // A DVH is a percentage of the structure's volume: without a voxel it is 0/0. It was written as 4096 lines of
-    // "nan" (issue #212). A file of zeros would say that no part of the structure got any dose, which is not known.
-    if(Struct->N_Index == 0){
-      printf("\n Warning: the structure \"%s\" has no voxel: its DVH is not defined, and no DVH file is written for it.\n\n", Struct->Name);
-      continue;
-    }
-
     int Length = snprintf(DVH_file_path, sizeof(DVH_file_path), "%sDVH_%s%s%s%s%s.txt", config->Output_Directory, Struct->Name,
                           config->output_robustness_suffix, config->output_beamlet_suffix, config->output_4D_suffix, config->output_beams_suffix);
     if(Length < 0 || (size_t)Length >= sizeof(DVH_file_path)){
       printf("\n Error: the path of the DVH file of the structure \"%s\" is too long: no DVH file is written for it.\n\n", Struct->Name);
+      continue;
+    }
+
+    // A DVH is a percentage of the structure's volume: without a voxel it is 0/0. It was written as 4096 lines of
+    // "nan" (issue #212). A file of zeros would say that no part of the structure got any dose, which is not known. The
+    // file is still written, without a curve: the DVH of an earlier run in this folder must not stay beside the new dose.
+    if(Struct->N_Index == 0){
+      printf("\n Warning: the structure \"%s\" has no voxel: its DVH is not defined, and its DVH file has no curve.\n\n", Struct->Name);
+      FILE *file = fopen(DVH_file_path, "w");
+      if(file == NULL){
+        printf("\n Error: unable to write the DVH file \"%s\": %s.\n\n", DVH_file_path, strerror(errno));
+        continue;
+      }
+      fprintf(file, "# not defined: the structure \"%s\" has no voxel\n", Struct->Name);
+      fclose(file);
       continue;
     }
 

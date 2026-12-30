@@ -235,7 +235,8 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   `BinaryDataByteOrderMSB` `True`) were read as little-endian and simulated: they are now refused. A structure file name of
   50 characters or more was written past the end of its buffer: any name now fits. A sparse structure whose header was cut
   off was skipped as a file of notes, and its DVH was missing: it is now refused, and a text file that is skipped gets a
-  warning. A structure without voxels got a DVH of `nan`: it now gets a warning and no DVH file.
+  warning. A structure without voxels got a DVH of `nan`: it now gets a warning, and a DVH file that says so and has no
+  curve. If it has a density override, the run is refused: the override used to do nothing, without a message.
 - **Density overrides in 4D** (`tests/test_overrides_4d.py`). A structure's density override was applied only to the image in
   `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
   made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D

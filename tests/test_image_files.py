@@ -113,13 +113,16 @@ def ct_is(mask: list[int] | None = None, name: str = "Densities.raw") -> Check:
     return check
 
 
-def dvh_is(mask: list[int] | None, names: tuple[str, ...] = ("DVH_box.txt",)) -> Check:
-    """Only these DVHs were written, and each is that of the dose map in the mask, or where there is dose if it is None."""
+def dvh_is(mask: list[int] | None, names: tuple[str, ...] = ("DVH_box.txt",), also: tuple[str, ...] = ()) -> Check:
+    """Only these DVHs were written, and each is that of the dose map in the mask, or where there is dose if it is None.
+
+    The files `also` may be there too, and aren't read.
+    """
 
     def check(out: str, _: str) -> list[str]:
         written = tuple(sorted(f for f in os.listdir(out) if f.startswith("DVH_")))
-        if written != names:
-            return [f"DVH files {written}, expected {names}"]
+        if written != tuple(sorted(names + also)):
+            return [f"DVH files {written}, expected {names + also}"]
         dose = read(out, "Dose.raw")
         inside = [dose[i] for i in range(VOXELS) if (mask[i] if mask else dose[i] > 0)]
         bins = [0] * DVH_BINS
@@ -173,6 +176,16 @@ def no_dvh_but_a_dose(out: str, _: str) -> list[str]:
     """The run ended with its dose map, and without a DVH."""
     files = os.listdir(out)
     return [] if "Dose.raw" in files and not any(f.startswith("DVH") for f in files) else [f"files written: {files}"]
+
+
+def dvh_has_no_curve(out: str, _: str) -> list[str]:
+    """The run ended with its dose map, and the DVH file of the structure `none` says that it has no voxel."""
+    files = {f for f in os.listdir(out) if f.startswith("DVH")}
+    if files != {"DVH_none.txt"} or not os.path.exists(os.path.join(out, "Dose.raw")):
+        return [f"files written: {os.listdir(out)}"]
+    text = case.read_text(os.path.join(out, "DVH_none.txt"))
+    wanted = '# not defined: the structure "none" has no voxel\n'
+    return [] if text == wanted else [f"DVH_none.txt has {len(text.splitlines())} lines, first: {text[:60]!r}"]
 
 
 CT = image("CT", HU)
@@ -370,10 +383,18 @@ def header_cases() -> dict[str, Case]:
     cases["notes: skipped with a warning"] = Case(CT | image("structs/box", BOX) | NOTES, not_an_image, config=DVH, check=dvh_is(BOX))
 
     nothing = image("structs/none", [0] * VOXELS)
-    cases["no voxel: MHD structure, DVH"] = Case(CT | nothing, no_voxel, config=DVH, check=no_dvh_but_a_dose)
-    cases["no voxel: sparse structure, DVH"] = Case(CT | sparse("structs/none", []), no_voxel, config=DVH, check=no_dvh_but_a_dose)
+    cases["no voxel: MHD structure, DVH"] = Case(CT | nothing, no_voxel, config=DVH, check=dvh_has_no_curve)
+    cases["no voxel: sparse structure, DVH"] = Case(CT | sparse("structs/none", []), no_voxel, config=DVH, check=dvh_has_no_curve)
     cases["no voxel: beside a structure with voxels"] = Case(
-        CT | nothing | image("structs/box", BOX), no_voxel, config=DVH, check=dvh_is(BOX)
+        CT | nothing | image("structs/box", BOX), no_voxel, config=DVH, check=dvh_is(BOX, also=("DVH_none.txt",))
+    )
+    # The curve of an earlier run in the same folder, when the structure had voxels, must not stay beside the new dose.
+    earlier = {"out/DVH_none.txt": "".join(f"{(i + 1) / 40.96:f}\t96.796875\n" for i in range(DVH_BINS)).encode()}
+    cases["no voxel: the DVH of an earlier run is replaced"] = Case(
+        CT | nothing | earlier, no_voxel, config=DVH, check=dvh_has_no_curve
+    )
+    cases["no voxel: override"] = Case(
+        CT | image("structs/none", [0] * VOXELS, extra=OVERRIDE), 'the structure "none" has a density override, but no voxel', True
     )
 
     # Settings with three values, each ended by the end of its line: unsigned integers, unsigned reals and reals.

@@ -210,6 +210,7 @@ static int Check_struct_grid(DATA_Struct *Struct, const char *GridName, int Grid
 
 
 // Checks the structures that are used: an override changes the CT, and a DVH reads the dose. Returns 1 to refuse the run.
+// An override without a voxel changes nothing: the dose was calculated without it, without a word (issue #223).
 int Check_struct_grids(DATA_config *config, DATA_CT *ct){
 
   if(config->StructList == NULL) return 0;
@@ -220,6 +221,10 @@ int Check_struct_grids(DATA_config *config, DATA_CT *ct){
   int i;
   for(i=0; i<config->StructList->Nbr_Structs; i++){
     DATA_Struct *Struct = &config->StructList->Structs[i];
+    if(Struct->Override != 0 && Struct->N_Index == 0){
+      printf("\n Error: the structure \"%s\" has a density override, but no voxel: the dose would be calculated without the override.\n\n", Struct->Name);
+      return 1;
+    }
     if(Struct->Override != 0 || (config->Compute_DVH == 1 && DoseOnCT)){
       if(Check_struct_grid(Struct, "CT", ct->GridSize, ct->VoxelLength, ct->Origin) != 0) return 1;
     }
