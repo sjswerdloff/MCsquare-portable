@@ -36,7 +36,7 @@ peer reviewed.
 | Platform | Compiler | Status |
 |---|---|---|
 | Linux x86-64 | GCC with OpenMP | Built and tested in CI on every pull request (Ubuntu 24.04) |
-| macOS on Apple Silicon (arm64) | Apple clang + Homebrew `libomp` | Built and smoke-tested in CI on every pull request |
+| macOS on Apple Silicon (arm64) | Apple clang + Homebrew `libomp` | Built and tested on the development server's CI; not in the GitHub CI |
 | macOS on Apple Silicon (arm64) | Homebrew GCC (`gcc-15`) | Builds and runs the smoke test; not run in CI |
 | Windows x86-64 | MinGW-w64 GCC (MSYS2 UCRT64) | Built and smoke-tested on the development server's CI; not in the GitHub CI |
 
@@ -136,9 +136,9 @@ The validation and analysis tools under `validation/` have their own tests, run 
 uv run --project validation --frozen --with scipy==1.18.1 python -m pytest validation/tests
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of these on Ubuntu 24.04, and the build and smoke test on macOS.
-The workflows under `.gitea/` belong to the development server that produced the validation runs; they
-are kept as the record of how each result was made and do not run here.
+CI on GitHub (`.github/workflows/ci.yml`) runs all of these on Ubuntu 24.04. The workflows under `.gitea/`
+run on the development server, where macOS and Windows are tested before a change comes to GitHub. They also
+show how the validation results were made.
 
 ## Differences from upstream
 
