@@ -133,6 +133,7 @@ python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
 python3 tests/test_output_files.py ./MCsquare_portable
+python3 tests/test_damaged_data.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 python3 tests/test_number_of_primaries.py ./MCsquare_portable
 python3 tests/test_let_weight.py run ./MCsquare_portable
@@ -182,6 +183,14 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   out itself, so it was subtracted twice: right up to about 40 MeV, 8 to 11% too low at 200 MeV, and the beam went too
   deep behind them. The tables are now Geant4's total stopping power. See `validation/stopping_power/REPORT.md`.
   Phosphorus had an electron density 17% too low, which matters only where phosphorus is used on its own.
+- **Damaged nuclear data and beam models** (`tests/test_damaged_data.py`). A file that was cut short, or in which a line was
+  missing, could give another dose with exit code 0, or make the engine read outside its tables. The engine now refuses it and
+  says what is wrong: every table must be complete, and the nuclear data must go up to 250 MeV (the elastic data of copper to
+  150 MeV, where the shipped file ends). A beam model needs at least two energies. One with Windows line ends is now read; it
+  used to be taken for the old format. A wrong number that is possible can't be noticed.
+  **If your beam model is now refused** because it has more rows than it says: the engine used to leave out the last rows, so
+  the highest energies. Correct the number above the table. The `BDL_default_DN_RangeShifter.txt` of OpenTPS is such a file:
+  it says 26 energies and has 27.
 - **Titanium in Ti-6Al-4V** (`make test_mixture_components`). A wrong label gave the alloy's titanium iron's nuclear data, and
   titanium's own were calcium's, unscaled (ICRU 63 has no titanium). The label is corrected and titanium's cross
   sections are worked out from calcium's and iron's. The engine now warns when the label and the name of a mixture's

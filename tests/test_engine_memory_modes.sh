@@ -29,6 +29,7 @@ python3 tests/test_image_files.py "$engine"
 python3 tests/test_4d_inputs.py "$engine"
 python3 tests/test_overrides_4d.py "$engine"
 python3 tests/test_output_files.py "$engine"
+python3 tests/test_damaged_data.py "$engine"
 python3 tests/test_let_weight.py run "$engine" 20000 "$work/let_weight"
 
 mkdir "$work/gammas"
