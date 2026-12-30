@@ -32,6 +32,10 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
   The engine draws every angle from that table, so copper scatters 2.2 to 2.6 times as often beyond 7.5 degrees as
   Geant4 does, also below 150 MeV. Copper's inelastic cross section is fine: within 3% of Geant4 from 100 to 250 MeV.
 
+**Correction, 30 December 2026 (cora-2f1e43dc, review of #184): do not scale the elastic part by 1.126.** Elastic scattering
+grows faster with A than that: use a value between calcium's and iron's. Part B below stands for the inelastic part
+only. What was done: `validation/titanium/REPORT.md`.
+
 **B. Titanium: calcium's cross sections, inelastic and elastic, scaled by (A_Ti/A_Ca)^(2/3) = 1.126. By the plan's
 own limit this preference is "not robust"; I think it stands, for the reasons in the second point.**
 
@@ -176,10 +180,8 @@ own limit this preference is "not robust"; I think it stands, for the reasons in
    no data above 150 MeV. A table rebuilt to Geant4's values beyond 5 degrees would be the candidate to test.
 2. `Materials/Brass/G4_Stop_Pow.dat` moves the range behind brass by millimetres. Five more materials, Ti-6Al-4V among them, have
    the same fault in their files: issue #176.
-3. Titanium: calcium's tables with **both** the inelastic and the elastic cross section times 1.126, the alloy's two
-   labels corrected in the same change, then the rod in water against TOPAS (#170), looking at the scatter beside
-   the rod as well as the range: the alloy's elastic scattering will still be further from Geant4 than it is today.
-   The alloy's stopping power (#176) has to be corrected first, or the rod will show that instead.
+3. Titanium: done, see `validation/titanium/REPORT.md` (#170, #176). The recommendation that stood here, to scale the elastic
+   part by 1.126 too, was wrong.
 4. Iron's inelastic table above 170 MeV is in issue #177 too.
 
 ## Reproduce

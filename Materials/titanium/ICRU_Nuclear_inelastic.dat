@@ -1,4 +1,4 @@
-# Titanium is not in ICRU 63: calcium's data, every Cross_section x 1.1257 (validation/titanium/scale_from_calcium.py)
+# Titanium is not in ICRU 63: calcium's data, every Cross_section x 1.1257 (validation/titanium/make_titanium.py)
 Energy 5 			# in MeV 
 Cross_section 0.050949 		# in barn
 

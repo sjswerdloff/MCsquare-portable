@@ -170,8 +170,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   deep behind them. The tables are now Geant4's total stopping power. See `validation/stopping_power/REPORT.md`.
   Phosphorus had an electron density 17% too low, which matters only where phosphorus is used on its own.
 - **Titanium in Ti-6Al-4V** (`make test_mixture_components`). A wrong label gave the alloy's titanium iron's nuclear data, and
-  titanium's own were calcium's, unscaled (ICRU 63 has no titanium). The label is corrected and the cross sections are
-  scaled by A^(2/3). The engine now warns when the label and the name of a mixture's component disagree. The effect on
+  titanium's own were calcium's, unscaled (ICRU 63 has no titanium). The label is corrected and titanium's cross
+  sections are worked out from calcium's and iron's. The engine now warns when the label and the name of a mixture's
+  component disagree. Prompt gammas from titanium now use calcium's lines, not iron's; neither is right. The effect on
   dose is below 1% at 200 MeV; scatter behind the alloy stays 16% below TOPAS 20 to 50 mm from the axis. See
   `validation/titanium/REPORT.md`.
 - **Energy of prompt gammas** (`make test_prompt_gamma`; only with `Score_PromptGammas True`, the dose is not affected).
