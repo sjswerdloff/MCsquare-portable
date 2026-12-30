@@ -122,7 +122,7 @@ libomp on macOS:
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
-     test_prompt_gamma test_mixture_components test_scoring_grid
+     test_prompt_gamma test_mixture_components test_scoring_grid test_nuclear_files_closed
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
