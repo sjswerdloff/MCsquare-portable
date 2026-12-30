@@ -377,8 +377,16 @@ VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength
   else if(header->ElementType == MET_INT) for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((int*)buffer)[i];
   else for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((short*)buffer)[i];
   free(buffer);
-
   fclose(file_raw);
+
+  for(i=0; i<NumValues; i++){
+    if(!isfinite(data[i])){
+      printf("\n Error: \"%s\" holds a value that is not a finite number (value %zu).\n\n", file_raw_path, i+1);
+      free(data);
+      return NULL;
+    }
+  }
+
   return data;
 }
 

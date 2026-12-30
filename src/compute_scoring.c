@@ -128,6 +128,18 @@ int get_single_scoring_index(DATA_Scoring *scoring, VAR_COMPUTE position_x, VAR_
 }
 
 
+// The CT voxel at a position, or the nearest one for a position outside the CT. Each axis is limited on its own, so that a
+// position on a face can't give a voxel of another row, or one past the end (issue #206).
+static int Nearest_CT_index(VAR_COMPUTE x, VAR_COMPUTE y, VAR_COMPUTE z, DATA_CT *ct){
+
+  int IDx = (int)fmax(0, fmin( floor( (-x + ct->Length[0]) / ct->VoxelLength[0] ), ct->GridSize[0]-1 ));
+  int IDy = (int)fmax(0, fmin( floor( y / ct->VoxelLength[1] ), ct->GridSize[1]-1 ));
+  int IDz = (int)fmax(0, fmin( floor( z / ct->VoxelLength[2] ), ct->GridSize[2]-1 ));
+
+  return IDx + ct->GridSize[0] * IDy + ct->GridSize[0] * ct->GridSize[1] * IDz;
+}
+
+
 int Scoring_to_CT_index(int Scoring_ID, DATA_Scoring *scoring, DATA_CT *ct){
 
   int IDz = (int) floor( Scoring_ID / (scoring->GridSize[0]*scoring->GridSize[1]) );
@@ -138,23 +150,7 @@ int Scoring_to_CT_index(int Scoring_ID, DATA_Scoring *scoring, DATA_CT *ct){
   VAR_COMPUTE y = scoring->Offset[1] + (0.5+IDy) * scoring->VoxelLength[1];
   VAR_COMPUTE z = scoring->Offset[2] + (0.5+IDz) * scoring->VoxelLength[2];
   
-  if(x < 0) x = ct->VoxelLength[0]/2;
-  if(y < 0) y = ct->VoxelLength[1]/2;
-  if(z < 0) z = ct->VoxelLength[2]/2;
-  if(x > ct->Length[0]) x = ct->Length[0] - ct->VoxelLength[0]/2;
-  if(y > ct->Length[1]) y = ct->Length[1] - ct->VoxelLength[1]/2;
-  if(z > ct->Length[2]) z = ct->Length[2] - ct->VoxelLength[2]/2;
-  
-  
-  int CT_ID = (int)floor( (-x + ct->Length[0]) / ct->VoxelLength[0] ) 
-			+ ct->GridSize[0] * (int)floor( y / ct->VoxelLength[1] ) 
-			+ ct->GridSize[0] * ct->GridSize[1] * (int)floor( z / ct->VoxelLength[2] );
-			
-  if(CT_ID < 0) CT_ID = 0;
-  if(CT_ID > ct->Nbr_voxels) CT_ID = ct->Nbr_voxels - 1;
-			
-  return CT_ID;
-
+  return Nearest_CT_index(x, y, z, ct);
 }
 
 
@@ -175,19 +171,7 @@ int Voxel_contains_low_density(int Scoring_ID, DATA_Scoring *scoring, DATA_CT *c
         y = scoring->Offset[1] + IDy*scoring->VoxelLength[1] + dy*ct->VoxelLength[1];
         z = scoring->Offset[2] + IDz*scoring->VoxelLength[2] + dz*ct->VoxelLength[2];
         
-        if(x < 0) x = ct->VoxelLength[0]/2;
-        if(y < 0) y = ct->VoxelLength[1]/2;
-        if(z < 0) z = ct->VoxelLength[2]/2;
-        if(x > ct->Length[0]) x = ct->Length[0] - ct->VoxelLength[0]/2;
-        if(y > ct->Length[1]) y = ct->Length[1] - ct->VoxelLength[1]/2;
-        if(z > ct->Length[2]) z = ct->Length[2] - ct->VoxelLength[2]/2;
-
-        CT_ID = (int)floor( (-x + ct->Length[0]) / ct->VoxelLength[0] ) 
-			+ ct->GridSize[0] * (int)floor( y / ct->VoxelLength[1] ) 
-			+ ct->GridSize[0] * ct->GridSize[1] * (int)floor( z / ct->VoxelLength[2] );
-			
-        if(CT_ID < 0) CT_ID = 0;
-        if(CT_ID > ct->Nbr_voxels) CT_ID = ct->Nbr_voxels - 1;
+        CT_ID = Nearest_CT_index(x, y, z, ct);
         
         if(ct->density[CT_ID] <= 0.2) return 1;
       }
@@ -415,11 +399,15 @@ void PostProcess_Scoring(DATA_Scoring *scoring, DATA_CT *ct, Materials *material
     }
   }
 
+  double scored_dose = 0;
   for(ii=0; ii<scoring->Nbr_voxels; ii++){
     scoring->dose[ii] = scoring->dose[ii] * normalization / Nbr_simulated_primaries;
     scoring->dose[ii] *= (scoring->dose[ii] > 0);
     scoring->dose[ii] = scoring->dose[ii] / voxel_volume; // Volume weighting
+    scored_dose += scoring->dose[ii];
   }
+  #pragma omp atomic
+  config->Scored_dose += scored_dose;	// beamlets come here in parallel
 
   if(config->Dose_Segmentation != 0){
     if(config->Independent_scoring_grid == 0){

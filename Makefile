@@ -144,6 +144,11 @@ test_scoring_grid : tests/test_scoring_grid.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_scoring_grid.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_scoring_grid_bin
 	./test_scoring_grid_bin
 
+# Regression test for issue #206: a position on a face of the CT gets a voxel of its own row, column and slice.
+test_grid_faces : tests/test_grid_faces.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_grid_faces.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_grid_faces_bin
+	./test_grid_faces_bin
+
 # Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
 # interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
 test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)

@@ -49,7 +49,7 @@ jobs:
           make -k test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
-            test_mixture_components test_nuclear_files_closed test_aperture test_scoring_grid test_engine_memory
+            test_mixture_components test_nuclear_files_closed test_aperture test_scoring_grid test_grid_faces test_engine_memory
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
@@ -111,6 +111,9 @@ jobs:
       - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
         run: make test_scoring_grid
 
+      - name: Positions on the faces of the CT grid (issue 206)
+        run: make test_grid_faces
+
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
 
@@ -129,17 +132,32 @@ jobs:
       - name: Nuclear cross sections at the ends of the energy range (issue #154)
         run: make test_nuclear_range
 
+      - name: The breathing of robustness scenarios (issues 163 and 200)
+        run: python3 tests/test_scenario_breathing.py ./MCsquare_arm64
+
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
-
-      - name: Image files that don't fit their header or grid are refused (issue 197)
-        run: python3 tests/test_image_files.py ./MCsquare_arm64
 
       - name: The breathing phases of robustness scenarios (issues 162 and 164)
         run: python3 tests/test_scenario_phases.py ./MCsquare_arm64
 
+      - name: The setup errors of Scenario_selection All (issue 198)
+        run: python3 tests/test_scenario_setup.py ./MCsquare_arm64
+
+      - name: Image files that don't fit their header or grid are refused (issue 197)
+        run: python3 tests/test_image_files.py ./MCsquare_arm64
+
+      - name: 4D phases and motion fields that don't belong together are refused (issues 210 and 214)
+        run: python3 tests/test_4d_inputs.py ./MCsquare_arm64
+
+      - name: A density override with an imported 4DCT is refused (issue 211)
+        run: python3 tests/test_overrides_4d.py ./MCsquare_arm64
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
+
+      - name: A simulation that scores no dose ends with an error (issue 205)
+        run: python3 tests/test_no_dose.py ./MCsquare_arm64
 
       - name: The Fippel build option uses the energy per nucleon (issue 156)
         run: make test_fippel
@@ -158,6 +176,9 @@ jobs:
 
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
+
+      - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
+        run: python3 tests/test_let_weight.py run ./MCsquare_arm64 20000 "$(mktemp -d)/case"
 
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture

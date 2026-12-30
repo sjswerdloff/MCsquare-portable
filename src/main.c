@@ -127,7 +127,7 @@ int main(int argc, char *argv[]){
       }
     }
     else{					// Generate reference image from 4DCT
-      CT_phases = Import_4DCT(&config);
+      CT_phases = Import_4DCT(&config, Fields);
       if(CT_phases == NULL){
         Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
         return 1;
@@ -137,7 +137,7 @@ int main(int argc, char *argv[]){
 
     if(config.Create_4DCT_from_Ref == 0){	// Import 4DCT
       if(config.Create_Ref_from_4DCT == 0){
-        CT_phases = Import_4DCT(&config);
+        CT_phases = Import_4DCT(&config, Fields);
         if(CT_phases == NULL){
           Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;
@@ -365,24 +365,26 @@ int main(int argc, char *argv[]){
     printf("\nInitialization time: %f s \n\n", (time_init-time_start));
 
 
+    // No errors. The scenarios below start from these values too: Scenario_selection All and ReducedSet never set the
+    // breathing amplitude, its period or the starting points, so they are needed without the nominal plan as well (issue #200).
+    config.Current_Systematic_setup[0] = 0.0;
+    config.Current_Systematic_setup[1] = 0.0;
+    config.Current_Systematic_setup[2] = 0.0;
+    config.Current_Random_setup[0] = 0.0;
+    config.Current_Random_setup[1] = 0.0;
+    config.Current_Random_setup[2] = 0.0;
+    config.Current_Range_error = 0.0;
+    config.Current_Systematic_amplitude = 0.0;
+    config.Current_Random_amplitude = 0.0;
+    config.Current_Breathing_amplitude = 1.0;
+    config.Current_Systematic_period = 0.0;
+    config.Current_Random_period = 0.0;
+    config.Current_Breathing_period = config.Breathing_period;
+    for(a=0; a < plan->NumberOfFields; a++) config.Current_init_delivery_points[a] = 0.0;
+
     // Nominal plan:
     if(config.Simulate_nominal_plan == 1){
 	    config.Current_scenario_type = Nominal;
-    	config.Current_Systematic_setup[0] = 0.0;
-    	config.Current_Systematic_setup[1] = 0.0;
-    	config.Current_Systematic_setup[2] = 0.0;
-    	config.Current_Random_setup[0] = 0.0;
-    	config.Current_Random_setup[1] = 0.0;
-    	config.Current_Random_setup[2] = 0.0;
-    	config.Current_Range_error = 0.0;
-    	config.Current_Systematic_amplitude = 0.0;
-    	config.Current_Random_amplitude = 0.0;
-    	config.Current_Breathing_amplitude = 1.0;
-    	config.Current_Systematic_period = 0.0;
-    	config.Current_Random_period = 0.0;
-      config.Current_Breathing_period = config.Breathing_period;
-      for(a=0; a < plan->NumberOfFields; a++) config.Current_init_delivery_points[a] = 0.0;
-
     	strcpy(config.output_beamlet_suffix, "");
     	strcpy(config.output_robustness_suffix, "_Nominal");
 

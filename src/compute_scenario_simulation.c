@@ -37,8 +37,8 @@ void Scenarios_selection_all(DATA_config *config, Materials *material, DATA_CT *
           // skip simulation of scenarios when error is null
           if(config->Systematic_Range_Error == 0.0 && r != 0) continue; 
           if(config->Systematic_Setup_Error[0] == 0.0 && x != 0) continue;
-          if(config->Systematic_Setup_Error[2] == 0.0 && y != 0) continue;
-          if(config->Systematic_Setup_Error[1] == 0.0 && z != 0) continue;
+          if(config->Systematic_Setup_Error[1] == 0.0 && y != 0) continue;
+          if(config->Systematic_Setup_Error[2] == 0.0 && z != 0) continue;
 
           if ((config->Random_Setup_Error[0] == 0.0 && config->Random_Setup_Error[1] == 0.0
              && config->Random_Setup_Error[2] == 0.0) && (r==0 && x==0 && y==0 && z==0)){
@@ -181,6 +181,12 @@ void Scenarios_selection_reduced(DATA_config *config, Materials *material, DATA_
 
 
 
+// The shortest breathing period a random scenario may have, as a fraction of the nominal one. The errors come from a normal
+// distribution, which with large errors reaches zero and below; spots then belong to no phase and their dose is lost
+// (issue #202). Below this the error is drawn again. The systematic error alone stays above it too, so at least half of all
+// random errors are accepted and the second loop ends.
+#define MIN_BREATHING_PERIOD 0.2
+
 void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields, char *file_path){
 
   int i, j, a, f;
@@ -226,7 +232,10 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
     else config->Current_Systematic_amplitude = 0.0;
 
     // Systematic breathing period variation
-    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0) config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0){
+      do config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+      while(1.0 + 0.01 * config->Current_Systematic_period < MIN_BREATHING_PERIOD);
+    }
     else config->Current_Systematic_period = 0.0;
     
     // 4D not accumulated mode: randomly sample a phase (ITV like evaluation)
@@ -252,10 +261,13 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
       config->Current_Breathing_amplitude = 1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude);
       if(config->Simu_4D_Mode != 0 && config->Current_Breathing_amplitude != 1.0) Breathing_amplitude_variation(config, ct, CT_phases, Fields);
 
-      // Systematic breathing period variation
-      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0) config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+      // Random breathing period variation
+      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0){
+        do config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+        while(1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period) < MIN_BREATHING_PERIOD);
+      }
       else config->Current_Random_period = 0.0;
-      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude));
+      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period));
 
       // Starting delivery point (for each beam)
       if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1){
@@ -302,6 +314,23 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
 
 
 
+// Ends the program if a whole scenario scored no dose, or a dose that is not a number (issue #205). Faults of very different
+// kinds end that way, and an empty map looks like a result. The sum is over all phases, fractions, beams and beamlets, because
+// one of them can rightly get nothing: a phase without spots, or a beamlet that misses the CT.
+static void Check_Scored_Dose(DATA_config *config){
+
+  if(config->Scored_dose > 0 && isfinite(config->Scored_dose)) return;
+
+  char scenario[100] = "";
+  if(config->Current_scenario_type == Nominal) sprintf(scenario, " in the nominal plan");
+  else if(config->Current_scenario_type == Uncertainty) sprintf(scenario, " in scenario %d/%d", config->Current_scenario, config->TotalNumScenarios);
+
+  if(config->Scored_dose == 0) printf("\n Error: no dose was scored%s. Check that the beams reach the CT and the scoring grid. The output files are not a result.\n\n", scenario);
+  else printf("\n Error: no dose was scored%s: the sum of the dose is not a number (%f). The output files are not a result.\n\n", scenario, config->Scored_dose);
+  exit(1);
+}
+
+
 void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
 
   int a,f;
@@ -310,6 +339,7 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
   VAR_DATA *tmp_field_ptr = NULL;
 
   strcpy(config->output_beams_suffix, "");
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == 1) config->Scored_dose = 0;
 
   // Without 4D accumulation, a random scenario simulates only the phase drawn for it (ITV like). Scenarios_selection_random
   // draws it; the other selections draw none and simulate every phase (issues #162 and #164).
@@ -447,6 +477,8 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
     config->Num_4DCT_phases = total_phases;
     Fields->Phase2Ref[0] = tmp_field_ptr;
   }
+
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == plan->NumberOfFractions) Check_Scored_Dose(config);
 } 	  // end function
 
 
