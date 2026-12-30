@@ -6,7 +6,7 @@ Written by `analyse.py`. 200 MeV, 10 seeds (201 to 210) of 1e6 primaries; ± is 
 
 Main R80 178.476 mm from the entry face.
 
-Percent of main's value (R80 in mm).
+Every percentage is of MAIN's value, whichever two engines are compared (R80 in mm).
 
 | Quantity | Fix minus main | Held value minus main | Held value minus fix | Does the choice of cross section matter? |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Depth dose in the water in 10 mm bands (descriptive), percent of main's dose in 
 
 Main R80 260.380 mm from the entry face.
 
-Percent of main's value (R80 in mm).
+Every percentage is of MAIN's value, whichever two engines are compared (R80 in mm).
 
 | Quantity | Fix minus main | Held value minus main | Held value minus fix | Does the choice of cross section matter? |
 |---|---|---|---|---|

@@ -113,7 +113,7 @@ def main() -> int:
         q = {arm: {seed: quantities(case, r, ref_r80) for seed, r in runs[arm].items()} for arm in ARMS}
         out[case] = {"main_r80_mm": ref_r80}
         md += [f"## {case.capitalize()}", "", f"Main R80 {ref_r80:.3f} mm from the entry face.", "",
-               "Percent of main's value (R80 in mm).", "",
+               "Every percentage is of MAIN's value, whichever two engines are compared (R80 in mm).", "",
                "| Quantity | " + " | ".join(label for _, _, label in PAIRS) + " | Does the choice of cross section matter? |", "|---|---|---|---|---|"]
         for key, label, kind in rows:
             base = float(np.mean([v[key] for v in q["main"].values()]))

@@ -158,7 +158,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   mostly copper, what came out depended on the memory after the table; in our builds the inelastic share of its nuclear
   interactions fell from 30% at 150 MeV to none from 180 MeV up. No table is read outside its rows now. Between 150 and
   250 MeV copper keeps the angular distribution of 150 MeV, and its elastic cross section follows the straight line
-  through its last two points down to zero at 209.5 MeV. **Both are approximations, not data.** See
+  through its last two points down to zero at 209.5 MeV. **Both are approximations, not data**, and the guess is not
+  small: with copper's 150 MeV value held instead, the dose 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV
+  is higher by 21% of the unfixed engine's value and the peak lower by 2.1%; only the total dose behind the brass is the same. See
   `validation/copper_elastic/REPORT.md`.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
