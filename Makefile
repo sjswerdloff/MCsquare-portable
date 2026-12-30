@@ -171,6 +171,12 @@ test_fippel : tests/test_fippel.c $(TEST_SRC)
 	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_fippel_bin
 	./test_fippel_bin
 
+# Regression test for issue #165: elastic scattering on copper above 150 MeV, where its table ends. With the address
+# sanitizer too: the defect was a read past the end of the table.
+test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
+	./test_copper_elastic_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

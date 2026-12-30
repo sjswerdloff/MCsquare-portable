@@ -1,0 +1,7 @@
+# HU	Material label
+-1050	13		# Air
+-201	13		# Air
+-200.5	17		# Water
+2999	17		# Water
+2999.5	78		# Brass
+5000	78		# Brass
