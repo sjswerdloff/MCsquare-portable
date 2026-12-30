@@ -77,8 +77,17 @@ energy an oxygen nucleus takes away in an elastic collision.
 | 200 MeV, C over tables | 0.998 | 0.977 | 0.999 | | | | |
 
 - **Hydrogen and inelastic: the C agrees within 0.25%.** It is lower all six times, by up to 2.2 standard errors of the census.
-- **Elastic on oxygen: the C is 2 to 3% low.** The tables put about 0.010 of these per primary between 7 and 8 MeV, and the
-  C makes about a third of them. That fits issue #154, item 2 (too few interactions between 7 and 8 MeV), which is open.
+- **Elastic on oxygen: the C is 2 to 3% low, and most of that is issue #154, item 2.** The engine's table of totals has an
+  empty row at 7 MeV, so its total climbs in a straight line from zero there to its value at 8 MeV. The script repeats the
+  calculation with that handling ("tables as the engine"):
+
+  | C over tables, oxygen elastic | 100 MeV | 150 MeV | 200 MeV |
+  |---|---|---|---|
+  | tables | 0.971 | 0.976 | 0.977 |
+  | tables as the engine | 0.997 | 0.997 | 0.996 |
+
+- **What is left, 0.3 to 0.4% on oxygen elastic and up to 0.2% on the others, is unexplained.** The two approximations are
+  candidates; neither was tested.
 - The census doesn't count path length or hard ionisations, so those columns are not checked against the C here.
 
 ## Summary, per primary

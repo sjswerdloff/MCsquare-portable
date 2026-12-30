@@ -8,7 +8,15 @@ F_k(T) is the mean number of events of kind k that a proton of energy T still ha
 
 with s the cross sections per cm and S the total stopping power. An inelastic interaction ends the proton. After an elastic
 collision with hydrogen its energy is uniform between 0 and T. Neglected: straggling, and the energy an oxygen nucleus takes
-away in an elastic collision. Any transport code that uses these tables must give these numbers, whatever its steps.
+away in an elastic collision.
+
+"as the engine" repeats it with the engine's own handling between 7 and 8 MeV (issue #154, item 2): its table of totals has
+an empty row at 7 MeV, so the total climbs in a straight line from zero there to its value at 8 MeV, and an elastic collision is
+chosen before an inelastic one.
+
+How close is close enough: a transport code on these tables should agree whatever its steps, but not exactly. The C itself is
+up to 0.25% below on hydrogen and inelastic, and up to 0.4% below on oxygen elastic with its own 7 to 8 MeV handling. So look
+for a fault when a count is off by 0.5% or more and by several standard errors, not below that.
 """
 
 import math
@@ -58,6 +66,14 @@ class Water:
             return hydrogen, 0.0, 0.0
         return hydrogen, self.per_barn * at(self.elastic, t), self.per_barn * at(self.inelastic, t)
 
+    def nuclear_as_engine(self, t: float) -> tuple[float, float, float]:
+        """The same with the engine's straight line from zero at 7 MeV to the total at 8 MeV, elastic chosen first."""
+        hydrogen, elastic, inelastic = self.nuclear(t)
+        if not 7 <= t < 8:
+            return hydrogen, elastic, inelastic
+        total = (t - 7) * sum(self.nuclear(8.0))
+        return hydrogen, min(elastic, total), min(inelastic, max(0.0, total - elastic))
+
     def hard_ionisation(self, t: float) -> float:
         """Per cm, energy transfers above TE_MIN: cross_section_ionization's formula."""
         e = t + MP
@@ -70,11 +86,12 @@ class Water:
         return 2 * math.pi * RE**2 * ME * self.electrons / beta2 * shape
 
 
-def expected(water: Water, beam: float, nuclear: bool = True) -> list[float]:
+def expected(water: Water, beam: float, nuclear: bool = True, as_engine: bool = False) -> list[float]:
+    rates = water.nuclear_as_engine if as_engine else water.nuclear
     f, area = [0.0] * len(NAMES), [0.0] * len(NAMES)  # area: the integral of F from 0 to T
     for i in range(round(E_CUT / STEP), round(beam / STEP)):
         t = (i + 0.5) * STEP
-        s_h, s_e, s_i = water.nuclear(t) if nuclear else (0.0, 0.0, 0.0)
+        s_h, s_e, s_i = rates(t) if nuclear else (0.0, 0.0, 0.0)
         own = (s_h, s_e, s_i, 1.0, water.hard_ionisation(t))
         for k, s_k in enumerate(own):
             new = f[k] + STEP * (s_k - s_i * f[k] - s_h * (f[k] - area[k] / t)) / at(water.stop, t)
@@ -88,10 +105,12 @@ def main() -> None:
     water = Water(Path(sys.argv[1]) if len(sys.argv) > 1 else default)
     print("| Water, per primary proton | " + " | ".join(NAMES) + " |\n|" + "---|" * (len(NAMES) + 1))
     for beam, census in CENSUS.items():
-        on, off = expected(water, beam), expected(water, beam, nuclear=False)
+        on, off, engine = expected(water, beam), expected(water, beam, nuclear=False), expected(water, beam, as_engine=True)
         print(f"| {beam} MeV, tables | " + " | ".join(f"{v:.5f}" for v in on) + " |")
         print(f"| {beam} MeV, the C | " + " | ".join(f"{v:.5f}" for v in census) + " | | |")
         print(f"| {beam} MeV, C / tables | " + " | ".join(f"{c / v:.4f}" for c, v in zip(census, on)) + " | | |")
+        print(f"| {beam} MeV, tables as the engine | " + " | ".join(f"{v:.5f}" for v in engine) + " |")
+        print(f"| {beam} MeV, C / tables as the engine | " + " | ".join(f"{c / v:.4f}" for c, v in zip(census, engine)) + " | | |")
         print(f"| {beam} MeV, tables, nuclear off | | | | {off[3]:.5f} | {off[4]:.5f} |")
 
 
