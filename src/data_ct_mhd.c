@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_ct_mhd.h"
+#include "include/data_contours.h"
 
 DATA_CT *Read_CT_MHD(DATA_config *config){
 
@@ -22,7 +23,7 @@ DATA_CT *Read_CT_MHD(DATA_config *config){
 //  CT->density = import_MHD_image(config->CT_File, GridSize, VoxelLength);
 //  if(CT->density == NULL) return NULL;
   MHD_header header;
-  hu = import_MHD_image(config->CT_File, GridSize, VoxelLength, Origin, &header);
+  hu = import_MHD_image(config->CT_File, GridSize, VoxelLength, Origin, &header, 1);
   if(hu == NULL){
     free(CT);
     return NULL;
@@ -82,7 +83,12 @@ DATA_CT *Read_CT_MHD(DATA_config *config){
     CT->material[i] = (unsigned short int)HU_to_Material_convertion(hu[i], CT);
   }
 
-  // Material override
+  // Material override. It reads one mask value for each CT voxel, so the grids are checked first.
+  if(Check_struct_grids(config, CT) != 0){
+    Free_CT_DATA(CT);
+    free(hu);
+    return NULL;
+  }
   if(config->StructList != NULL){
     for (j=0;j<config->StructList->Nbr_Structs;j++){
       if (config->StructList->Structs[j].Override != 0) {

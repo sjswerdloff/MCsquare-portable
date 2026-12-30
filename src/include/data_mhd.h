@@ -49,6 +49,6 @@ struct MHD_header{
 
 void export_MHD_image(char *file_name, int GridSize[3], VAR_DATA VoxelLength[3], VAR_DATA Offset[3], VAR_SCORING *data);
 int Parse_MHD_header(char *file_name, MHD_header *header);
-VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength, VAR_DATA *Origin, MHD_header *header);
+VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength, VAR_DATA *Origin, MHD_header *header, int NumberOfChannels);
 
 #endif

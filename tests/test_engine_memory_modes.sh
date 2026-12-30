@@ -2,8 +2,8 @@
 # The whole engine with the sanitizers, in the modes that `make test_engine_memory` does not reach (issues #191, #194).
 # Usage, from the repository root, after `make test_engine_memory`:  tests/test_engine_memory_modes.sh ./test_engine_memory_bin
 #
-# Three existing checks drive the engine through 4D, dynamic delivery, beamlets, each beam, robustness scenarios and
-# refused plans. They fail when the engine ends with an error, and with the sanitizers it does so for a read or write out
+# Existing checks drive the engine through 4D, dynamic delivery, beamlets, each beam, robustness scenarios, structures,
+# refused plans and refused images. They fail when the engine ends with an error, and with the sanitizers it does so for a read or write out
 # of bounds, and on Linux for memory it lost. One run scores prompt gammas and writes every kind of output. The last cases
 # make the 4D images from each other, and give the engine inputs it must refuse.
 #
@@ -22,6 +22,7 @@ work="$PWD/$new_folder"
 python3 tests/test_let_phases.py run "$engine"
 python3 validation/let/phases_dynamic.py "$work/dynamic" "$engine"
 python3 tests/test_beamlet_fractions.py "$engine"
+python3 tests/test_image_files.py "$engine"
 
 mkdir "$work/gammas"
 {
