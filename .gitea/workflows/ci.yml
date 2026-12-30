@@ -135,6 +135,9 @@ jobs:
       - name: Image files that don't fit their header or grid are refused (issue 197)
         run: python3 tests/test_image_files.py ./MCsquare_arm64
 
+      - name: The breathing phases of robustness scenarios (issues 162 and 164)
+        run: python3 tests/test_scenario_phases.py ./MCsquare_arm64
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 

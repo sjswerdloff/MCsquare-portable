@@ -126,6 +126,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_beam_sp
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_image_files.py ./MCsquare_portable
+python3 tests/test_scenario_phases.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
 
@@ -203,6 +204,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
   spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
+- **Breathing phases of robustness scenarios** (`tests/test_scenario_phases.py`). This is for 4D without accumulation. A
+  random scenario is one phase, drawn at random, but beamlets summed all the phases, so the dose was too high by the number
+  of phases. `Scenario_selection` `All` and `ReducedSet` draw no phase: a whole plan crashed or used only one. They now
+  simulate every phase and write a file for each, as they already did for beamlets.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
