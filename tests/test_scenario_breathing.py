@@ -1,4 +1,4 @@
-"""Regression test for issue #163 and for scenarios that got no breathing period: the breathing of robustness scenarios.
+"""Regression test for issues #163, #200 and #202: the breathing of robustness scenarios.
 
     test_scenario_breathing.py BINARY     Run it from the repository root. Exit 0: pass. Standard library only.
 
@@ -7,6 +7,8 @@ With Dynamic_delivery, the breathing period decides in which phase each spot is 
   for each scenario, the random error once for each fraction. An amplitude error must leave the period alone.
 - Scenario_selection All and ReducedSet use the nominal period. They must also do so without the nominal plan: they had
   no period at all then, and every dose map was empty.
+- A large period error must not give a period near zero or below it: such a scenario lost part of its dose. The engine
+  draws again below a fifth of the nominal period.
 
 The periods and amplitudes are read from Robustness_scenarios.txt, which prints the values that the simulation uses.
 The case is the one of test_let_phases.py with zero fields, and 4 spots delivered over one breathing period.
@@ -23,6 +25,7 @@ import test_let_phases as case
 
 PERIOD = 10.0  # s, printed with one decimal
 SCENARIOS, FRACTIONS = 4, 2
+MANY = 40  # scenarios with large errors: about 30 % of the periods first drawn are below a fifth of the nominal one
 RANDOM = ["Scenario_selection Random", f"Num_Random_Scenarios {SCENARIOS}", "Simulate_nominal_plan False", "Systematic_Range_Error 0.0"]
 # The engine varies the amplitude only when it makes the phases from the reference image.
 FROM_REFERENCE = ["Create_4DCT_from_Ref True"]
@@ -56,11 +59,11 @@ def errors(systematic_period: float, random_period: float, systematic_amplitude:
     ]  # fmt: skip
 
 
-def values(out: str, what: str) -> list[list[float]]:
+def values(out: str, what: str, scenarios: int = SCENARIOS) -> list[list[float]]:
     """A quantity from Robustness_scenarios.txt: for each scenario, its value in each fraction."""
     log = case.read_text(os.path.join(out, "Robustness_scenarios.txt"))
     found = [float(v) for v in re.findall(rf"Scenario \(\d+/\d+\):.*{what}\(([-\d.]+) ", log)]
-    assert len(found) == SCENARIOS * FRACTIONS, (what, found)
+    assert len(found) == scenarios * FRACTIONS, (what, found)
     return [found[k : k + FRACTIONS] for k in range(0, len(found), FRACTIONS)]
 
 
@@ -123,6 +126,16 @@ def main(binary: str) -> int:
             got = pattern(periods, PERIOD), pattern(amplitudes, 100.0)
             detail = f"period {got[0]} (expected {period}), amplitude {got[1]} (expected {amplitude}); periods {periods}"
             report(name, got == (period, amplitude), detail, text)
+
+        for name, error in {"systematic": (150, 0, 0, 0), "random": (0, 150, 0, 0), "systematic and random": (150, 150, 0, 0)}.items():
+            lines = [line.replace(str(SCENARIOS), str(MANY)) if "Num_Random" in line else line for line in RANDOM]
+            rc, text, out = run(binary, d, f"large{name.replace(' ', '')}", lines + errors(*error))
+            periods = [v for row in values(out, "Motion_period", MANY) for v in row] if rc == 0 else [0.0]
+            doses = totals(out) if rc == 0 else [0.0]
+            middle = sorted(doses)[len(doses) // 2]
+            ok = min(periods) >= PERIOD / 5 and len(doses) == MANY and all(abs(v / middle - 1) < 0.1 for v in doses)
+            detail = f"shortest period {min(periods)} s, total doses from {min(doses):.3e} to {max(doses):.3e}"
+            report(f"large {name} period error", ok, detail, text)
 
         for selection in ("All", "ReducedSet"):
             doses = {}

@@ -192,7 +192,8 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   `InterfaceCrossing` to `VoxelInterface`.
 - **Breathing of robustness scenarios** (`tests/test_scenario_breathing.py`). This is for dynamic delivery. Random scenarios
   varied the breathing period by the amplitude errors, and never used the period errors. `Scenario_selection` `All` and
-  `ReducedSet` had no breathing period without the nominal plan, and wrote empty dose maps.
+  `ReducedSet` had no breathing period without the nominal plan, and wrote empty dose maps. A very large period error could
+  draw a period below zero, and that scenario lost part of its dose; below a fifth of the nominal period it is drawn again.
 - **Beamlets or single beams with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a
   plan of more than one fraction, the doses of beamlets (`Beamlet_Mode`) and of single beams (`Export_Beam_dose` with more
   than one field) were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
