@@ -131,6 +131,9 @@ jobs:
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
 
+      - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
+        run: python3 tests/test_let_weight.py run ./MCsquare_portable 20000 "$(mktemp -d)/case"
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

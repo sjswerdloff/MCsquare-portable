@@ -133,7 +133,11 @@ python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
+python3 tests/test_let_weight.py run ./MCsquare_portable
 ```
+
+`test_let_weight.py` runs the whole engine on `LET_Weight_MHD_Output`, which writes the denominator of the
+dose-averaged LET next to `LET.mhd` (described in `config.txt`). It keeps its working folder and prints where.
 
 The validation and analysis tools under `validation/` have their own tests, run with
 [uv](https://docs.astral.sh/uv/):

@@ -325,6 +325,7 @@ struct DATA_config{
 	unsigned int LET_ASCII_Output;
 	unsigned int LET_MHD_Output;
 	unsigned int LET_Sparse_Output;
+	unsigned int LET_Weight_MHD_Output;
 	unsigned int Densities_Output;
 	unsigned int Materials_Output;
 	unsigned int Compute_DVH;
