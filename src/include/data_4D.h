@@ -21,7 +21,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include "compute_4D.h"
 
 
-DATA_CT **Import_4DCT(DATA_config *config);
+DATA_CT **Import_4DCT(DATA_config *config, DATA_4D_Fields *Fields);	// Fields: NULL if not read
 VAR_DATA *Import_Def_Field(char *file_path, int *GridSize, VAR_DATA *Spacing, VAR_DATA *Origin);
 DATA_4D_Fields *Import_4D_Fields(DATA_config *config);
 void Free_4D_Fields(DATA_4D_Fields *Fields);
