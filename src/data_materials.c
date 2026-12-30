@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_materials.h"
+#include <strings.h>
 
 Materials *Init_materials(unsigned int *Nbr_Materials, unsigned int *Max_Components, DATA_config *config){
 
@@ -396,7 +397,7 @@ Materials *List_materials(unsigned int *Nbr_Materials, DATA_config *config){
 
 // A Mixture_Component line gives a label and a name. The simulation uses the label only, so a wrong label silently gives
 // the component another material's nuclear data (issue #170: titanium with iron's label). Returns 0 when both agree, 1
-// with a warning when they don't, and -1 with an error when there is no name or no material has this label.
+// with a warning when they don't (capitals don't count: OpenTPS writes "Oxygen" for "oxygen"), and -1 with an error when there is no name or no material has this label.
 int Check_Mixture_Component(int label, const char *name, const Materials *material, unsigned int Nbr_Materials, const char *file_name){
   if(name == NULL){
     printf("\n Error: A Mixture_Component has no name in \"%s\"\n\n", file_name);
@@ -406,7 +407,7 @@ int Check_Mixture_Component(int label, const char *name, const Materials *materi
     printf("\n Error: Mixture_Component \"%s\" has label %d, which is not in the list of materials, in \"%s\"\n\n", name, label, file_name);
     return -1;
   }
-  if(strcmp(material[label].Name, name) != 0){
+  if(strcasecmp(material[label].Name, name) != 0){
     printf("\n Warning: Mixture_Component \"%s\" has label %d, which is \"%s\" in the list of materials. The nuclear data of \"%s\" are used. Correct the label in \"%s\"\n\n", name, label, material[label].Name, material[label].Name, file_name);
     return 1;
   }

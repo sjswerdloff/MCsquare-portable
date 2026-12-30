@@ -34,6 +34,7 @@ static void check(const char *what, double got, double expected, double toleranc
 
 static void test_label_check(const Materials *material, unsigned int count) {
   check("label 9 named iron", Check_Mixture_Component(9, "iron", material, count, "test"), 0, 0);
+  check("label 9 named Iron, as OpenTPS writes it", Check_Mixture_Component(9, "Iron", material, count, "test"), 0, 0);
   check("label 9 named titanium", Check_Mixture_Component(9, "titanium", material, count, "test"), 1, 0);
   check("label 73 named titanium", Check_Mixture_Component(73, "titanium", material, count, "test"), 0, 0);
   check("label 0, the engine's own copy of water, named hydrogen", Check_Mixture_Component(0, "hydrogen", material, count, "test"), 1, 0);
