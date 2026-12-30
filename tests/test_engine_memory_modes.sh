@@ -21,7 +21,10 @@ work="$PWD/$new_folder"
 
 python3 tests/test_let_phases.py run "$engine"
 python3 validation/let/phases_dynamic.py "$work/dynamic" "$engine"
+python3 tests/test_scenario_breathing.py "$engine"
 python3 tests/test_beamlet_fractions.py "$engine"
+python3 tests/test_scenario_phases.py "$engine"
+python3 tests/test_no_dose.py "$engine"
 python3 tests/test_image_files.py "$engine"
 python3 tests/test_4d_inputs.py "$engine"
 
