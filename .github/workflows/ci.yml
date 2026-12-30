@@ -56,6 +56,9 @@ jobs:
       - name: A finished particle does not score again (issue #141)
         run: make test_finished_lane
 
+      - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
+        run: make test_scoring_grid
+
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
 
