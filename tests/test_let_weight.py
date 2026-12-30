@@ -18,6 +18,7 @@ with 20 mm of bone at 10-30 mm depth. The runs, each with its own output folder:
     water_only       the same with the weight as the only LET output
     bone_off         bone slab, nuclear interactions on, LET_Protons_Only, statistical batches, Dose + Energy + LET
     bone_on          the same with LET_Weight_MHD_Output True
+    beams            water, nuclear interactions off, a plan of two fields with weights 1 and 3, Export_Beam_dose True
     refused_*        the weight asked for where runs are accumulated or in beamlet mode: no inputs, never simulated
 
 What is checked, and why:
@@ -44,6 +45,9 @@ What is checked, and why:
    Dose bytes as water_off, and no LET file.
 6. With 4D accumulation, with random robustness scenarios (fractions are accumulated) and in beamlet mode the engine
    stops before simulating, with exit code not 0 and a message that names the setting.
+7. One output for each beam: check 3 for each beam on its own. A beam is a part of the plan, so its outputs are scaled by
+   its part of the plan's weight. For a whole plan that factor is 1, and no other check would see it missing (issue #222).
+   The energies of the two beams must be 1 : 3 within 1%, or the case tests nothing.
 """
 
 import array
@@ -59,7 +63,8 @@ BONE_FROM, BONE_TO = 5, 15  # depth in voxels: 10 to 30 mm
 SEED = 7
 SUM_LIMIT = 1e-4  # check 3: |sum(weight) / sum(energy) - 1| without nuclear interactions
 REFUSED_TEXT = "LET_Weight_MHD_Output is not available"
-SIMULATED = ("water_off", "water_on", "water_only", "bone_off", "bone_on")
+SIMULATED = ("water_off", "water_on", "water_only", "bone_off", "bone_on", "beams")
+BEAM_WEIGHTS = (1.0, 3.0)  # check 7: the weights of the two fields
 REFUSED = {
     "refused_4d": ["4D_Mode True", "4D_Dose_Accumulation True"],
     "refused_fractions": ["Robustness_Mode True", "Scenario_selection Random"],
@@ -97,6 +102,25 @@ def is_outermost(i: int) -> bool:
     return x in (0, NX - 1) or y in (0, NY - 1) or z in (0, NZ - 1)
 
 
+def plan_text(weights: tuple[float, ...]) -> str:
+    """A plan with one field for each weight. Every field has the same single spot of 150 MeV."""
+    fields = range(1, len(weights) + 1)
+    text = (
+        "#TREATMENT-PLAN-DESCRIPTION\n#PlanName\nweight\n#NumberOfFractions\n1\n##FractionID\n1\n"
+        f"##NumberOfFields\n{len(weights)}\n" + "".join(f"###FieldsID\n{f}\n" for f in fields)
+    )
+    text += f"#TotalMetersetWeightOfAllFields\n{sum(weights):.6f}\n"
+    for f, weight in zip(fields, weights, strict=True):
+        text += (
+            f"\n#FIELD-DESCRIPTION\n###FieldID\n{f}\n###FinalCumulativeMeterSetWeight\n{weight:.6f}\n"
+            "###GantryAngle\n0.000000\n###PatientSupportAngle\n0.000000\n"
+            f"###IsocenterPosition\n{NX * MM / 2:.6f}\t {NY * MM:.6f}\t {NZ * MM / 2:.6f}\n###NumberOfControlPoints\n1\n\n"
+            "#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####SpotTunnedID\n1\n####CumulativeMetersetWeight\n0.000000\n"
+            f"####Energy (MeV)\n150.000000\n####NbOfScannedSpots\n1\n####X Y Weight\n0.000000 0.000000 {weight:.6f}\n"
+        )
+    return text
+
+
 def make(d: str, repo: str, primaries: int, seed: int) -> None:
     """Writes the two CTs, the tables, the plan and one config per run into the new folder d."""
     os.makedirs(d)
@@ -116,18 +140,13 @@ def make(d: str, repo: str, primaries: int, seed: int) -> None:
     with open(os.path.join(d, "HU_Material.txt"), "w") as f:
         f.write("# HU\tMaterial label\n-100\t17\n1400\t38\n")
     with open(os.path.join(d, "plan.txt"), "w") as f:
-        f.write(
-            "#TREATMENT-PLAN-DESCRIPTION\n#PlanName\nweight\n#NumberOfFractions\n1\n##FractionID\n1\n##NumberOfFields\n1\n"
-            "###FieldsID\n1\n#TotalMetersetWeightOfAllFields\n1.000000\n\n#FIELD-DESCRIPTION\n###FieldID\n1\n"
-            "###FinalCumulativeMeterSetWeight\n1.000000\n###GantryAngle\n0.000000\n###PatientSupportAngle\n0.000000\n"
-            f"###IsocenterPosition\n{NX * MM / 2:.6f}\t {NY * MM:.6f}\t {NZ * MM / 2:.6f}\n###NumberOfControlPoints\n1\n\n"
-            "#SPOTS-DESCRIPTION\n####ControlPointIndex\n1\n####SpotTunnedID\n1\n####CumulativeMetersetWeight\n0.000000\n"
-            "####Energy (MeV)\n150.000000\n####NbOfScannedSpots\n1\n####X Y Weight\n0.000000 0.000000 1.000000\n"
-        )
+        f.write(plan_text((1.0,)))
+    with open(os.path.join(d, "plan_beams.txt"), "w") as f:
+        f.write(plan_text(BEAM_WEIGHTS))
     common = [
         "Num_Threads 1", f"RNG_Seed {seed}", f"Num_Primaries {primaries}", f"HU_Density_Conversion_File {d}/HU_Density.txt",
         f"HU_Material_Conversion_File {d}/HU_Material.txt", f"BDL_Machine_Parameter_File {repo}/BDL/BDL_default_DN.txt",
-        f"BDL_Plan_File {d}/plan.txt", "LET_Calculation_Method StopPow",
+        "LET_Calculation_Method StopPow",
     ]  # fmt: skip
     outputs = ["Dose_MHD_Output True", "Energy_MHD_Output True", "LET_MHD_Output True"]
     water_case = [f"CT_File {d}/CT_water.mhd", "Simulate_Nuclear_Interactions False", "Compute_stat_uncertainty False"]
@@ -139,12 +158,14 @@ def make(d: str, repo: str, primaries: int, seed: int) -> None:
         "water_only": [*water_case, "Dose_MHD_Output True", weight],
         "bone_off": [*bone_case, *outputs],
         "bone_on": [*bone_case, *outputs, weight],
+        "beams": [*water_case, *outputs, weight, "Export_Beam_dose True"],
     }
     for name, mode in REFUSED.items():
         configs[name] = [*water_case, *outputs, weight, *mode]
     for name, lines in configs.items():
         with open(os.path.join(d, f"config_{name}.txt"), "w") as f:
-            f.write("\n".join([*common, *lines, f"Output_Directory {d}/out_{name}"]) + "\n")
+            plan = "plan_beams.txt" if name == "beams" else "plan.txt"
+            f.write("\n".join([*common, *lines, f"BDL_Plan_File {d}/{plan}", f"Output_Directory {d}/out_{name}"]) + "\n")
 
 
 class Checks:
@@ -210,6 +231,19 @@ def check(d: str) -> int:
     c.check(same, "weight only: Dose is the same bytes as without the weight")
     c.check(not os.path.exists(out("water_only", "LET.mhd")), "weight only: no LET file is written")
     c.check(not os.path.exists(out("water_off", "LET_Weight.mhd")), "option off: no LET_Weight file is written")
+
+    # 7. Each beam on its own: its outputs are scaled by its part of the plan's weight.
+    energies = []
+    for beam in range(1, len(BEAM_WEIGHTS) + 1):
+        weight, energy = (math.fsum(read_raw(out("beams", f"{name}_Beam{beam}.raw"))) for name in ("LET_Weight", "Energy"))
+        energies.append(energy)
+        if energy <= 0:
+            print(f"FAIL: the energy of beam {beam} sums to nothing: the comparison means nothing")
+            return 2
+        ratio = weight / energy
+        c.check(abs(ratio - 1) <= SUM_LIMIT, f"beam {beam}: weight / energy - 1 = {ratio - 1:+.2e} (limit {SUM_LIMIT:.0e})")
+    share, wanted = energies[1] / energies[0], BEAM_WEIGHTS[1] / BEAM_WEIGHTS[0]
+    c.check(abs(share / wanted - 1) <= 0.01, f"energy of beam 2 / energy of beam 1 = {share:.4f} (weights: {wanted:.0f})")
 
     return 1 if c.failed else 0
 

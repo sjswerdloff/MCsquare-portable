@@ -231,10 +231,16 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
   spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
-- **Density overrides with an imported 4DCT** (`tests/test_overrides_4d.py`). A structure's density override was applied only
-  to the image in `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit
-  code 0. A mask fits one image and the engine does not move it to the other phases, so it now refuses an override together
-  with an imported 4DCT. Structures without an override are used as before.
+- **Image and structure headers** (`tests/test_image_files.py`). Big-endian data (`ElementByteOrderMSB` or
+  `BinaryDataByteOrderMSB` `True`) were read as little-endian and simulated: they are now refused. A structure file name of
+  50 characters or more was written past the end of its buffer: any name now fits. A sparse structure whose header was cut
+  off was skipped as a file of notes, and its DVH was missing: it is now refused, and a text file that is skipped gets a
+  warning. A structure without voxels got a DVH of `nan`: it now gets a warning, and a DVH file that says so and has no
+  curve. If it has a density override, the run is refused: the override used to do nothing, without a message.
+- **Density overrides in 4D** (`tests/test_overrides_4d.py`). A structure's density override was applied only to the image in
+  `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
+  made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D
+  mode. Structures without an override are used as before.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its

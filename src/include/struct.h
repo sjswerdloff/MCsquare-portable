@@ -138,7 +138,7 @@ struct DATA_CT{
 
 typedef struct DATA_Struct DATA_Struct;
 struct DATA_Struct{
-	char Name[50];
+	char Name[STRUCT_NAME_SIZE];	// the file name without its extension
 	int GridSize[3];
 	VAR_DATA VoxelLength[3];
 	VAR_DATA Origin[3];
