@@ -121,8 +121,10 @@ expect 1 'NDims value must be 3 in "./4DCT/CT_1.mhd"'
 new_case 'last phase with another voxel size' ''
 echo 'ElementSpacing = 1 1 1' >> "$here/4DCT/CT_2.mhd"
 expect 1 "doesn't have the same voxel size"
-new_case 'no phases' '4DCT/CT_1.mhd'
+new_case 'no phases' '4DCT/CT_1.mhd 4DCT/CT_2.mhd'
 expect 1 '4D-CT phases not found'
+new_case 'only the second phase' '4DCT/CT_1.mhd'
+expect 1 '"CT_2.mhd" would not be read'
 new_case 'reference image from the phases, first phase without image data' '4DCT/CT_1.raw' "$from_phases"
 expect 1 'Unable to open "./4DCT/CT_1.raw"'
 
