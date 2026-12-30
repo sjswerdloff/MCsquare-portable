@@ -127,7 +127,7 @@ jobs:
         run: |
           make test_let_accumulation
           python3 tests/test_let_phases.py run ./MCsquare_arm64
-          python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_arm64
+          python3 validation/let/phases_dynamic.py "$(mktemp -d "${RUNNER_TEMP:?}/let_phases_XXXXXX")/case" ./MCsquare_arm64
 
       - name: Nuclear cross sections at the ends of the energy range (issue #154)
         run: make test_nuclear_range
@@ -186,8 +186,11 @@ jobs:
       - name: Several threads simulate exactly the number of primaries asked for (issue 145)
         run: python3 tests/test_number_of_primaries.py ./MCsquare_arm64
 
+      - name: Damaged data files and beam models are refused (issues 193 and 230)
+        run: python3 tests/test_damaged_data.py ./MCsquare_arm64
+
       - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
-        run: python3 tests/test_let_weight.py run ./MCsquare_arm64 20000 "$(mktemp -d)/case"
+        run: python3 tests/test_let_weight.py run ./MCsquare_arm64 20000 "$(mktemp -d "${RUNNER_TEMP:?}/let_weight_XXXXXX")/case"
 
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
@@ -216,13 +219,14 @@ jobs:
       # so it is pinned here.
       # This is a persistent runner. pytest's default temporary root is shared per user and prunes older sessions, so
       # the step makes its own fresh directory: --basetemp is a child that does not exist yet (pytest empties an
-      # existing basetemp), and TMPDIR points tempfile users inside it too. Nothing outside that directory is cleaned.
+      # existing basetemp), and TMPDIR points tempfile users inside it too. That directory is in the job's own folder,
+      # which the runner removes after the job. Outside it, every run left its dose grids on the disk for good.
       - name: Validation tests
         shell: bash
         run: |
           command -v uv > /dev/null 2>&1 || export PATH="/opt/homebrew/bin:$PATH"
           uv --version
-          JOB_TMP="$(mktemp -d)"
+          JOB_TMP="$(mktemp -d "${RUNNER_TEMP:?}/validation_XXXXXX")"
           mkdir "$JOB_TMP/tmp"
           export TMPDIR="$JOB_TMP/tmp"
           echo "temporary root for this step: $JOB_TMP"
@@ -231,6 +235,18 @@ jobs:
             validation/test_platform_study_manifest.py validation/test_platform_study_record.py \
             -q -p no:cacheprovider --basetemp "$JOB_TMP/pytest"
           "${RUN[@]}" validation/test_platform_study_metrics.py
+
+      # Reads only. Until December 2026 each run left its dose grids in this folder. Remove this step once they are gone.
+      - name: What earlier runs left in the runner's temporary folder
+        if: always()
+        shell: bash
+        run: |
+          old="$(getconf DARWIN_USER_TEMP_DIR)"
+          echo "job's own folder: ${RUNNER_TEMP:?}"
+          echo "old folder: $old, $(find "$old" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') entries"
+          du -sk "$old"/* 2> "$RUNNER_TEMP/du_errors" > "$RUNNER_TEMP/sizes" || echo "du could not read everything: $(wc -l < "$RUNNER_TEMP/du_errors") errors"
+          awk '{ kb += $1 } END { printf "total %.1f GiB; the ten largest, in KiB:\n", kb / 1048576 }' "$RUNNER_TEMP/sizes"
+          sort -rn "$RUNNER_TEMP/sizes" | sed -n '1,10p'
 
       - name: Test summary
         if: always()
