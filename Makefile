@@ -96,7 +96,8 @@ else
   TEST_CC = gcc
   TEST_OMP = -fopenmp
 endif
-TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -DVERSION='"test"'
+# float-cast-overflow by name: clang includes it in undefined, gcc does not (issue #186).
+TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -DVERSION='"test"'
 test_transport : tests/test_transport_to_ct.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_transport_to_ct.c $(TEST_SRC) $(TEST_FLAGS) -o test_transport_to_ct
 	./test_transport_to_ct
@@ -188,7 +189,7 @@ test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
-	clang -Isrc tests/test_aperture.c $(TEST_SRC) -Xpreprocessor -fopenmp -I/opt/homebrew/opt/libomp/include -L/opt/homebrew/opt/libomp/lib -lomp -lpthread -lm -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DVERSION='"test"' -o test_aperture
+	$(TEST_CC) -Isrc tests/test_aperture.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_aperture
 	./test_aperture
 
 clean:
