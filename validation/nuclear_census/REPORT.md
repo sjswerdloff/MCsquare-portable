@@ -76,7 +76,7 @@ energy an oxygen nucleus takes away in an elastic collision.
 | 200 MeV, tables | 0.05210 | 0.26057 | 0.23719 | 22.649 | 129.82 | 26.072 | 151.48 |
 | 200 MeV, C over tables | 0.998 | 0.977 | 0.999 | | | | |
 
-- **Hydrogen and inelastic: the C agrees within 0.2%,** which is one to two standard errors of the census.
+- **Hydrogen and inelastic: the C agrees within 0.25%.** It is lower all six times, by up to 2.2 standard errors of the census.
 - **Elastic on oxygen: the C is 2 to 3% low.** The tables put about 0.010 of these per primary between 7 and 8 MeV, and the
   C makes about a third of them. That fits issue #154, item 2 (too few interactions between 7 and 8 MeV), which is open.
 - The census doesn't count path length or hard ionisations, so those columns are not checked against the C here.
