@@ -192,6 +192,9 @@ jobs:
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
+      - name: Elastic cross sections fit their angular tables (issues 177 and 241)
+        run: python3 tests/test_elastic_tables.py
+
       - name: Several threads simulate exactly the number of primaries asked for (issue 145)
         run: python3 tests/test_number_of_primaries.py ./MCsquare_arm64
 
@@ -247,20 +250,6 @@ jobs:
             validation/test_platform_study_manifest.py validation/test_platform_study_record.py \
             -q -p no:cacheprovider --basetemp "$JOB_TMP/pytest"
           "${RUN[@]}" validation/test_platform_study_metrics.py
-
-      # Reads only. Until December 2026 each run left its dose grids in this folder. Remove this step once they are gone.
-      - name: What earlier runs left in the runner's temporary folder
-        if: always()
-        shell: bash
-        run: |
-          old="$(getconf DARWIN_USER_TEMP_DIR)"
-          echo "job's own folder: ${RUNNER_TEMP:?}"
-          echo "old folder: $old, $(find "$old" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ') entries"
-          # Not "$old"/*: with thousands of names that is longer than a command may be.
-          du -k -d 1 "$old" 2> "$RUNNER_TEMP/du_errors" > "$RUNNER_TEMP/sizes" || echo "du could not read everything: $(wc -l < "$RUNNER_TEMP/du_errors") errors"
-          [ -s "$RUNNER_TEMP/sizes" ] || { cat "$RUNNER_TEMP/du_errors"; echo "no sizes"; exit 1; }
-          echo "KiB, the whole folder first, then its ten largest:"
-          sort -rn "$RUNNER_TEMP/sizes" | sed -n '1,11p'
 
       - name: Test summary
         if: always()
