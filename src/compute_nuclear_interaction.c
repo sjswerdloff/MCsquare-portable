@@ -751,6 +751,8 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_alpha(int hadron_index, Hadron *hadron, Ha
 // Energy (MeV) of a prompt gamma, from a random number between 0 and 1. The rows of the table are the centres of its
 // energy bins (issue #169): a row is chosen by its cross section, then the energy uniformly between the middles to the
 // rows on either side. Returns -1 when the table is empty.
+// The cross sections are per MeV, so choosing a row by its value alone needs evenly spaced rows, as in every shipped
+// table. A table with uneven rows would need each value multiplied by the width of its bin.
 VAR_COMPUTE PromptGamma_energy(const DATA_PG *data, VAR_COMPUTE rnd){
 
   int i, row = -1;
