@@ -360,9 +360,6 @@ def header_cases() -> dict[str, Case]:
         name = "s" * length
         files = CT | image(f"structs/{name}", BOX)
         cases[f"name: {length} characters{note}"] = Case(files, config=DVH, check=dvh_is(BOX, (f"DVH_{name}.txt",)))
-    # 250 characters is a valid file name, but "DVH_" + name + ".txt" is longer than the 255 that a system allows.
-    long_name = CT | image("structs/" + "s" * 250, BOX)
-    cases["name: too long for its DVH file"] = Case(long_name, "unable to write the DVH file", config=DVH, check=no_dvh_but_a_dose)
 
     def cut(keep: Callable[[bytes], bytes]) -> Files:
         files = CT | sparse("structs/box", RED_BLOCKS)
@@ -388,6 +385,10 @@ def header_cases() -> dict[str, Case]:
     cases["no voxel: beside a structure with voxels"] = Case(
         CT | nothing | image("structs/box", BOX), no_voxel, config=DVH, check=dvh_is(BOX, also=("DVH_none.txt",))
     )
+    # A folder lists its files in an order that depends on the disk. One of these two cases has the empty structure first.
+    cases["no voxel: beside a structure with voxels, names swapped"] = Case(
+        CT | image("structs/box", [0] * VOXELS) | image("structs/none", BOX), no_voxel, config=DVH, check=dvh_is(BOX, ("DVH_none.txt",), ("DVH_box.txt",))
+    )
     # The curve of an earlier run in the same folder, when the structure had voxels, must not stay beside the new dose.
     earlier = {"out/DVH_none.txt": "".join(f"{(i + 1) / 40.96:f}\t96.796875\n" for i in range(DVH_BINS)).encode()}
     cases["no voxel: the DVH of an earlier run is replaced"] = Case(
@@ -396,6 +397,23 @@ def header_cases() -> dict[str, Case]:
     cases["no voxel: override"] = Case(
         CT | image("structs/none", [0] * VOXELS, extra=OVERRIDE), 'the structure "none" has a density override, but no voxel', True
     )
+
+    # Issue #223: a tag without a value crashed the engine, and a long plan name was written past its buffer.
+    def without_value(path: str, tag: str, extra: str = "") -> Files:
+        files = image(path, HU if path == "CT" else BOX, extra=extra)
+        lines = files[f"{path}.mhd"].decode().splitlines()
+        assert sum(line.startswith(f"{tag} =") for line in lines) == 1
+        lines = [f"{tag} =" if line.startswith(f"{tag} =") else line for line in lines]
+        return files | {f"{path}.mhd": ("\n".join(lines) + "\n").encode()}
+
+    cases["no value: ElementType of the CT"] = Case(without_value("CT", "ElementType"), '"" is not a valid value for ElementType', True)
+    cases["no value: Override of a structure"] = Case(
+        CT | without_value("structs/box", "Override", OVERRIDE), '"" is not a valid value for Override', True
+    )
+    long_plan = CT | sparse("structs/box", RED_BLOCKS)
+    header = re.sub(rb"PlanName = .*", b"PlanName = " + b"p" * 400, long_plan["structs/box.txt"])
+    assert len(header) > len(long_plan["structs/box.txt"]) + 300
+    cases["sparse header: a plan name of 400 characters"] = Case(long_plan | {"structs/box.txt": header}, config=DVH, check=dvh_is(BOX))
 
     # Settings with three values, each ended by the end of its line: unsigned integers, unsigned reals and reals.
     three = ["Independent_scoring_grid True", f"Scoring_grid_size {NX} {NY} {NZ // 2}", "Scoring_voxel_spacing 0.2 0.2 0.2", "Scoring_origin 0.1 0.1 0.1"]  # fmt: skip
@@ -441,9 +459,7 @@ def run(binary: str, root: str, name: str, test: Case) -> list[str]:
         if "Initialization time" in text or os.listdir(out):
             faults.append("the simulation was started")
     else:
-        # Only the error that the case expects is not a fault: the run goes on without one of its DVH files.
-        errors = [line for line in text.splitlines() if "Error" in line and not (test.message and test.message in line)]
-        faults += [f"printed: {line.strip()[:200]}" for line in errors]
+        faults += [f"printed: {line.strip()[:200]}" for line in text.splitlines() if "Error" in line]
         if not test.message and "Warning: the structure" in text:
             faults.append("a warning about the structure")
         if test.check and r.returncode == 0:

@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_scoring.h"
+#include "include/File_process.h"
 #include "include/compute_LET_accumulation.h"
 
 DATA_Scoring Init_Scoring(DATA_config *config, DATA_CT *ct, int init_dose_squared){
@@ -557,12 +558,12 @@ VAR_SCORING Process_batch(DATA_Scoring *Tot_scoring, DATA_Scoring *batch, Materi
 
     file_path[strlen(file_path)-4] = '\0';
     strcat(file_path, "_stat.txt");
-    FILE *file = NULL;
-    file = fopen(file_path, "w");
+    FILE *file = Open_output_file(file_path, "w");
+    if(file == NULL) return sigma;
     fprintf(file, "Num_simulated_batches = %d\n", Num_batch);
     fprintf(file, "Num_simulated_primaries = %ld\n", (Num_batch*config->Num_Primaries/MIN_NUM_BATCH));
     fprintf(file, "Estimated_mean_uncertainty = %.3f %%\n", 100*sigma);
-    fclose(file);
+    Close_output_file(file, file_path);
   }
 
   return sigma;
