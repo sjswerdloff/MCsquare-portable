@@ -125,6 +125,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_ion_mas
      test_prompt_gamma
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
+python3 tests/test_stopping_tables.py
 ```
 
 The validation and analysis tools under `validation/` have their own tests, run with
@@ -163,6 +164,11 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   small: with copper's 150 MeV value held instead, the dose 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV
   is higher by 21% of the unfixed engine's value and the peak lower by 2.1%; only the total dose behind the brass is the same. See
   `validation/copper_elastic/REPORT.md`.
+- **Stopping power of six materials** (`tests/test_stopping_tables.py`): Ti-6Al-4V, ABS_Resin, Tough_water, tantalum,
+  Brass and Boron_Carbide. Their tables left out the energy given to electrons above 100 keV, which the engine takes
+  out itself, so it was subtracted twice: right up to about 40 MeV, 8 to 11% too low at 200 MeV, and the beam went too
+  deep behind them. The tables are now Geant4's total stopping power. See `validation/stopping_power/REPORT.md`.
+  Phosphorus had an electron density 17% too low, which matters only where phosphorus is used on its own.
 - **Energy of prompt gammas** (`make test_prompt_gamma`; only with `Score_PromptGammas True`, the dose is not affected).
   A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
   too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their

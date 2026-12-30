@@ -118,6 +118,9 @@ jobs:
       - name: Prompt gammas get their energy from their own row (issue 169)
         run: make test_prompt_gamma
 
+      - name: Stopping power tables and electron densities of all materials (issue 176)
+        run: python3 tests/test_stopping_tables.py
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 
