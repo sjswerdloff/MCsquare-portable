@@ -208,6 +208,7 @@ int main(int argc, char *argv[]){
     Free_Plan_Parameters(plan);
     return 1;
   }
+  if(Check_Fraction_Sums(&config, plan->NumberOfFractions, plan->NumberOfFields) != 0) return 1;
   if(config.Export_Beam_dose == 1) config.Num_Primaries = (unsigned long)config.Num_Primaries / plan->NumberOfFields;
   // The nuclear data end at NUCLEAR_MAX_MEV (issue #154). The run goes on; it says what it leaves out.
   if(config.Simulate_Nuclear_Interactions == 1 && Plan_max_energy(plan) > NUCLEAR_MAX_MEV){
