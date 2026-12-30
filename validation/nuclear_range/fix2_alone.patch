@@ -1,0 +1,26 @@
+diff -ru base/src/compute_nuclear_interaction.c f2/src/compute_nuclear_interaction.c
+--- base/src/compute_nuclear_interaction.c	2026-12-30 10:55:07
++++ f2/src/compute_nuclear_interaction.c	2026-12-30 12:07:41
+@@ -90,6 +90,10 @@
+       v_result[i] = v_result[i] * v_density[i];
+   }
+ 
++  for (int i = 0; i < VLENGTH; i++) {
++    if(hadron->v_T[i] <= 7.0*UMeV) v_result[i] = 0.0;
++  }
++
+   return;
+ }
+ 
+diff -ru base/src/data_nuclear.c f2/src/data_nuclear.c
+--- base/src/data_nuclear.c	2026-12-30 10:55:07
++++ f2/src/data_nuclear.c	2026-12-30 12:07:41
+@@ -612,7 +612,7 @@
+ 	  }
+ 
+ 	  else if(material[label].Nuclear_data_type == ICRU){
+-	    if(j*INTERP_BIN > 7){
++	    if(j*INTERP_BIN >= 7.0){
+ 	      index = Binary_Search((j*INTERP_BIN), material[label].Elastic_Energy_List, material[label].Nbr_Elastic_Energy);
+ 	      if(index < 0) index = 0;
+ 	      else if(index >= material[label].Nbr_Elastic_Energy-1) index = material[label].Nbr_Elastic_Energy - 2;

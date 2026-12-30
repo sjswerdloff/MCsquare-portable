@@ -532,7 +532,9 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
 
 void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials){
 
-  int Nbr_bin = ceil(250.0 / INTERP_BIN);
+  // Rows 0 to NUCLEAR_LAST_ROW. The row at 250 MeV was missing, so the data between 249 and 250 MeV could not be
+  // read (issue #154).
+  int Nbr_bin = NUCLEAR_LAST_ROW + 1;
   VAR_DATA tmp;
 
   int i, j, k, index, label;
