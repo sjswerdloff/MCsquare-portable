@@ -61,7 +61,9 @@ is used on its own.
 - **TOPAS is not an independent source for the values:** it is built on the Geant4 that made the new tables. The range
   check shows that the engine uses the tables correctly, not that Geant4 is right.
 - **The control is the worst case.** In water alone the engine stops 0.48 mm (0.2%) short of TOPAS, 0.3 mm more than
-  behind five of the six slabs. It is not noise, and the change here cannot affect it. Not explained.
+  behind five of the six slabs. It is not noise, and the change here cannot affect it. For the three light slabs the engine
+  follows its tables to 0.06 mm, and TOPAS comes out about 0.3 mm shorter than Geant4's stopping powers say (cyril-9137f1ee).
+  So part of the 0.2 mm agreement is two differences cancelling. Open: #182.
 - One energy, range only. Scatter beside the slab was not looked at.
 - **Titanium's nuclear data in Ti-6Al-4V are still iron's** (#170).
 - `validation/topas_metals` and `validation/copper_elastic` used the old brass table. Their TOPAS brass was copper and lead without
@@ -77,7 +79,11 @@ is used on its own.
     range_check.py engine OUT 200000 ./MCsquare_arm64 after Materials
     range_check.py report OUT before after
 
-CI runs `tests/test_stopping_tables.py`, which checks every material's table against the Bethe formula and every electron
-density against the composition. On the old files it reports these six tables and phosphorus, and nothing else.
+CI runs `tests/test_stopping_tables.py`. At every row from 10 to 250 MeV a mixture must be the sum of its elements, to 2.5%, and
+an element, water or boron carbide must follow the Bethe formula with its published mean excitation energy. The electron
+density must follow from the composition. On the old files it reports these six tables and phosphorus, and nothing else.
+The test also gives itself 18 wrong tables, which it must reject. Its limit: an error of the same factor at every energy is seen
+from about 1 to 4%, depending on the material; for water, below 0.982 and above 1.009. With each material given each other's
+table (6162 swaps), none that it accepts changes the range at 150 MeV by more than 3%.
 
 Geant4: S. Agostinelli et al., Nucl. Instrum. Methods A 506 (2003) 250. TOPAS: J. Perl et al., Med. Phys. 39 (2012) 6818.
