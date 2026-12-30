@@ -83,6 +83,9 @@ jobs:
       - name: Elastic scattering on copper above 150 MeV stays inside its table (issue #165)
         run: make test_copper_elastic
 
+      - name: Prompt gammas get their energy from their own row (issue 169)
+        run: make test_prompt_gamma
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output

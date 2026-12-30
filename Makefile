@@ -177,6 +177,11 @@ test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
 	./test_copper_elastic_bin
 
+# Regression test for issue #169: the energy of prompt gammas, read before the start of its table. Address sanitizer too.
+test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
+	./test_prompt_gamma_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
