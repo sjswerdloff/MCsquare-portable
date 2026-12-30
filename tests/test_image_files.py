@@ -238,6 +238,9 @@ def structure_cases() -> dict[str, Case]:
         "structure: exact, override": Case(box(), check=ct_is(BOX)),
         "structure: exact, DVH": Case(box(extra=""), config=DVH, check=dvh_is(BOX)),
         "structure: a text file beside it is skipped": Case(box(extra="") | NOTES, config=DVH, check=dvh_is(BOX)),
+        "structure: a hidden macOS file beside it is skipped": Case(
+            box(extra="") | {"structs/._box.mhd": b"\0\5\26\7"}, config=DVH, check=dvh_is(BOX)
+        ),
         "structure: one value short": Case(box(change=-2), UNREADABLE, True),
         "structure: one byte too long": Case(box(change=1), UNREADABLE, True),
         "structure: 3 channels": Case(box(values=BOX * 3, channels=3), UNREADABLE, True),

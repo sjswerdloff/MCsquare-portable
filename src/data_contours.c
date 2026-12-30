@@ -29,7 +29,7 @@ DATA_StructList *load_all_structs(int *error){
     // start by counting the number of structures to load
     while((struct_file = readdir(directory)) != NULL){
       file_extension = strrchr(struct_file->d_name, '.');
-      if(file_extension==NULL) continue;
+      if(file_extension==NULL || struct_file->d_name[0] == '.') continue;	// hidden files: macOS writes a "._name.mhd" beside each file on some disks
       if(strcmp(file_extension, ".txt")!=0 && strcmp(file_extension, ".TXT")!=0 && strcmp(file_extension, ".mhd")!=0 && strcmp(file_extension, ".MHD")!=0) continue;
       NbrStructs++;
     }
@@ -52,7 +52,7 @@ DATA_StructList *load_all_structs(int *error){
       while((struct_file = readdir(directory)) != NULL){
         file_extension = strrchr(struct_file->d_name, '.');
 
-        if(file_extension==NULL) continue;
+        if(file_extension==NULL || struct_file->d_name[0] == '.') continue;	// hidden files: macOS writes a "._name.mhd" beside each file on some disks
         if(strcmp(file_extension, ".txt")!=0 && strcmp(file_extension, ".TXT")!=0 && strcmp(file_extension, ".mhd")!=0 && strcmp(file_extension, ".MHD")!=0) continue;
 
         strcpy(StructList->Structs[NbrStructs].Name, struct_file->d_name);
