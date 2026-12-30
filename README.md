@@ -36,7 +36,7 @@ peer reviewed.
 | Platform | Compiler | Status |
 |---|---|---|
 | Linux x86-64 | GCC with OpenMP | Built and tested in CI on every pull request (Ubuntu 24.04) |
-| macOS on Apple Silicon (arm64) | Apple clang + Homebrew `libomp` | Built and smoke-tested in CI on every pull request |
+| macOS on Apple Silicon (arm64) | Apple clang + Homebrew `libomp` | Built and tested on the development server's CI; not in the GitHub CI |
 | macOS on Apple Silicon (arm64) | Homebrew GCC (`gcc-15`) | Builds and runs the smoke test; not run in CI |
 | Windows x86-64 | MinGW-w64 GCC (MSYS2 UCRT64) | Built and smoke-tested on the development server's CI; not in the GitHub CI |
 
