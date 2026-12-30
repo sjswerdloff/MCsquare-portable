@@ -96,7 +96,11 @@ else
   TEST_CC = gcc
   TEST_OMP = -fopenmp
 endif
-TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined -fno-sanitize-recover=all -DVERSION='"test"'
+# float-cast-overflow by name: clang includes it in undefined, gcc does not (issue #186).
+TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -DVERSION='"test"'
+# For tests with the address sanitizer that never free the materials or the plan they load. On Linux the sanitizer
+# also reports memory still held at the end, which would fail them; reads and writes out of bounds still do.
+NO_LEAK_REPORT = ASAN_OPTIONS=detect_leaks=0
 test_transport : tests/test_transport_to_ct.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_transport_to_ct.c $(TEST_SRC) $(TEST_FLAGS) -o test_transport_to_ct
 	./test_transport_to_ct
@@ -127,25 +131,24 @@ test_energy_grid : tests/test_energy_grid.c $(TEST_SRC)
 	./test_energy_grid_bin
 
 # Regression test for issue #141: a finished particle does not score its last energy again.
-# Finished lanes have NaN positions, which get_CT_Offset converts to int before it discards the result, so that
-# one UBSan check is off here.
+# Finished lanes have NaN positions; get_CT_Offset must not convert them to int (issue #186), which UBSan checks here.
 test_finished_lane : tests/test_finished_lane.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_finished_lane_bin
+	$(TEST_CC) -Isrc tests/test_finished_lane.c $(TEST_SRC) $(TEST_FLAGS) -o test_finished_lane_bin
 	./test_finished_lane_bin
 
 # Regression tests for the LET (validation/let/REPORT.md): the stopping step, the step that ends in a nuclear
-# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only. Finished lanes as above.
+# interaction, the far-face index; and the options LET_In_Water and LET_Protons_Only.
 test_let_track_end : tests/test_let_track_end.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_track_end_bin
+	$(TEST_CC) -Isrc tests/test_let_track_end.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_track_end_bin
 	./test_let_track_end_bin
 
 test_let_options : tests/test_let_options.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_options_bin
+	$(TEST_CC) -Isrc tests/test_let_options.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_options_bin
 	./test_let_options_bin
 
 # Slow particles (issue #147): steps below 2 MeV per nucleon against NIST PSTAR and ASTAR rows.
 test_let_slow_ions : tests/test_let_slow_ions.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_let_slow_ions_bin
+	$(TEST_CC) -Isrc tests/test_let_slow_ions.c $(TEST_SRC) $(TEST_FLAGS) -o test_let_slow_ions_bin
 	./test_let_slow_ions_bin
 
 # Regression test for issue #148: the LET of several 4D phases or fractions is dose-averaged. With the address
@@ -158,40 +161,39 @@ test_let_accumulation : tests/test_let_accumulation.c $(TEST_SRC)
 # numbers in Materials/. With the address sanitizer too: the table gained a row and is read at its end.
 test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_nuclear_range.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_range_bin
-	./test_nuclear_range_bin
+	$(NO_LEAK_REPORT) ./test_nuclear_range_bin
 
 # Regression test for issue #152: Simulate_Secondary_Protons False also stops the recoil protons from hydrogen.
-# Finished lanes as above.
 test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
-	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_secondary_protons_off_bin
+	$(TEST_CC) -Isrc tests/test_secondary_protons_off.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_protons_off_bin
 	./test_secondary_protons_off_bin
 
-# Regression test for issue #156, and the only build of the EM_FIPPEL option. Finished lanes as above.
+# Regression test for issue #156, and the only build of the EM_FIPPEL option.
 test_fippel : tests/test_fippel.c $(TEST_SRC)
-	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -fno-sanitize=float-cast-overflow -o test_fippel_bin
+	$(TEST_CC) -DEM_Method=EM_FIPPEL -Isrc tests/test_fippel.c $(TEST_SRC) $(TEST_FLAGS) -o test_fippel_bin
 	./test_fippel_bin
 
 # Regression test for issue #165: elastic scattering on copper above 150 MeV, where its table ends. With the address
 # sanitizer too: the defect was a read past the end of the table.
 test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
-	./test_copper_elastic_bin
+	$(NO_LEAK_REPORT) ./test_copper_elastic_bin
 
 # Regression test for issue #169: the energy of prompt gammas, read before the start of its table. Address sanitizer too.
 test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
-	./test_prompt_gamma_bin
+	$(NO_LEAK_REPORT) ./test_prompt_gamma_bin
 
 # Regression test for issue #170: titanium's nuclear data, and labels of a mixture's components. Address sanitizer too.
 test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
-	./test_mixture_components_bin
+	$(NO_LEAK_REPORT) ./test_mixture_components_bin
 
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
-	clang -Isrc tests/test_aperture.c $(TEST_SRC) -Xpreprocessor -fopenmp -I/opt/homebrew/opt/libomp/include -L/opt/homebrew/opt/libomp/lib -lomp -lpthread -lm -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -DVERSION='"test"' -o test_aperture
-	./test_aperture
+	$(TEST_CC) -Isrc tests/test_aperture.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_aperture
+	$(NO_LEAK_REPORT) ./test_aperture
 
 clean:
 	rm -f *~
