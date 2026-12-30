@@ -1,0 +1,22 @@
+diff -ru base/src/compute_nuclear_interaction.c f3/src/compute_nuclear_interaction.c
+--- base/src/compute_nuclear_interaction.c	2026-12-30 10:55:07
++++ f3/src/compute_nuclear_interaction.c	2026-12-30 12:08:16
+@@ -90,6 +90,10 @@
+       v_result[i] = v_result[i] * v_density[i];
+   }
+ 
++  for (int i = 0; i < VLENGTH; i++) {
++    if(hadron->v_type[i] != Proton) v_result[i] = 0.0;
++  }
++
+   return;
+ }
+ 
+@@ -100,6 +104,7 @@
+   int index;
+ 
+   VAR_COMPUTE Energy = hadron->v_T[hadron_index]/UMeV;
++  if(hadron->v_type[hadron_index] != Proton) return 0.0;
+ 
+   // Material = Hydrogen
+   if(material[material_label].Nuclear_data_type == Proton_Proton){  
