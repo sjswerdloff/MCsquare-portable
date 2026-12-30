@@ -30,9 +30,10 @@
 #define LEAD_LABEL 12
 #define BRASS_LABEL 78
 
-// ICRU 63 cross sections in barn, copied from Materials/<element>/ICRU_Nuclear_{elastic,inelastic}.dat.
+// Cross sections in barn, copied from Materials/<element>/ICRU_Nuclear_{elastic,inelastic}.dat. They are ICRU 63's, except
+// copper's elastic ones: those are the sums of its angular table from 5 degrees (Materials/copper/README.txt, issue #177).
 static const double CU_A = 63.546, PB_A = 207.22;
-static const double CU_EL_130 = 2.403615, CU_EL_140 = 2.029722, CU_EL_150 = 1.737993, CU_INEL_200 = 0.739000;
+static const double CU_EL_130 = 0.622030, CU_EL_140 = 0.539317, CU_EL_150 = 0.474909, CU_INEL_200 = 0.739000;
 static const double PB_EL_200 = 1.284401, PB_INEL_200 = 1.685000, PB_EL_250 = 1.063106, PB_INEL_250 = 1.702000, CU_INEL_250 = 0.739000;
 // Brass by mass, Materials/Brass/Material_Properties.dat.
 static const double BRASS_CU = 0.8637729, BRASS_PB = 0.1362271;
@@ -50,7 +51,7 @@ static void check(const char *what, double got, double expected, double toleranc
 static double barn_to_cm2_per_g(double barn, double atomic_weight) { return N_AVO * 1e-24 * barn / atomic_weight; }
 
 // Copper's elastic cross section above 150 MeV as the fix defines it, in barn: the line through 140 and 150 MeV, not
-// below zero. It reaches zero at 209.5 MeV.
+// below zero. It reaches zero at 223.7 MeV.
 static double copper_line(double MeV) { return fmax(0.0, CU_EL_150 + (MeV - 150) * (CU_EL_150 - CU_EL_140) / 10); }
 
 static void test_row_stays_inside(void) {
@@ -74,7 +75,7 @@ static void test_copper_cross_section(void) {
   // Inside the table: plain interpolation (the control on the units).
   double at_135 = barn_to_cm2_per_g(0.5 * (CU_EL_130 + CU_EL_140), CU_A);
   check("copper: elastic at 135 MeV, inside the table", Nuclear_elastic_cross_section(cu, 135), at_135, 1e-5 * at_135);
-  const double above[] = {150, 160, 180, 200, 209, 210, 225, 240, 249, 249.5, 250};
+  const double above[] = {150, 160, 180, 200, 210, 223, 224, 240, 249, 249.5, 250};
   for (unsigned k = 0; k < sizeof above / sizeof above[0]; k++) {
     double expected = barn_to_cm2_per_g(copper_line(above[k]), CU_A);
     snprintf(what, sizeof what, "copper: elastic at %g MeV (%.4f barn)", above[k], copper_line(above[k]));

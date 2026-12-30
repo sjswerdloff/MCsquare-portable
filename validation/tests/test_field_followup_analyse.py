@@ -38,6 +38,8 @@ COMMIT = "ab" * 20
 WINDOWS = {"A-up", "A-port"}  # the arms whose files the Lenovo writes
 PEAK_ROW = {100: 111, 150: 71}  # row of the synthetic Bragg peak; both slab depths of each energy lie short of it
 REPO = fa.REPO
+# Every file of Materials, counted on disk, with the two scanner files and the beam model: what a run directory copies.
+N_INPUTS = sum(len(names) for _dir, _subdirs, names in os.walk(REPO / "Materials")) + 3
 
 
 # ------------------------------------------------------------------------------------------------ synthetic trees
@@ -214,7 +216,7 @@ def test_a_run_as_either_host_writes_it_verifies(one: tuple[fa.Run, fa.Expected,
     assert problems(one) == ""
     run, _want, ledger = one
     assert run.dose_sha256 == hashlib.sha256((run.path / "out_seed/Dose.raw").read_bytes()).hexdigest()
-    assert len(ledger.files) == 9 + 291  # every file read is in the fingerprint: nine of the run, 291 inputs
+    assert len(ledger.files) == 9 + N_INPUTS  # every file read is in the fingerprint: nine of the run, and the inputs
 
 
 @pytest.mark.parametrize(("field", "value", "message"), [
@@ -410,7 +412,10 @@ def test_committed_blobs_reads_the_tree_of_a_commit(monkeypatch: pytest.MonkeyPa
 
     head = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     blobs = fa.committed_blobs(head, REPO)
-    assert sum(p.startswith("Materials/") for p in blobs) == 288 and fa.INPUT_PATHS[2] in blobs
+    listed = subprocess.run(["git", "-C", str(REPO), "ls-tree", "-r", "--name-only", head, "--", "Materials"],
+                            capture_output=True, text=True, check=True).stdout.splitlines()
+    assert listed and sorted(p for p in blobs if p.startswith("Materials/")) == sorted(listed)
+    assert fa.INPUT_PATHS[2] in blobs
     want = subprocess.run(["git", "-C", str(REPO), "rev-parse", f"{head}:{fa.INPUT_PATHS[2]}"], capture_output=True, text=True, check=True)
     assert blobs[fa.INPUT_PATHS[2]] == want.stdout.strip()
     assert fa.blob_id(b"") == "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"  # git's empty blob
@@ -716,7 +721,7 @@ def test_end_to_end_population_fingerprint_and_claims(document: dict) -> None:
     assert document["acquisition_commit"] == COMMIT and document["histories_per_run"] == 60_000_000
     assert len(document["runs"]) == 80 and all(r["usable"] for r in document["runs"])
     assert all(p == {"expected": 8, "verified": 8, "issues": []} for p in document["population"].values())
-    assert document["dataset_fingerprint"]["n_files"] == 80 * (9 + 291) + 10 * 2  # every file read, the doses included
+    assert document["dataset_fingerprint"]["n_files"] == 80 * (9 + N_INPUTS) + 10 * 2  # every file read, the doses included
     assert [(c["arm"], c["reference"], c["confirmatory"]) for c in document["contrasts"]] == list(fr.CONTRASTS)
     for c in document["contrasts"][:3]:
         # the synthetic 100 MeV field scores nothing 70 mm out: the foreseeable case of the plan

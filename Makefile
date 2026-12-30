@@ -224,6 +224,10 @@ test_engine_memory : $(SRC)
 	mkdir -p smoke_test_output
 	./test_engine_memory_bin Sample_input_data/smoke_test_config.txt
 
+# Regression test for issue #130: the engine stops before it writes past the end of a list of particles.
+test_particle_buffers : $(SRC)
+	tests/test_particle_buffers.sh $(TEST_CC) $(SRC) $(TEST_FLAGS) -fsanitize=address
+
 clean:
 	rm -f *~
 	rm -f src/*~

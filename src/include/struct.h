@@ -222,6 +222,19 @@ struct Hadron{
 };
 
 
+// Particles that one thread's list can hold: the primaries and secondaries that wait to be simulated in the patient.
+#ifndef HADRON_BUFFER_CAPACITY
+  #define HADRON_BUFFER_CAPACITY 150
+#endif
+
+// Particles that the list of new primaries can hold, with the secondaries made in the range shifter and the aperture.
+#ifndef NEW_HADRONS_CAPACITY
+  #define NEW_HADRONS_CAPACITY 1024
+#endif
+
+// Secondaries one transport step can add per lane: an elastic proton, or an inelastic proton, deuteron and alpha.
+#define SECONDARIES_PER_STEP 3
+
 typedef struct Hadron_buffer Hadron_buffer;
 struct Hadron_buffer{
 	// Position
@@ -395,6 +408,7 @@ void Init_particles(Hadron *hadron);
 void Insert_particle(Hadron *destination, int index, Hadron_buffer *origin);
 void Extract_particle(Hadron_buffer *destination, int index, Hadron *origin);
 void Copy_particle_buffer(Hadron_buffer *destination, Hadron_buffer *origin);
+void Check_particle_buffer(const char *particles, int used, int added, int capacity);
 void Generate_particle(Hadron *destination, int index, VAR_COMPUTE beamx, VAR_COMPUTE beamy, VAR_COMPUTE beamz, VAR_COMPUTE Energy);
 void Update_Hadron(Hadron *hadron);
 void Copy_Hadron_struct(Hadron *destination, Hadron *origin);

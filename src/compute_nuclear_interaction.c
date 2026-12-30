@@ -810,6 +810,9 @@ void Compute_PromptGamma(int hadron_index, Hadron *hadron, Materials *material, 
   VAR_COMPUTE PG_energy = PromptGamma_energy(&material->PG_data[interp_index], single_rand_uniform(RNG_Stream));
   if(PG_energy < 0) return;
 
+  // Made in the range shifter or the aperture: outside the scoring grid, which is the patient's.
+  if(scoring == NULL) return;
+
   PG_Scoring(scoring, hadron->v_x[hadron_index], hadron->v_y[hadron_index], hadron->v_z[hadron_index], M, PG_energy, config);
 
   return;
