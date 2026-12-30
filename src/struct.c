@@ -108,6 +108,17 @@ void Extract_particle(Hadron_buffer *destination, int index, Hadron *origin){
   return;
 }
 
+// Stops the run if `added` more particles might not fit in a list that holds `used`: writing past its end could change the
+// dose with no sign of it (issue #130). `particles` says whose they are.
+void Check_particle_buffer(const char *particles, int used, int added, int capacity){
+
+  if(used + added > capacity){
+    printf("\n Error: %s would overrun the particle buffer (%d of %d)\n", particles, used, capacity);
+    exit(1);
+  }
+}
+
+
 void Copy_particle_buffer(Hadron_buffer *destination, Hadron_buffer *origin){
 
   destination->x = origin->x;
