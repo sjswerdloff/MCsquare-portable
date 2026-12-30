@@ -60,18 +60,19 @@ jobs:
           chmod +x "$tools/micromamba"
           if [ "$CACHED" = true ]; then
             echo "From the cache, without the network:"
-            cp "$packages"/*.conda "$tools/packages/"
+            tar -xf "$packages/packages.tar" -C "$tools/packages"
             "$tools/micromamba" create --yes --quiet --offline --prefix "$tools/env" --file "$packages/packages.txt"
           else
             echo "From conda-forge:"
             "$tools/micromamba" create --yes --quiet --prefix "$tools/env" \
               --override-channels --channel conda-forge "gcc=$GCC_VERSION" "make=$MAKE_VERSION"
             "$tools/micromamba" env export --explicit --md5 --prefix "$tools/env" > "$packages/packages.txt"
-            cp "$tools"/packages/*.conda "$packages/"
+            # with their folders, which are named after the channel: micromamba looks for them there
+            (cd "$tools/packages" && find . -name '*.conda' > "$tools/files.txt" && tar -cf "$packages/packages.tar" -T "$tools/files.txt")
           fi
-          # Every package on the list must be among the files, or a later run could not install without the network.
-          listed=$(grep -c '^https' "$packages/packages.txt"); files=$(find "$packages" -name '*.conda' | wc -l)
-          echo "$listed packages listed, $files files, $(du -sh "$packages" | cut -f1)"
+          # Every package on the list must be in the archive, or a later run could not install without the network.
+          listed=$(grep -c '^https' "$packages/packages.txt"); files=$(tar -tf "$packages/packages.tar" | wc -l)
+          echo "$listed packages listed, $files in the archive, $(du -sh "$packages" | cut -f1)"
           [ "$listed" -gt 0 ] && [ "$listed" -eq "$files" ]
           echo "$tools/env/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$tools/env/lib" >> "$GITHUB_ENV"
