@@ -133,6 +133,7 @@ python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
+python3 tests/test_number_of_primaries.py ./MCsquare_portable
 python3 tests/test_let_weight.py run ./MCsquare_portable
 ```
 
@@ -243,6 +244,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   mode. Structures without an override are used as before.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
+- **Number of primaries** (`tests/test_number_of_primaries.py`). With several threads the engine could simulate a few groups of
+  primaries more than asked: up to 240 instead of 160 in the test. The dose was divided by the number really simulated, so
+  it was right. The number is now exact: the one asked for, rounded up to whole groups in each batch.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its
   map and ended with exit code 0. It now ends with an error and exit code 1.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
