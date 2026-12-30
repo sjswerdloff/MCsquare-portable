@@ -252,10 +252,10 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
       config->Current_Breathing_amplitude = 1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude);
       if(config->Simu_4D_Mode != 0 && config->Current_Breathing_amplitude != 1.0) Breathing_amplitude_variation(config, ct, CT_phases, Fields);
 
-      // Systematic breathing period variation
+      // Random breathing period variation
       if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0) config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
       else config->Current_Random_period = 0.0;
-      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude));
+      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period));
 
       // Starting delivery point (for each beam)
       if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1){

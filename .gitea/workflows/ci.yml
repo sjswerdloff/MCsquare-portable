@@ -123,6 +123,9 @@ jobs:
       - name: Nuclear cross sections at the ends of the energy range (issue #154)
         run: make test_nuclear_range
 
+      - name: The breathing of robustness scenarios (issues 163 and 200)
+        run: python3 tests/test_scenario_breathing.py ./MCsquare_arm64
+
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
 

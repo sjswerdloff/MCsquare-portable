@@ -124,6 +124,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_ion_mas
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
      test_prompt_gamma test_mixture_components
 tests/test_long_output_path.sh ./MCsquare_portable
+python3 tests/test_scenario_breathing.py ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
@@ -189,6 +190,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Material labels** (`make test_material_labels`). An inner loop in `CT_Transport_SPR` reused the
   outer lane index. That code is not reached in default builds, because `define.h` sets
   `InterfaceCrossing` to `VoxelInterface`.
+- **Breathing of robustness scenarios** (`tests/test_scenario_breathing.py`). This is for dynamic delivery. Random scenarios
+  varied the breathing period by the amplitude errors, and never used the period errors. `Scenario_selection` `All` and
+  `ReducedSet` had no breathing period without the nominal plan, and wrote empty dose maps.
 - **Beamlets or single beams with fractions** (`tests/test_beamlet_fractions.py`). With random robustness scenarios and a
   plan of more than one fraction, the doses of beamlets (`Beamlet_Mode`) and of single beams (`Export_Beam_dose` with more
   than one field) were summed through invalid pointers: a crash or a wrong dose. The engine now refuses this.
