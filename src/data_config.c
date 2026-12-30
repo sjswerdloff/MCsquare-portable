@@ -588,7 +588,10 @@ int Parse_Config(DATA_config *config, char *file_name){
   if(config->LET_ASCII_Output == 1 || config->LET_MHD_Output == 1 || config->LET_Sparse_Output == 1) config->Score_LET = 1;
   else config->Score_LET = 0;
 
-  if(Check_LET_Config(config) != 0) return 1;
+  if(Check_LET_Config(config) != 0){
+    free(config_dictionary);
+    return 1;
+  }
 
   if(config->Energy_ASCII_Output == 1 || config->Energy_MHD_Output == 1 || config->Energy_Sparse_Output == 1) config->Score_Energy = 1;
   else config->Score_Energy = 0;

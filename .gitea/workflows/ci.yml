@@ -46,10 +46,10 @@ jobs:
       - name: C regression tests (UBSan)
         run: |
           gcc --version
-          make -k test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid \
+          make -k test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
-            test_mixture_components test_aperture test_engine_memory
+            test_mixture_components test_nuclear_files_closed test_aperture test_scoring_grid test_engine_memory
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
@@ -96,6 +96,9 @@ jobs:
       - name: Secondary emission angles follow the angular table (issue #16)
         run: make test_angle
 
+      - name: The beam spot at a correlation of exactly 0 (issue 128)
+        run: make test_beam_spot
+
       - name: Scattering and energy loss use each particle's own mass (issue #136)
         run: make test_ion_mass
 
@@ -104,6 +107,9 @@ jobs:
 
       - name: A finished particle does not score again (issue #141)
         run: make test_finished_lane
+
+      - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
+        run: make test_scoring_grid
 
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
@@ -126,6 +132,9 @@ jobs:
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
 
+      - name: Image files that don't fit their header or grid are refused (issue 197)
+        run: python3 tests/test_image_files.py ./MCsquare_arm64
+
       - name: The breathing phases of robustness scenarios (issues 162 and 164)
         run: python3 tests/test_scenario_phases.py ./MCsquare_arm64
 
@@ -143,6 +152,9 @@ jobs:
 
       - name: Titanium's nuclear data and the labels of mixtures (issue 170)
         run: make test_mixture_components
+
+      - name: The readers of nuclear data close their files (issue 194)
+        run: make test_nuclear_files_closed
 
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py

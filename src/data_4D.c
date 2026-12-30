@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_4D.h"
+#include "include/data_contours.h"
 
 DATA_CT **Import_4DCT(DATA_config *config){
 
@@ -43,6 +44,8 @@ DATA_CT **Import_4DCT(DATA_config *config){
 
   // import HU conversion data
   CT[0] = (DATA_CT*) malloc(sizeof(DATA_CT));
+  CT[0]->density = NULL;
+  CT[0]->material = NULL;
   CT[0]->Conversion_HU_Density = NULL;
   CT[0]->Conversion_Densities = NULL;
   CT[0]->Conversion_HU_Material = NULL;
@@ -77,6 +80,8 @@ DATA_CT **Import_4DCT(DATA_config *config){
 
     if(phaseID != 0){
       CT[phaseID] = (DATA_CT*) malloc(sizeof(DATA_CT));
+      CT[phaseID]->density = NULL;
+      CT[phaseID]->material = NULL;
       CT[phaseID]->Conversion_HU_Density = CT[0]->Conversion_HU_Density;
       CT[phaseID]->Conversion_Densities = CT[0]->Conversion_Densities;
       CT[phaseID]->Conversion_HU_Material = CT[0]->Conversion_HU_Material;
@@ -87,7 +92,7 @@ DATA_CT **Import_4DCT(DATA_config *config){
     }
 
     sprintf(phase_file_path, "./4DCT/CT_%d.mhd", phaseID+1);
-    hu = import_MHD_image(phase_file_path, GridSize, VoxelLength, Origin, &header);
+    hu = import_MHD_image(phase_file_path, GridSize, VoxelLength, Origin, &header, 1);
     if(hu == NULL){
       Free_4DCT(CT, config->Num_4DCT_phases);
       return NULL;
@@ -143,6 +148,11 @@ DATA_CT **Import_4DCT(DATA_config *config){
     }
   }
 
+  if(Check_struct_grids(config, CT[0]) != 0){
+    Free_4DCT(CT, config->Num_4DCT_phases);
+    return NULL;
+  }
+
   printf("\n");
 
   return CT;
@@ -154,7 +164,7 @@ VAR_DATA *Import_Def_Field(char *file_path, int *GridSize, VAR_DATA *Spacing, VA
   int i, j, k, l, m;
   
   MHD_header header;
-  VAR_DATA *Field_tmp = import_MHD_image(file_path, GridSize, Spacing, Origin, &header);
+  VAR_DATA *Field_tmp = import_MHD_image(file_path, GridSize, Spacing, Origin, &header, 3);
   if(Field_tmp == NULL) return NULL;
 
   int NumVoxels = GridSize[0]*GridSize[1]*GridSize[2];
@@ -217,6 +227,7 @@ DATA_4D_Fields *Import_4D_Fields(DATA_config *config){
   if(config->Field_type == 1){ // Field type == Velocity
 
     Fields->Ref2Phase_log = (VAR_DATA**)malloc(config->Num_4DCT_phases * sizeof(VAR_DATA*));
+    for(i=0; i < config->Num_4DCT_phases; i++) Fields->Ref2Phase_log[i] = NULL;
 
     for(i=0; i<config->Num_4DCT_phases; i++){
       printf(" Loading deformation field %d\n", i+1);
@@ -328,15 +339,8 @@ void Free_4DCT(DATA_CT **CT, int Nbr_phases){
 
   int i;
   for(i=0; i<Nbr_phases; i++){
-    if(i != 0){
-      CT[i]->Conversion_HU_Density = NULL;
-      CT[i]->Conversion_Densities = NULL;
-      CT[i]->Conversion_HU_Material = NULL;
-      CT[i]->Conversion_Density_Material = NULL;
-      CT[i]->Conversion_Material_labels = NULL;
-    }
-
-    if(CT[i] != NULL) Free_CT_DATA(CT[i]);
+    if(i == 0) Free_CT_DATA(CT[i]);
+    else Free_CT_DATA_shared_tables(CT[i]);
   }
 
   free(CT);

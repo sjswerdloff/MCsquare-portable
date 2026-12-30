@@ -114,20 +114,20 @@ void deviates (double U[2][2], double sigmas[2], double R[2], VSLStreamStatePtr 
 
 
 
+// Eigenvalues B (largest first) and eigenvectors (the columns of T) of a symmetric matrix that is a covariance.
+// The angle form needs no division, so a correlation, a size or a divergence of exactly 0 is an ordinary case.
 void diagonalize (double A[2][2],double B[2], double T[2][2])
 {
-    double b=-A[0][0]-A[1][1];
-    double c=A[1][1]*A[0][0]-A[0][1]*A[1][0];
-    B[0]=0.5*(-b+sqrt(b*b-4*c));
-    B[1]=0.5*(-b-sqrt(b*b-4*c));
-    double r_1=sqrt(1+(A[1][0]/(A[1][1]-B[0]))*(A[1][0]/(A[1][1]-B[0])));
-    double r_2=sqrt(1+(A[1][0]/(A[1][1]-B[1]))*(A[1][0]/(A[1][1]-B[1])));
-    T[0][0]=1/r_1;
-    T[0][1]=1/r_2;
-    T[1][0]=1/r_1*(-A[1][0]/(A[1][1]-B[0]));
-    T[1][1]=1/r_2*(-A[1][0]/(A[1][1]-B[1]));
-    
-    //printf("%f %f %f %f %f %f\n",r_1, r_2,T[1][1],T[1][0],B[0],B[1]);
+    double det=A[0][0]*A[1][1]-A[0][1]*A[1][0];
+    if(det < 0 && det > -1e-6*A[0][0]*A[1][1]) det=0;	// a correlation of 1 or -1, rounded
+    B[0]=0.5*(A[0][0]+A[1][1]+hypot(A[0][0]-A[1][1], 2*A[0][1]));
+    B[1]=B[0] > 0 ? det/B[0] : 0;
+
+    double angle=0.5*atan2(2*A[0][1], A[0][0]-A[1][1]);
+    T[0][0]=cos(angle);
+    T[1][0]=sin(angle);
+    T[0][1]=fabs(T[1][0]);
+    T[1][1]=T[1][0] > 0 ? -T[0][0] : T[0][0];
 }
 
 

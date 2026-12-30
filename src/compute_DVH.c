@@ -17,7 +17,11 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
 
   char DVH_file_path[PATH_SIZE];
 
-  if(config->StructList == NULL) config->StructList = load_all_structs();
+  // main has read ./structs and checked the grids before the simulation.
+  if(config->StructList == NULL || config->StructList->Nbr_Structs == 0){
+    printf("\n Warning: Compute_DVH is on, but no structure was found in \"./structs\": no DVH is written.\n\n");
+    return;
+  }
 
   int i;
   for(i=0; i<config->StructList->Nbr_Structs; i++){

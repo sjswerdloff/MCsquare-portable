@@ -15,6 +15,8 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 int read_machine_parameters(char* machine_name, machine_parameters *mac){
 
+    memset(mac, 0, sizeof(machine_parameters));  // so that a refused file can be freed: the lists not made yet are NULL
+
     char tmp [256];
     FILE *machine;
     machine=fopen(machine_name,"r");
@@ -381,6 +383,13 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	    return 1;
 	  }
 	  mac->Correlation2y[i] = atof(read_token);
+
+	  // No beam has a correlation outside -1 to 1. A Gaussian with weight 0 is never used, so its values may be anything.
+	  if((mac->Weight1[i] > 0 && !(fabs(mac->Correlation1x[i]) <= 1 && fabs(mac->Correlation1y[i]) <= 1)) ||
+	     (mac->Weight2[i] > 0 && !(fabs(mac->Correlation2x[i]) <= 1 && fabs(mac->Correlation2y[i]) <= 1))){
+	    printf("\n Error: a spot correlation at %.3f MeV in \"%s\" is outside -1 to 1\n\n", mac->Nominal_Energies[i], machine_name);
+	    return 1;
+	  }
 	}
     }
 
