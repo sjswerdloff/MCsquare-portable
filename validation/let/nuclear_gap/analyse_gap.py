@@ -227,11 +227,15 @@ if __name__ == "__main__":
 
     if "bic 0.01" in arms and "bic 0.1" in arms:
         print("\n## The gap in parts\n")
-        print("gap = engine (its table) - TOPAS lookup at 0.01 mm; table = engine with its table - engine true (an upper bound: the engine's last\n"
+        print("common-scale gap = engine rebuilt from W with its own table - TOPAS lookup rebuilt from W at 0.01 mm: both codes on the same energy bins.\n"
+              "It is the sum of three parts: table = engine with its table - engine true (an upper bound: the engine's last\n"
               "step already uses PSTAR); model = engine true - TOPAS true; scorer = TOPAS true - TOPAS lookup; TOPAS from the main 0.01 mm arm.\n"
+              "recorded gap = the engine's own numerator / denominator - the same TOPAS lookup; recorded - rebuilt = engine, own numerator / denominator\n"
+              "- engine rebuilt with its table (paired seeds): what the rebuilding costs, in none of the three parts.\n"
               "like for like = engine read by a 0.01 mm lookup (its W through the same rule) - TOPAS lookup at 0.01 mm: a second route to the model part.\n"
               "The last two columns are from the 0.1 mm arms: what the tally's double counting of track ends adds there, and the nuclear-model yardstick.\n")
-        print("| region | depth | gap | table | model | scorer | scorer / gap | like for like | TOPAS true, 0.1 mm - 0.01 mm | Bertini true - Binary true |\n|---|---|---|---|---|---|---|---|---|---|")
+        print("| region | depth | recorded gap | recorded - rebuilt | common-scale gap | table | model | scorer | scorer / common-scale gap | scorer / recorded gap |"
+              " like for like | TOPAS true, 0.1 mm - 0.01 mm | Bertini true - Binary true |\n|" + "---|" * 13)
         mean = lambda v: float(np.mean(v))
         for rl, r in REGIONS.items():
             for sl, s in SLABS.items():
@@ -244,9 +248,11 @@ if __name__ == "__main__":
                 sem = lambda v: float(np.std(v, ddof=1) / np.sqrt(len(v))) if len(v) > 1 else float("nan")
                 pm = lambda m, e: f"{m:+.3f}({e * 1000:.0f})"
                 gap = mean(c_tab) - mean(look)
+                c_own = [t["num"][r, s] / t["den"][r, s] / 10 for t in C]
+                own_gap = mean(c_own) - mean(look)
                 bert = pm(mean([let(t, "t", r, s) for t in arms["bert 0.1"]]) - mean(c_true01), np.hypot(sem([let(t, "t", r, s) for t in arms["bert 0.1"]]), sem(c_true01))) if "bert 0.1" in arms else ""
-                print(f"| {rl} | {sl} | {pm(gap, np.hypot(sem(c_tab), sem(look)))} | {pm(mean(c_tab) - mean(c_true), sem([a - b for a, b in zip(c_tab, c_true)]))} |"
-                      f" {pm(mean(c_true) - mean(t_true), np.hypot(sem(c_true), sem(t_true)))} | {pm(mean(scorer), sem(scorer))} | {mean(scorer) / gap:.2f} | {pm(mean(c_look) - mean(look), np.hypot(sem(c_look), sem(look)))} | {pm(mean(c_true01) - mean(t_true), np.hypot(sem(c_true01), sem(t_true)))} | {bert} |")
+                print(f"| {rl} | {sl} | {pm(own_gap, np.hypot(sem(c_own), sem(look)))} | {pm(own_gap - gap, sem([a - b for a, b in zip(c_own, c_tab)]))} | {pm(gap, np.hypot(sem(c_tab), sem(look)))} | {pm(mean(c_tab) - mean(c_true), sem([a - b for a, b in zip(c_tab, c_true)]))} |"
+                      f" {pm(mean(c_true) - mean(t_true), np.hypot(sem(c_true), sem(t_true)))} | {pm(mean(scorer), sem(scorer))} | {mean(scorer) / gap:.2f} | {mean(scorer) / own_gap:.2f} | {pm(mean(c_look) - mean(look), np.hypot(sem(c_look), sem(look)))} | {pm(mean(c_true01) - mean(t_true), np.hypot(sem(c_true01), sem(t_true)))} | {bert} |")
 
     eng = [("engine", C)] + ([("engine, what-if", WI)] if WI else [])
     if WI:

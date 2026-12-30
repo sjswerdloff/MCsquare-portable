@@ -20,15 +20,23 @@ left after the scorer has either sign, depending on region and depth. In the rin
 models differ from each other, so a difference between nuclear models is enough to account for it. On the axis near the entrance a remainder of 4% (three
 standard errors) is larger than that, and its cause was **not separated**.
 
-| region, depth | gap: engine - TOPAS lookup 0.01 mm | TOPAS scorer | engine's table (at most) | left over (engine - TOPAS, both "true") | yardstick: Bertini - Binary cascade |
-|---|---|---|---|---|---|
-| axis, 20-30 mm | +0.050(8) | +0.018(1) | +0.002(0) | +0.031(9) | -0.001(11) |
-| ring 10-20 mm, 100-110 mm | +0.171(16) | +0.094(2) | +0.007(0) | +0.070(17) | +0.037(17) |
-| ring 20-40 mm, 140-150 mm | +0.174(16) | +0.145(2) | +0.011(0) | +0.018(18) | +0.129(13) |
-| whole cross-section, 20-30 mm | -0.000(2) | +0.033(0) | +0.002(0) | -0.036(3) | +0.003(4) |
-| whole cross-section, 100-110 mm | -0.025(3) | +0.036(0) | +0.002(0) | -0.064(3) | +0.034(5) |
+Two gaps are given, both against the same TOPAS lookup at 0.01 mm. The **recorded gap** uses the LET the engine recorded (its own
+numerator / denominator). The **common-scale gap** uses the engine's LET rebuilt from W, on the same energy bins as TOPAS's; only this
+one splits into the three parts to its right. The difference between the two is what the rebuilding costs, and no part explains it.
 
-Shares of the gap. axis, 20-30 mm: the gap is 7% of the TOPAS value; scorer 36%, table 4%, left over 62% of it. ring 10-20 mm, 100-110 mm: the gap is 9% of the TOPAS value; scorer 55%, table 4%, left over 41% of it. ring 20-40 mm, 140-150 mm: the gap is 5% of the TOPAS value; scorer 83%, table 6%, left over 10% of it.
+| region, depth | recorded gap | recorded - rebuilt | common-scale gap | TOPAS scorer | engine's table (at most) | left over (engine - TOPAS, both "true") | yardstick: Bertini - Binary cascade |
+|---|---|---|---|---|---|---|---|
+| axis, 20-30 mm | +0.052(8) | +0.002(0) | +0.050(8) | +0.018(1) | +0.002(0) | +0.031(9) | -0.001(11) |
+| ring 10-20 mm, 100-110 mm | +0.180(16) | +0.009(0) | +0.171(16) | +0.094(2) | +0.007(0) | +0.070(17) | +0.037(17) |
+| ring 20-40 mm, 140-150 mm | +0.192(16) | +0.017(0) | +0.174(16) | +0.145(2) | +0.011(0) | +0.018(18) | +0.129(13) |
+| whole cross-section, 20-30 mm | +0.002(2) | +0.002(0) | -0.000(2) | +0.033(0) | +0.002(0) | -0.036(3) | +0.003(4) |
+| whole cross-section, 100-110 mm | -0.024(3) | +0.001(0) | -0.025(3) | +0.036(0) | +0.002(0) | -0.064(3) | +0.034(5) |
+
+| region, depth | recorded gap / TOPAS lookup | scorer / recorded gap | scorer / common-scale gap | table / common-scale gap | left over / common-scale gap |
+|---|---|---|---|---|---|
+| axis, 20-30 mm | 7% | 35% | 36% | 4% | 62% |
+| ring 10-20 mm, 100-110 mm | 9% | 52% | 55% | 4% | 41% |
+| ring 20-40 mm, 140-150 mm | 6% | 76% | 83% | 6% | 10% |
 
 - **Rings:** in the 20-40 mm ring what is left over is not separated from zero. In the 10-20 mm ring it is +0.070(17), four
   standard errors, on the same side of Binary cascade as Bertini (+0.037(17)), and the engine is not above Bertini itself (2.147(2)
@@ -81,13 +89,13 @@ Two limits of the instrument, both measured:
 
 ## The candidates
 
-**(a) Statistics: ruled out.** With new seeds and a ratio of sums over each region, the engine stays above TOPAS's lookup at 0.01 mm by 6 standard errors or more in all three places. axis, 20-30 mm: engine 0.796(2), TOPAS lookup at 0.01 mm 0.745(8), difference +0.050(8); ring 10-20 mm, 100-110 mm: engine 2.155(2), TOPAS lookup at 0.01 mm 1.983(16), difference +0.171(16); ring 20-40 mm, 140-150 mm: engine 3.589(0), TOPAS lookup at 0.01 mm 3.415(16), difference +0.174(16).
+**(a) Statistics: ruled out.** With new seeds and a ratio of sums over each region, the engine stays above TOPAS's lookup at 0.01 mm by 6 standard errors or more in all three places, on either scale. On the common scale: axis, 20-30 mm: engine 0.796(2), TOPAS lookup at 0.01 mm 0.745(8), difference +0.050(8); ring 10-20 mm, 100-110 mm: engine 2.155(2), TOPAS lookup at 0.01 mm 1.983(16), difference +0.171(16); ring 20-40 mm, 140-150 mm: engine 3.589(0), TOPAS lookup at 0.01 mm 3.415(16), difference +0.174(16). As recorded, the engine's values are 0.797(2), 2.164(2) and 3.607(0).
 
 **(b) TOPAS's lookup scorer: confirmed, the largest part in the rings.** Same tracks, same arm: "true" minus lookup at
 0.01 mm is +0.018(1) on the axis, +0.094(2) and +0.145(2) in the two rings, and 0.033 to 0.036 over the whole cross-section, with standard
 errors of 0.003 or less because the two are computed from the same steps. A second route gives the same: the engine's own
 W read through the same lookup rule drops by 0.021, 0.092 and 0.141 in the three places, and against that like-for-like number
-the gap shrinks to +0.028(8), +0.071(16), +0.021(16). At 0.1 mm the scorer is worse (whole cross-section, 20-30 mm: lookup 0.859(2), true 0.961(3)).
+the common-scale gap shrinks to +0.028(8), +0.071(16), +0.021(16). At 0.1 mm the scorer is worse (whole cross-section, 20-30 mm: lookup 0.859(2), true 0.961(3)).
 TOPAS's default (step) scorer was not looked at again; `../REPORT.md` section 4 shows it is unusable in the plateau at small steps.
 
 **(c) Secondary proton spectra and yields: they differ, and this is the remainder.** Energy lost by secondary protons per
@@ -127,7 +135,8 @@ differs from Binary cascade by about as much, with the other sign.
 ## The engine: what was found
 
 1. **No error in the LET scoring.** The tally reproduces the engine's LET to 1e-5, the engine's own numerator differs from "true" by
-   0.3% or less in the plateau (its 0.5 MeV table between 0.5 and 2 MeV, already item 1 of section 7 of `../REPORT.md`).
+   1.1% or less in the regions and depths of `results.md`. Its 0.5 MeV table between 0.5 and 2 MeV (item 1 of section 7 of `../REPORT.md`)
+   is up to 0.5% of that; the rest comes from rebuilding the LET from energy bins and wasn't separated further.
 
 2. **A candidate defect in how a secondary's energy is drawn; measured, and not the cause of the gap.**
    `Compute_Nuclear_Inelastic_proton`, `src/compute_nuclear_interaction.c:358-381` (the same construction for deuterons at 494, alphas at

@@ -78,25 +78,28 @@ It is above 1 where a last step was cut in two by a scoring boundary: the tally 
 
 ## The gap in parts
 
-gap = engine (its table) - TOPAS lookup at 0.01 mm; table = engine with its table - engine true (an upper bound: the engine's last
+common-scale gap = engine rebuilt from W with its own table - TOPAS lookup rebuilt from W at 0.01 mm: both codes on the same energy bins.
+It is the sum of three parts: table = engine with its table - engine true (an upper bound: the engine's last
 step already uses PSTAR); model = engine true - TOPAS true; scorer = TOPAS true - TOPAS lookup; TOPAS from the main 0.01 mm arm.
+recorded gap = the engine's own numerator / denominator - the same TOPAS lookup; recorded - rebuilt = engine, own numerator / denominator
+- engine rebuilt with its table (paired seeds): what the rebuilding costs, in none of the three parts.
 like for like = engine read by a 0.01 mm lookup (its W through the same rule) - TOPAS lookup at 0.01 mm: a second route to the model part.
 The last two columns are from the 0.1 mm arms: what the tally's double counting of track ends adds there, and the nuclear-model yardstick.
 
-| region | depth | gap | table | model | scorer | scorer / gap | like for like | TOPAS true, 0.1 mm - 0.01 mm | Bertini true - Binary true |
-|---|---|---|---|---|---|---|---|---|---|
-| axis (4 columns) | 20-30 mm | +0.050(8) | +0.002(0) | +0.031(9) | +0.018(1) | 0.36 | +0.028(8) | +0.001(9) | -0.001(11) |
-| axis (4 columns) | 100-110 mm | +0.017(6) | +0.001(0) | +0.001(6) | +0.015(1) | 0.89 | +0.000(6) | +0.012(11) | +0.014(13) |
-| axis (4 columns) | 140-150 mm | +0.035(6) | +0.001(0) | +0.020(6) | +0.014(1) | 0.41 | +0.019(6) | +0.006(9) | +0.040(7) |
-| ring 10-20 mm | 20-30 mm | -0.181(43) | +0.013(0) | -0.399(48) | +0.205(5) | -1.13 | -0.355(43) | +0.079(49) | -0.125(39) |
-| ring 10-20 mm | 100-110 mm | +0.171(16) | +0.007(0) | +0.070(17) | +0.094(2) | 0.55 | +0.071(16) | +0.048(24) | +0.037(17) |
-| ring 10-20 mm | 140-150 mm | +0.170(9) | +0.005(0) | +0.115(10) | +0.051(1) | 0.30 | +0.105(9) | +0.006(11) | +0.129(7) |
-| ring 20-40 mm | 20-30 mm | -0.374(36) | +0.020(0) | -0.762(39) | +0.368(6) | -0.98 | -0.643(35) | +0.102(85) | +0.088(108) |
-| ring 20-40 mm | 100-110 mm | +0.010(33) | +0.013(0) | -0.205(36) | +0.202(4) | 19.86 | -0.168(33) | +0.049(39) | -0.008(41) |
-| ring 20-40 mm | 140-150 mm | +0.174(16) | +0.011(0) | +0.018(18) | +0.145(2) | 0.83 | +0.021(16) | -0.017(20) | +0.129(13) |
-| whole cross-section | 20-30 mm | -0.000(2) | +0.002(0) | -0.036(3) | +0.033(0) | -159.65 | -0.032(2) | +0.007(4) | +0.003(4) |
-| whole cross-section | 100-110 mm | -0.025(3) | +0.002(0) | -0.064(3) | +0.036(0) | -1.43 | -0.056(3) | +0.006(6) | +0.034(5) |
-| whole cross-section | 140-150 mm | +0.007(3) | +0.002(0) | -0.028(3) | +0.033(0) | 4.42 | -0.024(3) | -0.003(3) | +0.060(1) |
+| region | depth | recorded gap | recorded - rebuilt | common-scale gap | table | model | scorer | scorer / common-scale gap | scorer / recorded gap | like for like | TOPAS true, 0.1 mm - 0.01 mm | Bertini true - Binary true |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| axis (4 columns) | 20-30 mm | +0.052(8) | +0.002(0) | +0.050(8) | +0.002(0) | +0.031(9) | +0.018(1) | 0.36 | 0.35 | +0.028(8) | +0.001(9) | -0.001(11) |
+| axis (4 columns) | 100-110 mm | +0.016(6) | -0.000(0) | +0.017(6) | +0.001(0) | +0.001(6) | +0.015(1) | 0.89 | 0.90 | +0.000(6) | +0.012(11) | +0.014(13) |
+| axis (4 columns) | 140-150 mm | +0.037(6) | +0.002(0) | +0.035(6) | +0.001(0) | +0.020(6) | +0.014(1) | 0.41 | 0.39 | +0.019(6) | +0.006(9) | +0.040(7) |
+| ring 10-20 mm | 20-30 mm | -0.165(43) | +0.016(0) | -0.181(43) | +0.013(0) | -0.399(48) | +0.205(5) | -1.13 | -1.24 | -0.355(43) | +0.079(49) | -0.125(39) |
+| ring 10-20 mm | 100-110 mm | +0.180(16) | +0.009(0) | +0.171(16) | +0.007(0) | +0.070(17) | +0.094(2) | 0.55 | 0.52 | +0.071(16) | +0.048(24) | +0.037(17) |
+| ring 10-20 mm | 140-150 mm | +0.177(9) | +0.007(0) | +0.170(9) | +0.005(0) | +0.115(10) | +0.051(1) | 0.30 | 0.29 | +0.105(9) | +0.006(11) | +0.129(7) |
+| ring 20-40 mm | 20-30 mm | -0.348(36) | +0.026(0) | -0.374(36) | +0.020(0) | -0.762(39) | +0.368(6) | -0.98 | -1.06 | -0.643(35) | +0.102(85) | +0.088(108) |
+| ring 20-40 mm | 100-110 mm | +0.027(34) | +0.017(0) | +0.010(33) | +0.013(0) | -0.205(36) | +0.202(4) | 19.86 | 7.37 | -0.168(33) | +0.049(39) | -0.008(41) |
+| ring 20-40 mm | 140-150 mm | +0.192(16) | +0.017(0) | +0.174(16) | +0.011(0) | +0.018(18) | +0.145(2) | 0.83 | 0.76 | +0.021(16) | -0.017(20) | +0.129(13) |
+| whole cross-section | 20-30 mm | +0.002(2) | +0.002(0) | -0.000(2) | +0.002(0) | -0.036(3) | +0.033(0) | -159.65 | 15.40 | -0.032(2) | +0.007(4) | +0.003(4) |
+| whole cross-section | 100-110 mm | -0.024(3) | +0.001(0) | -0.025(3) | +0.002(0) | -0.064(3) | +0.036(0) | -1.43 | -1.51 | -0.056(3) | +0.006(6) | +0.034(5) |
+| whole cross-section | 140-150 mm | +0.011(3) | +0.003(0) | +0.007(3) | +0.002(0) | -0.028(3) | +0.033(0) | 4.42 | 3.07 | -0.024(3) | -0.003(3) | +0.060(1) |
 
 ## What-if: the engine with the secondary proton's energy drawn by the area under the listed spectrum (true LET)
 
