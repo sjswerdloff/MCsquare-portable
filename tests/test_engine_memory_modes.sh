@@ -26,6 +26,7 @@ python3 tests/test_beamlet_fractions.py "$engine"
 python3 tests/test_scenario_phases.py "$engine"
 python3 tests/test_no_dose.py "$engine"
 python3 tests/test_image_files.py "$engine"
+python3 tests/test_overrides_4d.py "$engine"
 
 mkdir "$work/gammas"
 {
