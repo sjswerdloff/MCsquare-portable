@@ -186,6 +186,10 @@ test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
 	./test_mixture_components_bin
 
+# Regression test for issue #194: the readers of nuclear data close their file, also when they refuse it.
+test_nuclear_files_closed : tests/test_nuclear_files_closed.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_nuclear_files_closed.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_files_closed_bin
+	./test_nuclear_files_closed_bin
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

@@ -23,7 +23,10 @@ DATA_CT *Read_CT_MHD(DATA_config *config){
 //  if(CT->density == NULL) return NULL;
   MHD_header header;
   hu = import_MHD_image(config->CT_File, GridSize, VoxelLength, Origin, &header);
-  if(hu == NULL) return NULL;
+  if(hu == NULL){
+    free(CT);
+    return NULL;
+  }
 
   CT->GridSize[0] = GridSize[0];
   CT->GridSize[1] = GridSize[1];
@@ -43,6 +46,8 @@ DATA_CT *Read_CT_MHD(DATA_config *config){
   CT->Origin[1] = Origin[1];
   CT->Origin[2] = Origin[2];
 
+  CT->density = NULL;
+  CT->material = NULL;
   CT->Conversion_HU_Density = NULL;
   CT->Conversion_Densities = NULL;
   CT->Conversion_HU_Material = NULL;
