@@ -11,20 +11,19 @@
 # How a failed listing is told from an empty one: each listing must contain this script's own process.
 # ps must also exit 0. lsof exits 1 both when it fails and when some process could not be read, so its exit
 # code is not used; a listing without our own working directory is a failure.
+# Error messages are read into the listing itself, so no temporary file is needed. On a failure its last lines are printed.
 set -uo pipefail
-err=$(mktemp) || { echo "no_campaign.sh: mktemp failed" >&2; exit 2; }
-trap 'rm -f "$err"' EXIT
 
-all=$(ps -axo pid=,command= 2> "$err"); rc=$?
+all=$(ps -axo pid=,command= 2>&1); rc=$?
 if [ "$rc" -ne 0 ] || ! grep -q -E "^ *$$ " <<< "$all"; then
-  echo "no_campaign.sh: COULD NOT LOOK: ps exit $rc (0 means its listing lacked our own process): $(cat "$err")" >&2
+  echo "no_campaign.sh: COULD NOT LOOK: ps exit $rc (0 means its listing lacked our own process): $(tail -n 3 <<< "$all")" >&2
   exit 2
 fi
 found=$(grep -E 'campaign[0-9]*(/|[A-Za-z_]*\.(sh|py))' <<< "$all" | grep -v -E 'grep -E|no_campaign(_control)?\.sh')
 
-dirs=$(lsof -d cwd 2> "$err"); rc=$?
+dirs=$(lsof -d cwd 2>&1); rc=$?
 if ! grep -q -E "^[^ ]+ +$$ " <<< "$dirs"; then
-  echo "no_campaign.sh: COULD NOT LOOK: lsof exit $rc, own working directory not listed: $(cat "$err")" >&2
+  echo "no_campaign.sh: COULD NOT LOOK: lsof exit $rc, own working directory not listed: $(tail -n 3 <<< "$dirs")" >&2
   exit 2
 fi
 cwds=$(grep -E 'campaign[0-9]*(/|$)' <<< "$dirs")   # any process working in such a folder
