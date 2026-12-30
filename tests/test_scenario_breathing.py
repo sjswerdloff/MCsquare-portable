@@ -31,12 +31,12 @@ RANDOM = ["Scenario_selection Random", f"Num_Random_Scenarios {SCENARIOS}", "Sim
 FROM_REFERENCE = ["Create_4DCT_from_Ref True"]
 
 
-def run(binary: str, d: str, name: str, lines: list[str]) -> tuple[int, str, str]:
+def run(binary: str, d: str, name: str, lines: list[str], seed: int = 7) -> tuple[int, str, str]:
     """Runs one case in the folder `d`; returns the exit code, everything printed and the output folder."""
     out = os.path.join(d, name)
     os.makedirs(out)
     config = [
-        "Num_Threads 1", "RNG_Seed 7", "Num_Primaries 2000", f"CT_File {d}/4DCT/CT_1.mhd",
+        "Num_Threads 1", f"RNG_Seed {seed}", "Num_Primaries 2000", f"CT_File {d}/4DCT/CT_1.mhd",
         f"HU_Density_Conversion_File {d}/HU_Density.txt", f"HU_Material_Conversion_File {d}/HU_Material.txt",
         f"BDL_Machine_Parameter_File {os.getcwd()}/BDL/BDL_default_DN.txt", f"BDL_Plan_File {d}/plan_spots.txt",
         f"Output_Directory {out}", "Dose_MHD_Output True", "Compute_stat_uncertainty False",
@@ -127,9 +127,11 @@ def main(binary: str) -> int:
             detail = f"period {got[0]} (expected {period}), amplitude {got[1]} (expected {amplitude}); periods {periods}"
             report(name, got == (period, amplitude), detail, text)
 
-        for name, error in {"systematic": (150, 0, 0, 0), "random": (0, 150, 0, 0), "systematic and random": (150, 150, 0, 0)}.items():
+        # The sum of both errors is too low only when neither is on its own. With one seed that may not happen (issue #216).
+        both = [("systematic and random", (150, 150, 0, 0), seed) for seed in (8, 9, 10, 11)]
+        for name, error, seed in [("systematic", (150, 0, 0, 0), 7), ("random", (0, 150, 0, 0), 7), *both]:
             lines = [line.replace(str(SCENARIOS), str(MANY)) if "Num_Random" in line else line for line in RANDOM]
-            rc, text, out = run(binary, d, f"large{name.replace(' ', '')}", lines + errors(*error))
+            rc, text, out = run(binary, d, f"large{name.replace(' ', '')}{seed}", lines + errors(*error), seed)
             periods = [v for row in values(out, "Motion_period", MANY) for v in row] if rc == 0 else [0.0]
             doses = totals(out) if rc == 0 else [0.0]
             middle = sorted(doses)[len(doses) // 2]
