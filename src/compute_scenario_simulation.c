@@ -37,8 +37,8 @@ void Scenarios_selection_all(DATA_config *config, Materials *material, DATA_CT *
           // skip simulation of scenarios when error is null
           if(config->Systematic_Range_Error == 0.0 && r != 0) continue; 
           if(config->Systematic_Setup_Error[0] == 0.0 && x != 0) continue;
-          if(config->Systematic_Setup_Error[2] == 0.0 && y != 0) continue;
-          if(config->Systematic_Setup_Error[1] == 0.0 && z != 0) continue;
+          if(config->Systematic_Setup_Error[1] == 0.0 && y != 0) continue;
+          if(config->Systematic_Setup_Error[2] == 0.0 && z != 0) continue;
 
           if ((config->Random_Setup_Error[0] == 0.0 && config->Random_Setup_Error[1] == 0.0
              && config->Random_Setup_Error[2] == 0.0) && (r==0 && x==0 && y==0 && z==0)){

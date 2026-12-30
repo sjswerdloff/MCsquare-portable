@@ -126,6 +126,9 @@ jobs:
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_arm64
 
+      - name: The setup errors of Scenario_selection All (issue 198)
+        run: python3 tests/test_scenario_setup.py ./MCsquare_arm64
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
