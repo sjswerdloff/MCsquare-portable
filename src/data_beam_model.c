@@ -13,6 +13,26 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include "include/data_beam_model.h"
 
 
+// The next line, without the end of the line and the spaces before it: a file from Windows is read as one from Linux.
+// At the end of the file it gives an empty line and returns 0, so that no value of the line before is read again.
+static int Read_line(char *line, int size, FILE *file){
+  if(fgets(line, size, file) == NULL){
+    line[0] = '\0';
+    return 0;
+  }
+  size_t length = strlen(line);
+  while(length > 0 && strchr(" \t\r\n", line[length-1]) != NULL) line[--length] = '\0';
+  return 1;
+}
+
+
+// A beam model that is damaged or cut short must end the run: the dose would be wrong without a word (issue #193).
+static int Beam_model_error(const char *problem, const char *machine_name){
+  printf("\n Error: %s in \"%s\". The file is damaged or incomplete.\n\n", problem, machine_name);
+  return 1;
+}
+
+
 int read_machine_parameters(char* machine_name, machine_parameters *mac){
 
     memset(mac, 0, sizeof(machine_parameters));  // so that a refused file can be freed: the lists not made yet are NULL
@@ -27,7 +47,7 @@ int read_machine_parameters(char* machine_name, machine_parameters *mac){
 	return 1;
     }
 
-    fgets(tmp,256,machine);
+    Read_line(tmp, 256, machine);
     fclose(machine);
 
     mac->RS_number = 0;
@@ -36,7 +56,7 @@ int read_machine_parameters(char* machine_name, machine_parameters *mac){
 
     int error;
 
-    if(strcmp(tmp, "--UPenn beam model (double gaussian)--\n") == 0 || strcmp(tmp, "--Lookup table BDL format--\n") == 0){
+    if(strcmp(tmp, "--UPenn beam model (double gaussian)--") == 0 || strcmp(tmp, "--Lookup table BDL format--") == 0){
 	//printf("\n Upenn beam model\n");
 	mac->Beam_Model = UPenn;
 	error = read_UPenn_BDL(machine_name, mac);
@@ -66,8 +86,8 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 
   // count number of range shifters defined in the BDL
-  while (fgets(read, 500, file) != NULL){
-    if(strcmp(read, "Range Shifter parameters\n") == 0) mac->RS_number += 1;
+  while (Read_line(read, 500, file)){
+    if(strcmp(read, "Range Shifter parameters") == 0) mac->RS_number += 1;
   }
   rewind(file); // Go back to the beginning of the file
 
@@ -81,43 +101,47 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
   }
 
 
-  while (fgets(read, 500, file) != NULL){
+  while (Read_line(read, 500, file)){
 
     // remove comments
-    if(read[0] == '#' || read[0] == '\n') continue;
+    if(read[0] == '#' || read[0] == '\0') continue;
 
-    if(strcmp(read, "Nozzle exit to Isocenter distance\n") == 0){
-	fgets(read,500,file);
+    if(strcmp(read, "Nozzle exit to Isocenter distance") == 0){
+	Read_line(read, 500, file);
 	read_token = strtok(read, " \t\r\n");
 	if(read_token == NULL || !isUnsignedFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Nozzle exit to Isocenter distance in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Nozzle exit to Isocenter distance in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	}
 	mac->mDistanceSourcePatient = atof(read_token);
     }
-    else if(strcmp(read, "SMX to Isocenter distance\n") == 0){
-	fgets(read,500,file);
+    else if(strcmp(read, "SMX to Isocenter distance") == 0){
+	Read_line(read, 500, file);
 	read_token = strtok(read, " \t\r\n");
 	if(read_token == NULL || !isUnsignedFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SMX to Isocenter distance in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SMX to Isocenter distance in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	}
 	mac->mDistanceSMXToIsocenter = atof(read_token);
     }
-    else if(strcmp(read, "SMY to Isocenter distance\n") == 0){
-	fgets(read,500,file);
+    else if(strcmp(read, "SMY to Isocenter distance") == 0){
+	Read_line(read, 500, file);
 	read_token = strtok(read, " \t\r\n");
 	if(read_token == NULL || !isUnsignedFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SMY to Isocenter distance in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SMY to Isocenter distance in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	}
 	mac->mDistanceSMYToIsocenter = atof(read_token);
     }
-    else if(strcmp(read, "Range Shifter parameters\n") == 0){
+    else if(strcmp(read, "Range Shifter parameters") == 0){
 	current_RS += 1;
+	mac->RS_Type[current_RS] = none;
+	mac->RS_Material[current_RS] = -1;
+	mac->RS_Density[current_RS] = -1;
+	mac->RS_WET[current_RS] = -1;
 
 	while(1){
-	  fgets(read,500,file);
+	  Read_line(read, 500, file);
 	  read_token = strtok(read, "= \t#\r\n");
 	  if(read_token == NULL) break;
 	  else if(strcmp(read_token, "RS_ID") == 0){
@@ -129,19 +153,23 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  }
 	  else if(strcmp(read_token, "RS_type") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
+	    if(read_token == NULL){
+		fclose(file);
+		return Beam_model_error("no value for RS_type", machine_name);
+	    }
 	    if(strcmp(read_token, "none") == 0) mac->RS_Type[current_RS] = none;
 	    else if(strcmp(read_token, "binary") == 0) mac->RS_Type[current_RS] = binary;
 	    else if(strcmp(read_token, "analog") == 0) mac->RS_Type[current_RS] = analog;
 	    else if(strcmp(read_token, "empty") == 0) mac->RS_Type[current_RS] = empty;
 	    else{
-		printf("\n Error: \"%s\" is not a valid value for RS_type in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_type in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	  }
 	  else if(strcmp(read_token, "RS_material") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedInt(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for RS_material in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_material in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->RS_Material[current_RS] = atoi(read_token);
@@ -149,7 +177,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  else if(strcmp(read_token, "RS_density") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedFloat(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for RS_density in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_density in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->RS_Density[current_RS] = atof(read_token);
@@ -157,7 +185,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  else if(strcmp(read_token, "RS_WET") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedFloat(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for RS_WET in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_WET in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->RS_WET[current_RS] = atof(read_token);
@@ -166,7 +194,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  else if(strcmp(read_token, "RS_position") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedFloat(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for RS_position in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_position in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->RS_Position = atof(read_token);
@@ -174,7 +202,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  else if(strcmp(read_token, "RS_thickness") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedFloat(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for RS_thickness in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for RS_thickness in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->RS_Thickness = atof(read_token);
@@ -182,16 +210,27 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 */
 	  else break;
 	}
+
+	// Without an ID no plan can choose it, and the search for the ID of a plan would fail.
+	if(mac->RS_ID[current_RS] == NULL){
+	  fclose(file);
+	  return Beam_model_error("a range shifter without RS_ID", machine_name);
+	}
+	if((mac->RS_Type[current_RS] == binary || mac->RS_Type[current_RS] == analog)
+	   && (mac->RS_Material[current_RS] < 0 || mac->RS_Density[current_RS] <= 0 || mac->RS_WET[current_RS] < 0)){
+	  fclose(file);
+	  return Beam_model_error("a range shifter without RS_material, RS_density or RS_WET", machine_name);
+	}
     }
-    else if(strcmp(read, "Aperture parameters\n") == 0){
+    else if(strcmp(read, "Aperture parameters") == 0){
 	while(1){
-	  if(fgets(read,500,file) == NULL) break;
+	  if(!Read_line(read, 500, file)) break;
 	  read_token = strtok(read, "= \t#\r\n");
 	  if(read_token == NULL) break;
 	  else if(strcmp(read_token, "Aperture_material") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedInt(read_token)){
-		printf("\n Error: \"%s\" is not a valid value for Aperture_material in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for Aperture_material in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->Aperture_Material = atoi(read_token);
@@ -199,13 +238,13 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  else if(strcmp(read_token, "Aperture_density") == 0){
 	    read_token = strtok(NULL, "= \t#\r\n");
 	    if(read_token == NULL || !isUnsignedFloat(read_token) || !(atof(read_token) > 0)){
-		printf("\n Error: \"%s\" is not a valid value for Aperture_density in \"%s\"\n\n", read_token, machine_name);
+		printf("\n Error: \"%s\" is not a valid value for Aperture_density in \"%s\"\n\n", Shown(read_token), machine_name);
 		return 1;
 	    }
 	    mac->Aperture_Density = atof(read_token);
 	  }
 	  else{
-	    printf("\n Error: unknown Aperture parameter \"%s\" in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: unknown Aperture parameter \"%s\" in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	}
@@ -214,13 +253,21 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	  return 1;
 	}
     }
-    else if(strcmp(read, "Beam parameters\n") == 0){
+    else if(strcmp(read, "Beam parameters") == 0){
+	if(mac->Number_Energies > 0){
+	  fclose(file);
+	  return Beam_model_error("a second section \"Beam parameters\"", machine_name);
+	}
 
-	fgets(read,500,file);
+	Read_line(read, 500, file);
 	read_token = strtok(read, " \t\r\n");
 	if(!isUnsignedInt(read_token) || atoi(read_token) == 0){
-	    printf("\n Error: \"%s\" is not a valid value for Number of beam parameter energies in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Number of beam parameter energies in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
+	}
+	if(atoi(read_token) < 2){  // the engine interpolates between two energies
+	  fclose(file);
+	  return Beam_model_error("fewer than two energies", machine_name);
 	}
 	mac->Number_Energies = atoi(read_token);
 
@@ -247,43 +294,43 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	mac->Divergence2y = (VAR_DATA*)malloc(mac->Number_Energies * sizeof(VAR_DATA));
 	mac->Correlation2y = (VAR_DATA*)malloc(mac->Number_Energies * sizeof(VAR_DATA));
 
-	fgets(read,500,file);
-	fgets(read,500,file);
+	Read_line(read, 500, file);
+	Read_line(read, 500, file);
 
 	for(i=0; i<mac->Number_Energies; i++){
-	  fgets(read,500,file);
+	  Read_line(read, 500, file);
 
 	  read_token = strtok(read, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for NominalEnergy in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for NominalEnergy in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Nominal_Energies[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for MeanEnergy in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for MeanEnergy in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Mean_Energies[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for EnergySpread in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for EnergySpread in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Energy_Spread[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for ProtonsMU in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for ProtonsMU in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Proton_Per_MU[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Weight1 in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Weight1 in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Weight1[i] = atof(read_token);
@@ -291,21 +338,21 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SpotSize1x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SpotSize1x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->SpotSize1x[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Divergence1x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Divergence1x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Divergence1x[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Correlation1x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Correlation1x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Correlation1x[i] = atof(read_token);
@@ -313,21 +360,21 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SpotSize1y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SpotSize1y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->SpotSize1y[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Divergence1y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Divergence1y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Divergence1y[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Correlation1y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Correlation1y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Correlation1y[i] = atof(read_token);
@@ -335,7 +382,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Weight2 in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Weight2 in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Weight2[i] = atof(read_token);
@@ -343,21 +390,21 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SpotSize2x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SpotSize2x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->SpotSize2x[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Divergence2x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Divergence2x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Divergence2x[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Correlation2x in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Correlation2x in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Correlation2x[i] = atof(read_token);
@@ -365,21 +412,21 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for SpotSize2y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for SpotSize2y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->SpotSize2y[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Divergence2y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Divergence2y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Divergence2y[i] = atof(read_token);
 
 	  read_token = strtok(NULL, " \t\r\n");
 	  if(!isFloat(read_token)){
-	    printf("\n Error: \"%s\" is not a valid value for Correlation2y in \"%s\"\n\n", read_token, machine_name);
+	    printf("\n Error: \"%s\" is not a valid value for Correlation2y in \"%s\"\n\n", Shown(read_token), machine_name);
 	    return 1;
 	  }
 	  mac->Correlation2y[i] = atof(read_token);
@@ -390,15 +437,54 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	    printf("\n Error: a spot correlation at %.3f MeV in \"%s\" is outside -1 to 1\n\n", mac->Nominal_Energies[i], machine_name);
 	    return 1;
 	  }
+
+	  if(i > 0 && !(mac->Nominal_Energies[i] > mac->Nominal_Energies[i-1])){
+	    fclose(file);
+	    return Beam_model_error("a nominal energy that is not higher than the one before it", machine_name);
+	  }
+	  if(!(mac->Mean_Energies[i] > 0) || mac->Energy_Spread[i] < 0 || !(mac->Proton_Per_MU[i] > 0)){
+	    fclose(file);
+	    return Beam_model_error("an energy, energy spread or number of protons per MU that is not possible", machine_name);
+	  }
+	  if(mac->Weight1[i] < 0 || mac->Weight2[i] < 0 || !(mac->Weight1[i] + mac->Weight2[i] > 0) ||
+	     (mac->Weight1[i] > 0 && (mac->SpotSize1x[i] < 0 || mac->SpotSize1y[i] < 0 || mac->Divergence1x[i] < 0 || mac->Divergence1y[i] < 0)) ||
+	     (mac->Weight2[i] > 0 && (mac->SpotSize2x[i] < 0 || mac->SpotSize2y[i] < 0 || mac->Divergence2x[i] < 0 || mac->Divergence2y[i] < 0))){
+	    fclose(file);
+	    return Beam_model_error("a weight, spot size or divergence that is not possible", machine_name);
+	  }
 	}
+    }
+
+    // Other text is ignored. Numbers are not: their heading is missing, or there are more energies than the file says.
+    else if(isFloat(strtok(read, " \t"))){
+	fclose(file);
+	return Beam_model_error("numbers that belong to no section", machine_name);
     }
 
   }
 
   fclose(file);
 
+  if(!(mac->mDistanceSourcePatient > 0)) return Beam_model_error("no Nozzle exit to Isocenter distance", machine_name);
+  if(!(mac->mDistanceSMXToIsocenter > 0)) return Beam_model_error("no SMX to Isocenter distance", machine_name);
+  if(!(mac->mDistanceSMYToIsocenter > 0)) return Beam_model_error("no SMY to Isocenter distance", machine_name);
+  if(mac->Number_Energies == 0) return Beam_model_error("no Beam parameters", machine_name);
+
   return 0;
 
+}
+
+
+// The old format has fixed places for its numbers and no headings that are checked. A file whose first line is damaged is
+// read here as well, and must not pass for a beam model.
+#define OLD_FORMAT "a missing number or a polynomial order outside 0 to 9 (read in the old format, because the first line is neither \"--UPenn beam model (double gaussian)--\" nor \"--Lookup table BDL format--\")"
+
+static int Read_value(FILE *file, double *value){
+  return fscanf(file, "%lf", value) == 1 && isfinite(*value);
+}
+
+static int Read_order(FILE *file, int *order){
+  return fscanf(file, "%d", order) == 1 && *order >= 0 && *order < poly_size;
 }
 
 
@@ -410,6 +496,7 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
     FILE *machine;
     machine=fopen(machine_name,"r");
     int i=0;
+    int missing = 0;
 
     if (machine==NULL)
     {
@@ -420,41 +507,41 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%lf",&mac->mDistanceSourcePatient);
+    missing += !Read_value(machine, &mac->mDistanceSourcePatient);
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%lf",&mac->mDistanceSMXToIsocenter);
+    missing += !Read_value(machine, &mac->mDistanceSMXToIsocenter);
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%lf",&mac->mDistanceSMYToIsocenter);
+    missing += !Read_value(machine, &mac->mDistanceSMYToIsocenter);
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->mEnergy_order);
+    if(!Read_order(machine, &mac->mEnergy_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->mEnergy_order;i++)
     {
-        fscanf(machine,"%lf",&mac->mEnergy_poly[i]);
+        missing += !Read_value(machine, &mac->mEnergy_poly[i]);
         fgets(dummy,256,machine);
     }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->sEnergy_order);
+    if(!Read_order(machine, &mac->sEnergy_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->sEnergy_order;i++)
     {
-        fscanf(machine,"%lf",&mac->sEnergy_poly[i]);
+        missing += !Read_value(machine, &mac->sEnergy_poly[i]);
         fgets(dummy,256,machine);
     }
 
@@ -462,51 +549,51 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->mX_order);
+    if(!Read_order(machine, &mac->mX_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->mX_order;i++)
     {
-        fscanf(machine,"%lf",&mac->mX_poly[i]);
+        missing += !Read_value(machine, &mac->mX_poly[i]);
     //    printf("%lf\n",mac->mX_poly[i]);
         fgets(dummy,256,machine);
     }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->mTheta_order);
+    if(!Read_order(machine, &mac->mTheta_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->mTheta_order;i++)
     {
-        fscanf(machine,"%lf",&mac->mTheta_poly[i]);
+        missing += !Read_value(machine, &mac->mTheta_poly[i]);
 
         fgets(dummy,256,machine);
     }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->mY_order);
+    if(!Read_order(machine, &mac->mY_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->mY_order;i++)
     {
-        fscanf(machine,"%lf",&mac->mY_poly[i]);
+        missing += !Read_value(machine, &mac->mY_poly[i]);
         fgets(dummy,256,machine);
     }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->mPhi_order);
+    if(!Read_order(machine, &mac->mPhi_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->mPhi_order;i++)
     {
-        fscanf(machine,"%lf",&mac->mPhi_poly[i]);
+        missing += !Read_value(machine, &mac->mPhi_poly[i]);
         fgets(dummy,256,machine);
     }
 
@@ -514,19 +601,19 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->eXTheta_order);
+    if(!Read_order(machine, &mac->eXTheta_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
     for (i=0;i<=mac->eXTheta_order;i++)
     {
-        fscanf(machine,"%lf",&mac->eXTheta_poly[i]);
+        missing += !Read_value(machine, &mac->eXTheta_poly[i]);
         fgets(dummy,256,machine);
     }
 
     fgets(dummy,256,machine);
     fgets(dummy,256,machine);
-    fscanf(machine,"%d",&mac->eYPhi_order);
+    if(!Read_order(machine, &mac->eYPhi_order)){ fclose(machine); return Beam_model_error(OLD_FORMAT, machine_name); }
 //    printf("%d\n",mac->eYPhi_order);
 
     fgets(dummy,256,machine);
@@ -534,7 +621,7 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
 //    printf("%s",dummy);
     for (i=0;i<=mac->eYPhi_order;i++)
     {
-        fscanf(machine,"%lf",&mac->eYPhi_poly[i]);
+        missing += !Read_value(machine, &mac->eYPhi_poly[i]);
 //        printf("%lf\n",mac->eYPhi_poly[i]);
         fgets(dummy,256,machine);
     }
@@ -543,6 +630,10 @@ int read_Grevillot_BDL(char* machine_name, machine_parameters *mac)
     fgets(dummy,256,machine);
 
     fclose(machine);
+
+    if(missing > 0 || !(mac->mDistanceSourcePatient > 0) || !(mac->mDistanceSMXToIsocenter > 0) || !(mac->mDistanceSMYToIsocenter > 0)){
+	return Beam_model_error(OLD_FORMAT, machine_name);
+    }
 
     return 0;
 }

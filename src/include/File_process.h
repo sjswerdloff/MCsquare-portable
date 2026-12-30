@@ -31,6 +31,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 int File_exists(const char *FileName);
 int Directory_exists(const char *DirName);
 double get_units(char *str);
+const char *Shown(const char *token);
 int isUnsignedInt(char *str);
 int isInt(char *str);
 int isUnsignedFloat(char *str);

@@ -11,6 +11,8 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/File_process.h"
+#include <float.h>
+#include <math.h>
 
 
 int File_exists(const char *FileName){
@@ -34,6 +36,12 @@ int Directory_exists(const char *DirName){
     }
     
     return 0;
+}
+
+
+// A value read from a file, for an error message. "nothing" if there was none.
+const char *Shown(const char *token){
+  return (token == NULL) ? "nothing" : token;
 }
 
 
@@ -84,8 +92,17 @@ int isInt(char *str){
 }
 
 
+// The letters are checked by the callers. This refuses what they let through: "", ".", "e" and "1e", which atof reads as
+// 0 or 1, and numbers too large for a float, such as 1e999, which it reads as infinity (issue #193).
+static int is_finite_number(const char *str){
+  char *end;
+  double value = strtod(str, &end);
+  return end != str && *end == '\0' && fabs(value) <= FLT_MAX;
+}
+
+
 int isUnsignedFloat(char *str){
-  if(str == NULL) return 0;
+  if(str == NULL || !is_finite_number(str)) return 0;
 
   int withDecimal=0, withExp=0, i=0;
   int len = strlen(str);
@@ -120,7 +137,7 @@ int isUnsignedFloat(char *str){
 }
 
 int isFloat(char *str){
-  if(str == NULL) return 0;
+  if(str == NULL || !is_finite_number(str)) return 0;
 
   int withDecimal=0, withExp=0, i=0;
   int len = strlen(str);
