@@ -174,16 +174,17 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   their cross sections counted from 2.5 degrees, and their angular tables start at 5. Phosphorus is in bone. Behind 30 mm of
   cortical bone at 150 MeV a pencil beam had 0.5% too little dose on its axis, and 5 to 7% too much from 15 mm out, where the
   dose is under 1% of the axis. The new cross sections are the sums of the tables, as for the other elements; they are not
-  ICRU 63's numbers. The figures for copper in the next entry were measured with the old value.
+  ICRU 63's numbers. **Behind brass the engine now agrees less well with TOPAS, because the old copper value hid another difference:**
+  at 200 MeV, behind 20 mm of copper and lead, the energy 20 to 50 mm from the axis is 27% below TOPAS, where it was within 1%.
+  The cause is not known yet, nor whether all of it is the engine's (issue #183).
 - **Elastic scattering on copper above 150 MeV** (`make test_copper_elastic`). Copper's elastic table ends at
   150 MeV, and above that upstream reads past its end, for the cross section and for the angles. In brass, which is
   mostly copper, what came out depended on the memory after the table; in our builds the inelastic share of its nuclear
   interactions fell from 30% at 150 MeV to none from 180 MeV up. No table is read outside its rows now. Between 150 and
   250 MeV copper keeps the angular distribution of 150 MeV, and its elastic cross section follows the straight line
-  through its last two points down to zero at 223.7 MeV. **Both are approximations, not data**, and the guess is not
-  small: with copper's 150 MeV value held instead, the dose 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV
-  is higher by 21% of the unfixed engine's value and the peak lower by 2.1%; only the total dose behind the brass is the same. See
-  `validation/copper_elastic/REPORT.md`.
+  through its last two points down to zero at 223.7 MeV. **Both are approximations, not data.**
+  With copper's 150 MeV value held instead, the energy 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV is 9% higher and
+  the peak 0.5% lower. `validation/copper_elastic/REPORT.md` has the earlier measurements, made with the old copper values.
 - **Stopping power of six materials** (`tests/test_stopping_tables.py`): Ti-6Al-4V, ABS_Resin, Tough_water, tantalum,
   Brass and Boron_Carbide. Their tables left out the energy given to electrons above 100 keV, which the engine takes
   out itself, so it was subtracted twice: right up to about 40 MeV, 8 to 11% too low at 200 MeV, and the beam went too
