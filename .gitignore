@@ -20,6 +20,7 @@ test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin
 test_copper_elastic_bin
+test_nuclear_range_bin
 test_let_slow_ions_bin
 test_let_accumulation_bin
 test_secondary_protons_off_bin

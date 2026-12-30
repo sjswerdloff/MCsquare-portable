@@ -56,6 +56,15 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
       v_index[i] = (int)floor(v_T[i]);
   }
 
+  // The table ends with the row at NUCLEAR_MAX_MEV (250 MeV, the top of the ICRU 63 data). That energy itself is read
+  // from the last pair of rows. Anything above it is read there too, to stay inside the table, and set to zero below.
+  // Before issue #154 every energy from 249 MeV up was read from rows 0 and 1, which are zero only for hydrogen and
+  // for mixtures.
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+    if(v_index[i] >= NUCLEAR_LAST_ROW) v_index[i] = NUCLEAR_LAST_ROW - 1;
+  }
+
   ALIGNED_(64) VAR_COMPUTE v_T1[VLENGTH];
     #pragma omp simd
   for (int i = 0; i < VLENGTH; i++) {
@@ -67,11 +76,6 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
   for (int i = 0; i < VLENGTH; i++) {
       v_T2[i] = (v_index[i]+1) * UMeV * INTERP_BIN;
   }
-
-    #pragma omp simd
-  for (int i = 0; i < VLENGTH; i++) {
-    if(v_index[i] >= 249) v_index[i] = 0;
-  } // nuclear cross sections tabulated up to 250 MeV
 
   ALIGNED_(64) VAR_COMPUTE v_Cross_section1[VLENGTH];
   for(i=0; i<VLENGTH; i++){
@@ -90,7 +94,22 @@ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_mat
       v_result[i] = v_result[i] * v_density[i];
   }
 
+  // No data above NUCLEAR_MAX_MEV: no nuclear interaction, for every material.
+    #pragma omp simd
+  for (int i = 0; i < VLENGTH; i++) {
+    if(hadron->v_T[i] > NUCLEAR_MAX_MEV*UMeV) v_result[i] = 0.0;
+  }
+
   return;
+}
+
+
+// Row of Interp_Total_Nuclear_Cross_Section to interpolate from, with the next one, at an energy in MeV that is not
+// above NUCLEAR_MAX_MEV. At NUCLEAR_MAX_MEV itself that is the last pair of rows.
+static int total_cross_section_row(VAR_COMPUTE Energy){
+  int index = (int)floor(Energy / INTERP_BIN);
+  if(index >= NUCLEAR_LAST_ROW) index = NUCLEAR_LAST_ROW - 1;
+  return index;
 }
 
 
@@ -110,10 +129,10 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
   // Pure material (no mixture)
   else if(material[material_label].Nuclear_data_type == ICRU){  
 
-    if(Energy > 7.0 && Energy < 249.0){
+    if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
       rnd = single_rand_uniform(RNG_Stream);
  
-      index = (int)floor(Energy / INTERP_BIN);
+      index = total_cross_section_row(Energy);
       VAR_COMPUTE Total_cross_section = Linear_Interpolation(	Energy, 
 								(VAR_COMPUTE)index * INTERP_BIN, 
 								(VAR_COMPUTE)(index+1) * INTERP_BIN, 
@@ -155,7 +174,10 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
 
     int i, target_label;
 
-    index = (int)floor(Energy / INTERP_BIN);
+    // Not reached: total_Nuclear_cross_section is zero above the data. Kept so that the table is never read past its end.
+    if(Energy > NUCLEAR_MAX_MEV) return 0.0;
+
+    index = total_cross_section_row(Energy);
     VAR_COMPUTE Total_cross_section = Linear_Interpolation(	Energy, 
 								(VAR_COMPUTE)index * INTERP_BIN, 
 								(VAR_COMPUTE)(index+1) * INTERP_BIN, 
@@ -176,7 +198,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
       }
 
       else if(material[target_label].Nuclear_data_type == ICRU){
-	if(Energy > 7.0 && Energy < 249.0){
+	if(Energy > 7.0 && Energy <= NUCLEAR_MAX_MEV){
 	  // The same value as the mixture's table holds; it read past the end of copper's table above 150 MeV (issue #165).
 	  cross_section += material[material_label].Mixture_Components_fraction[i] * Nuclear_elastic_cross_section(&material[target_label], Energy);
 	  if(rnd <= cross_section){
