@@ -181,6 +181,12 @@ void Scenarios_selection_reduced(DATA_config *config, Materials *material, DATA_
 
 
 
+// The shortest breathing period a random scenario may have, as a fraction of the nominal one. The errors come from a normal
+// distribution, which with large errors reaches zero and below; spots then belong to no phase and their dose is lost
+// (issue #202). Below this the error is drawn again. The systematic error alone stays above it too, so at least half of all
+// random errors are accepted and the second loop ends.
+#define MIN_BREATHING_PERIOD 0.2
+
 void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields, char *file_path){
 
   int i, j, a, f;
@@ -226,7 +232,10 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
     else config->Current_Systematic_amplitude = 0.0;
 
     // Systematic breathing period variation
-    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0) config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0){
+      do config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+      while(1.0 + 0.01 * config->Current_Systematic_period < MIN_BREATHING_PERIOD);
+    }
     else config->Current_Systematic_period = 0.0;
     
     // 4D not accumulated mode: randomly sample a phase (ITV like evaluation)
@@ -253,7 +262,10 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
       if(config->Simu_4D_Mode != 0 && config->Current_Breathing_amplitude != 1.0) Breathing_amplitude_variation(config, ct, CT_phases, Fields);
 
       // Random breathing period variation
-      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0) config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0){
+        do config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+        while(1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period) < MIN_BREATHING_PERIOD);
+      }
       else config->Current_Random_period = 0.0;
       config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period));
 
