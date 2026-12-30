@@ -127,6 +127,7 @@ int main(void) {
   test_label_check(material, config.Num_Materials);
   test_alloy(material);
   test_label_after_the_list_is_refused(&config);
+  Free_Materials_DATA(material, config.Num_Materials);
 
   if (failures) { printf("%d checks failed\n", failures); return 1; }
   printf("PASS: the components of a mixture are the materials their names say\n");
