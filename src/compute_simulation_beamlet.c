@@ -360,7 +360,8 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      // Never print a string into itself: C leaves the result undefined, and gcc on Ubuntu lost the output folder (issue #235).
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_Energy");
 	      strcat(file_path, config->output_robustness_suffix);
@@ -382,7 +383,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_Dose");
 	      strcat(file_path, config->output_robustness_suffix);
@@ -404,7 +405,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	      strcpy(file_path, config->Output_Directory);
 	      strcat(file_path, "tmp/");
 	      CreateDir(file_path);
-	      sprintf(file_path, "%sBeamlet_%d/", file_path, current_spot+1);
+	      sprintf(file_path, "%stmp/Beamlet_%d/", config->Output_Directory, current_spot+1);
 	      CreateDir(file_path);
 	      strcat(file_path, "Sparse_LET");
 	      strcat(file_path, config->output_robustness_suffix);
