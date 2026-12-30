@@ -196,6 +196,11 @@ def ct_cases() -> dict[str, Case]:
         cases[f"CT {kind}: empty file"] = Case(image("CT", HU, kind, -size * VOXELS), LESS, True)
     cases["CT: 3 channels"] = Case(image("CT", HU * 3, channels=3), "ElementNumberOfChannels must be 1", True)
     cases["CT: 0 channels"] = Case(image("CT", [], channels=0), "ElementNumberOfChannels must be 1", True)
+    for name, bad in (("not a number", float("nan")), ("infinite", float("inf"))):
+        for kind in ("MET_FLOAT", "MET_DOUBLE"):
+            for where, i in (("first", 0), ("last", VOXELS - 1)):
+                values = [bad if k == i else hu for k, hu in enumerate(HU)]
+                cases[f"CT {kind}: {where} value {name}"] = Case(image("CT", values, kind), f"not a finite number (value {i + 1})", True)
     # 2^63 values: their number of bytes is 0 in 64 bits.
     cases["CT: a size that overflows"] = Case(image("CT", HU, grid=(2097152,) * 3), "the image is too large", True)
     return cases
@@ -221,6 +226,7 @@ def motion_cases() -> dict[str, Case]:
         "field: exact, moving": Case(motion(moving), config=FIELDS, check=dose_is_moved),
         "field: one value short": Case(motion(moving, -4), LESS, True, FIELDS),
         "field: one byte too long": Case(motion(moving, 1), MORE, True, FIELDS),
+        "field: a value that is not a number": Case(motion([*moving[:-1], float("nan")]), "not a finite number", True, FIELDS),
         "field: 1 channel": Case(motion(zero[:VOXELS], channels=1), "ElementNumberOfChannels must be 3", True, FIELDS),
     }
 
@@ -285,8 +291,8 @@ def grid_cases() -> dict[str, Case]:
         grid = changes.get("grid", GRID)
         return CT | image("structs/box", BOX[: grid[0] * grid[1] * grid[2]], extra=extra, **changes)
 
-    # The engine refuses three values that are followed by the end of the line, hence the #.
-    scoring = ["Independent_scoring_grid True", f"Scoring_grid_size {NX} {NY} {NZ // 2} #", "Scoring_voxel_spacing 0.2 0.2 0.2 #"]
+    # The third value is followed by the end of the line: that was refused (issue #206).
+    scoring = ["Independent_scoring_grid True", f"Scoring_grid_size {NX} {NY} {NZ // 2}", "Scoring_voxel_spacing 0.2 0.2 0.2"]
     on_ct, on_scoring = "voxels, but the CT has", "voxels, but the scoring grid has"
     warning, no_structure = "Warning: the structure", "no structure was found"
     one_phase = motion_cases()["phase: exact"].files

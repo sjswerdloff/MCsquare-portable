@@ -122,7 +122,7 @@ libomp on macOS:
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
-     test_prompt_gamma test_mixture_components test_scoring_grid test_nuclear_files_closed
+     test_prompt_gamma test_mixture_components test_scoring_grid test_grid_faces test_nuclear_files_closed
 python3 tests/test_no_dose.py ./MCsquare_portable
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_scenario_breathing.py ./MCsquare_portable
@@ -214,6 +214,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Image files that don't fit their header** (`tests/test_image_files.py`). A CT, phase, motion field or structure file that
   was cut short was accepted, and the dose was calculated on whatever was in the memory for the missing voxels. The engine now
   refuses a file that is too short or too long, or has the wrong number of channels.
+- **Positions on the faces of the CT** (`make test_grid_faces`). A particle exactly on the low x face, or so close to a far
+  face that the division rounded up, got a voxel of the next row, or was dropped. With a separate scoring grid, a point on a
+  far face of the CT could read one value past its end. Each axis is now limited on its own. An image with a value that is
+  not a finite number is refused, and a setting with three values may end its line.
 - **4D phases and motion fields that don't belong together** (`tests/test_4d_inputs.py`). If a phase of a 4DCT was missing,
   the phases after it were left out without a message. Fewer phases than fields were accepted too, and more phases than
   fields read past the end of the list. Fields on different grids were all used with the grid of the last one, which moved

@@ -59,6 +59,9 @@ jobs:
       - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
         run: make test_scoring_grid
 
+      - name: Positions on the faces of the CT grid (issue 206)
+        run: make test_grid_faces
+
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
 
