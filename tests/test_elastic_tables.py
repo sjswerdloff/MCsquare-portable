@@ -16,6 +16,7 @@ Not seen: a table that is wrong together with its cross section.
 import math
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 LIMIT = 0.004
@@ -42,7 +43,7 @@ def read(path: Path) -> list[tuple[float, float, list[tuple[float, float]]]]:
 def table_sum(rows: list[tuple[float, float]]) -> float:
     """The cross section, in barn, of all the angles in the table."""
     total = 0.0
-    for (a, x), (b, y) in zip(rows, rows[1:], strict=False):
+    for (a, x), (b, y) in pairwise(rows):
         total += 0.5 * (x + y) * (math.cos(math.radians(a)) - math.cos(math.radians(b)))
     return 2 * math.pi * total
 
