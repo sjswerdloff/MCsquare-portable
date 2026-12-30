@@ -152,10 +152,6 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   upstream's table stops one row short and no nuclear interaction happens from 249 MeV up. The data are now used up
   to 250 MeV. Above 250 MeV there are no data and no nuclear interaction, as before; the run now says so when a plan
   asks for more than 250 MeV. See `validation/nuclear_range/REPORT.md`.
-- **Nuclear interactions between 7 and 8 MeV** (`make test_nuclear_range`). In a mixture such as water, upstream
-  leaves the table row at 7 MeV empty for every element but hydrogen, so the rate of nuclear interactions climbs from
-  zero at 7 MeV to its full value at 8 MeV (at 7.25 MeV in water, a fifth of the ICRU value). The row is now filled
-  from the data, and the cross section is zero at and below 7 MeV, where no interaction is sampled.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
