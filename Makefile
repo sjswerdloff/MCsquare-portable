@@ -212,6 +212,11 @@ test_aperture : tests/test_aperture.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_aperture.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_aperture
 	./test_aperture
 
+# Regression test for issue #223: a DVH counts more than 2^24 voxels, and has no curve for a dose that is not a number.
+test_dvh : tests/test_dvh.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_dvh.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_dvh_bin
+	./test_dvh_bin
+
 # The whole engine on the smoke test's plan, with both sanitizers. On Linux this also fails if the engine still holds
 # memory it has lost track of (issue #191).
 test_engine_memory : $(SRC)
