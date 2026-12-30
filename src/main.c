@@ -127,7 +127,7 @@ int main(int argc, char *argv[]){
       }
     }
     else{					// Generate reference image from 4DCT
-      CT_phases = Import_4DCT(&config);
+      CT_phases = Import_4DCT(&config, Fields);
       if(CT_phases == NULL){
         Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
         return 1;
@@ -137,7 +137,7 @@ int main(int argc, char *argv[]){
 
     if(config.Create_4DCT_from_Ref == 0){	// Import 4DCT
       if(config.Create_Ref_from_4DCT == 0){
-        CT_phases = Import_4DCT(&config);
+        CT_phases = Import_4DCT(&config, Fields);
         if(CT_phases == NULL){
           Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;

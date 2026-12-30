@@ -13,7 +13,52 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include "include/data_4D.h"
 #include "include/data_contours.h"
 
-DATA_CT **Import_4DCT(DATA_config *config){
+// Counts the files prefix1suffix, prefix2suffix and so on in a directory, until a number is missing. Returns -1 if there
+// is another file with such a name that would not be read: one after the missing number, number 0, or 03 instead of 3.
+static int Count_numbered_images(const char *directory, const char *prefix, const char *suffix){
+
+  char file_path[PATH_SIZE];
+  int count = 0;
+  while(1){
+    snprintf(file_path, PATH_SIZE, "%s/%s%d%s", directory, prefix, count+1, suffix);
+    FILE *file = fopen(file_path, "r");
+    if(file == NULL) break;
+    fclose(file);
+    count++;
+  }
+
+  DIR *dir = opendir(directory);
+  if(dir == NULL) return count;
+
+  size_t prefix_length = strlen(prefix);
+  long lowest = -1;	// the lowest number that would not be read, so that the message does not depend on the order in the directory
+  char lowest_name[300] = "";
+  struct dirent *entry;
+  while((entry = readdir(dir)) != NULL){
+    if(strncmp(entry->d_name, prefix, prefix_length) != 0) continue;
+    const char *digits = entry->d_name + prefix_length;
+    size_t nbr_digits = strspn(digits, "0123456789");
+    if(nbr_digits == 0 || strcmp(digits + nbr_digits, suffix) != 0) continue;
+
+    long number = strtol(digits, NULL, 10);
+    if(digits[0] != '0' && number <= count) continue;	// it is read
+    if(lowest < 0 || number < lowest){
+      lowest = number;
+      snprintf(lowest_name, sizeof(lowest_name), "%s", entry->d_name);
+    }
+  }
+  closedir(dir);
+
+  if(lowest >= 0){
+    printf("\n Error: \"%s\" would not be read: the images in \"%s\" must be numbered 1, 2, 3 and so on, without a gap. The first %d can be opened, and \"%s%d%s\" can't.\n\n", lowest_name, directory, count, prefix, count+1, suffix);
+    return -1;
+  }
+
+  return count;
+}
+
+
+DATA_CT **Import_4DCT(DATA_config *config, DATA_4D_Fields *Fields){
 
   char phase_file_path[PATH_SIZE];
   config->Num_4DCT_phases = 0;
@@ -21,14 +66,9 @@ DATA_CT **Import_4DCT(DATA_config *config){
   DATA_CT **CT =  NULL;
 
   // count number of phases.
-  sprintf(phase_file_path, "./4DCT/CT_1.mhd");
-  FILE *file_mhd = fopen(phase_file_path,"r");
-  while(file_mhd != NULL){
-    config->Num_4DCT_phases += 1;
-    fclose(file_mhd);
-    sprintf(phase_file_path, "./4DCT/CT_%d.mhd", config->Num_4DCT_phases+1);
-    file_mhd = fopen(phase_file_path,"r");
-  }
+  int Num_phases = Count_numbered_images("./4DCT", "CT_", ".mhd");
+  if(Num_phases < 0) return NULL;
+  config->Num_4DCT_phases = Num_phases;
 
   if(config->Num_4DCT_phases == 0){
     printf("\n Error: 4D-CT phases not found in directory \"./4DCT\"\n\n");
@@ -36,6 +76,11 @@ DATA_CT **Import_4DCT(DATA_config *config){
   }
 
   printf("\n4D data: %d phases found in directory \"./4DCT\"\n", config->Num_4DCT_phases);
+
+  if(Fields != NULL && Fields->Nbr_Fields != config->Num_4DCT_phases){
+    printf("\n Error: \"./4DCT\" has %d phases, but \"./Fields\" has fields for %d. Each phase needs its own.\n\n", config->Num_4DCT_phases, Fields->Nbr_Fields);
+    return NULL;
+  }
 
   CT = (DATA_CT**)malloc(config->Num_4DCT_phases * sizeof(DATA_CT*));
   for(i=0; i < config->Num_4DCT_phases; i++) CT[i] = NULL;
@@ -188,25 +233,72 @@ VAR_DATA *Import_Def_Field(char *file_path, int *GridSize, VAR_DATA *Spacing, VA
 }
 
 
+// All fields are used with one grid, that of the first (issue #214). Returns 1 if a field has another one. A difference that
+// adds up to less than 1 % of a voxel over the whole image is rounding.
+static int Check_field_grid(DATA_4D_Fields *Fields, char *file_path, int GridSize[3], VAR_DATA Spacing[3], VAR_DATA Origin[3]){
+
+  int i, different = 0;
+  for(i=0; i<3; i++){
+    VAR_DATA tolerance = 0.01 * Fields->Spacing[i];
+    if(GridSize[i] != Fields->GridSize[i+1]) different = 1;
+    else if(fabs(Spacing[i] - Fields->Spacing[i]) * GridSize[i] > tolerance) different = 1;
+    if(fabs(Origin[i] - Fields->Origin[i]) > tolerance) different = 1;
+  }
+  if(different == 0) return 0;
+
+  printf("\n Error: \"%s\" is not on the same grid as the first motion field.\n", file_path);
+  printf("  This field:  %d x %d x %d voxels, spacing %f %f %f cm, origin %f %f %f cm\n", GridSize[0], GridSize[1], GridSize[2], Spacing[0], Spacing[1], Spacing[2], Origin[0], Origin[1], Origin[2]);
+  printf("  First field: %d x %d x %d voxels, spacing %f %f %f cm, origin %f %f %f cm\n\n", Fields->GridSize[1], Fields->GridSize[2], Fields->GridSize[3], Fields->Spacing[0], Fields->Spacing[1], Fields->Spacing[2], Fields->Origin[0], Fields->Origin[1], Fields->Origin[2]);
+  return 1;
+}
+
+
+// Reads one field. The first one read sets the grid, and the others must have the same. Returns NULL for an error.
+static VAR_DATA *Import_field_on_grid(DATA_4D_Fields *Fields, char *file_path, int is_first){
+
+  int GridSize[3], i;
+  VAR_DATA Spacing[3], Origin[3];
+
+  VAR_DATA *Field = Import_Def_Field(file_path, GridSize, Spacing, Origin);
+  if(Field == NULL) return NULL;
+
+  if(is_first){
+    Fields->GridSize[0] = 3;
+    for(i=0; i<3; i++){
+      Fields->GridSize[i+1] = GridSize[i];
+      Fields->Spacing[i] = Spacing[i];
+      Fields->Origin[i] = Origin[i];
+    }
+  }
+  else if(Check_field_grid(Fields, file_path, GridSize, Spacing, Origin) != 0){
+    free(Field);
+    return NULL;
+  }
+
+  return Field;
+}
+
+
 DATA_4D_Fields *Import_4D_Fields(DATA_config *config){
 
   int i;
   char file_path[PATH_SIZE];
   DATA_4D_Fields *Fields =  NULL;
-  int Fields_GridSize[4];
-  VAR_DATA Fields_Spacing[3], Fields_Origin[3];
 
   config->Num_4DCT_phases = 0;
 
   // count number of phases.
-  sprintf(file_path, "./Fields/Field_Ref_to_phase1.mhd");
-  FILE *file_mhd = fopen(file_path,"r");
-  while(file_mhd != NULL){
-    config->Num_4DCT_phases += 1;
-    fclose(file_mhd);
-    sprintf(file_path, "./Fields/Field_Ref_to_phase%d.mhd", config->Num_4DCT_phases+1);
-    file_mhd = fopen(file_path,"r");
+  int Num_phases = Count_numbered_images("./Fields", "Field_Ref_to_phase", ".mhd");
+  if(Num_phases < 0) return NULL;
+  if(config->Field_type != 1){	// velocity fields go one way only
+    int Num_back = Count_numbered_images("./Fields", "Field_phase", "_to_Ref.mhd");
+    if(Num_back < 0) return NULL;
+    if(Num_back != Num_phases){
+      printf("\n Error: \"./Fields\" has %d fields from the reference to a phase, but %d back. Each phase needs both.\n\n", Num_phases, Num_back);
+      return NULL;
+    }
   }
+  config->Num_4DCT_phases = Num_phases;
 
   if(config->Num_4DCT_phases < 1){
     printf("\n Error: The number of fields to be imported must be >= 1.\n\n");
@@ -233,26 +325,13 @@ DATA_4D_Fields *Import_4D_Fields(DATA_config *config){
       printf(" Loading deformation field %d\n", i+1);
 
       sprintf(file_path, "./Fields/Field_Ref_to_phase%d.mhd", i+1);
-      Fields->Ref2Phase_log[i] = Import_Def_Field(file_path, Fields_GridSize, Fields_Spacing, Fields_Origin);
+      Fields->Ref2Phase_log[i] = Import_field_on_grid(Fields, file_path, i == 0);
 
       if(Fields->Ref2Phase_log[i] == NULL){
         Free_4D_Fields(Fields);
         return NULL;
       }
     }
-
-    Fields->GridSize[0] = 3;
-    Fields->GridSize[1] = Fields_GridSize[0];
-    Fields->GridSize[2] = Fields_GridSize[1];
-    Fields->GridSize[3] = Fields_GridSize[2];
-
-    Fields->Spacing[0] = Fields_Spacing[0];
-    Fields->Spacing[1] = Fields_Spacing[1];
-    Fields->Spacing[2] = Fields_Spacing[2];
-
-    Fields->Origin[0] = Fields_Origin[0];
-    Fields->Origin[1] = Fields_Origin[1];
-    Fields->Origin[2] = Fields_Origin[2];
 
     printf(" Fields exponentiation\n");
     
@@ -270,7 +349,7 @@ DATA_4D_Fields *Import_4D_Fields(DATA_config *config){
       printf(" Loading deformation field %d\n", i+1);
 
       sprintf(file_path, "./Fields/Field_phase%d_to_Ref.mhd", i+1);
-      Fields->Phase2Ref[i] = Import_Def_Field(file_path, Fields_GridSize, Fields_Spacing, Fields_Origin);
+      Fields->Phase2Ref[i] = Import_field_on_grid(Fields, file_path, i == 0);
 
       if(Fields->Phase2Ref[i] == NULL){
         Free_4D_Fields(Fields);
@@ -278,26 +357,13 @@ DATA_4D_Fields *Import_4D_Fields(DATA_config *config){
       }
 
       sprintf(file_path, "./Fields/Field_Ref_to_phase%d.mhd", i+1);
-      Fields->Ref2Phase[i] = Import_Def_Field(file_path, Fields_GridSize, Fields_Spacing, Fields_Origin);
+      Fields->Ref2Phase[i] = Import_field_on_grid(Fields, file_path, 0);
 
       if(Fields->Ref2Phase[i] == NULL){
         Free_4D_Fields(Fields);
         return NULL;
       }
     }
-
-    Fields->GridSize[0] = 3;
-    Fields->GridSize[1] = Fields_GridSize[0];
-    Fields->GridSize[2] = Fields_GridSize[1];
-    Fields->GridSize[3] = Fields_GridSize[2];
-
-    Fields->Spacing[0] = Fields_Spacing[0];
-    Fields->Spacing[1] = Fields_Spacing[1];
-    Fields->Spacing[2] = Fields_Spacing[2];
-
-    Fields->Origin[0] = Fields_Origin[0];
-    Fields->Origin[1] = Fields_Origin[1];
-    Fields->Origin[2] = Fields_Origin[2];
 
   }
 

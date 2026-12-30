@@ -126,6 +126,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_beam_sp
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_image_files.py ./MCsquare_portable
+python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
 
@@ -199,6 +200,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
 - **Image files that don't fit their header** (`tests/test_image_files.py`). A CT, phase, motion field or structure file that
   was cut short was accepted, and the dose was calculated on whatever was in the memory for the missing voxels. The engine now
   refuses a file that is too short or too long, or has the wrong number of channels.
+- **4D phases and motion fields that don't belong together** (`tests/test_4d_inputs.py`). If a phase of a 4DCT was missing,
+  the phases after it were left out without a message. Fewer phases than fields were accepted too, and more phases than
+  fields read past the end of the list. Fields on different grids were all used with the grid of the last one, which moved
+  the dose wrongly. The engine now refuses all of these. A reference image can be made from more than 20 phases.
 - **Structures** (`tests/test_image_files.py`). A structure that couldn't be read was skipped, and its density override with
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
