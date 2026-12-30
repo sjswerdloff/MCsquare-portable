@@ -314,6 +314,23 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
 
 
 
+// Ends the program if a whole scenario scored no dose, or a dose that is not a number (issue #205). Faults of very different
+// kinds end that way, and an empty map looks like a result. The sum is over all phases, fractions, beams and beamlets, because
+// one of them can rightly get nothing: a phase without spots, or a beamlet that misses the CT.
+static void Check_Scored_Dose(DATA_config *config){
+
+  if(config->Scored_dose > 0 && isfinite(config->Scored_dose)) return;
+
+  char scenario[100] = "";
+  if(config->Current_scenario_type == Nominal) sprintf(scenario, " in the nominal plan");
+  else if(config->Current_scenario_type == Uncertainty) sprintf(scenario, " in scenario %d/%d", config->Current_scenario, config->TotalNumScenarios);
+
+  if(config->Scored_dose == 0) printf("\n Error: no dose was scored%s. Check that the beams reach the CT and the scoring grid. The output files are not a result.\n\n", scenario);
+  else printf("\n Error: no dose was scored%s: the sum of the dose is not a number (%f). The output files are not a result.\n\n", scenario, config->Scored_dose);
+  exit(1);
+}
+
+
 void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
 
   int a,f;
@@ -322,6 +339,7 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
   VAR_DATA *tmp_field_ptr = NULL;
 
   strcpy(config->output_beams_suffix, "");
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == 1) config->Scored_dose = 0;
 
   // Without 4D accumulation, a random scenario simulates only the phase drawn for it (ITV like). Scenarios_selection_random
   // draws it; the other selections draw none and simulate every phase (issues #162 and #164).
@@ -459,6 +477,8 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
     config->Num_4DCT_phases = total_phases;
     Fields->Phase2Ref[0] = tmp_field_ptr;
   }
+
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == plan->NumberOfFractions) Check_Scored_Dose(config);
 } 	  // end function
 
 

@@ -16,6 +16,7 @@ python3 validation/let/phases_dynamic.py "$work/dynamic" "$engine"
 python3 tests/test_scenario_breathing.py "$engine"
 python3 tests/test_beamlet_fractions.py "$engine"
 python3 tests/test_scenario_phases.py "$engine"
+python3 tests/test_no_dose.py "$engine"
 
 mkdir "$work/gammas"
 {

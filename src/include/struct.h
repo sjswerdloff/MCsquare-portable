@@ -382,6 +382,7 @@ struct DATA_config{
 	int Current_fraction;
 	int Fraction_accumulation;
 	enum Scenario_type Current_scenario_type;
+	double Scored_dose;	// sum of all dose maps of the current scenario, see Check_Scored_Dose
 	VAR_DATA MCS_const;
 	unsigned int Score_LET;
 	unsigned int Score_Energy;

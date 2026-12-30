@@ -86,6 +86,9 @@ jobs:
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
+      - name: A simulation that scores no dose ends with an error (issue 205)
+        run: python3 tests/test_no_dose.py ./MCsquare_portable
+
       - name: The Fippel build option uses the energy per nucleon (issue 156)
         run: make test_fippel
 

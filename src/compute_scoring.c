@@ -418,11 +418,15 @@ void PostProcess_Scoring(DATA_Scoring *scoring, DATA_CT *ct, Materials *material
     }
   }
 
+  double scored_dose = 0;
   for(ii=0; ii<scoring->Nbr_voxels; ii++){
     scoring->dose[ii] = scoring->dose[ii] * normalization / Nbr_simulated_primaries;
     scoring->dose[ii] *= (scoring->dose[ii] > 0);
     scoring->dose[ii] = scoring->dose[ii] / voxel_volume; // Volume weighting
+    scored_dose += scoring->dose[ii];
   }
+  #pragma omp atomic
+  config->Scored_dose += scored_dose;	// beamlets come here in parallel
 
   if(config->Dose_Segmentation != 0){
     if(config->Independent_scoring_grid == 0){
