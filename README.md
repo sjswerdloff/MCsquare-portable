@@ -121,7 +121,8 @@ libomp on macOS:
 
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
-     test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic
+     test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
+     test_prompt_gamma
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 ```
@@ -162,6 +163,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   small: with copper's 150 MeV value held instead, the dose 20 to 50 mm from the axis behind 20 mm of brass at 200 MeV
   is higher by 21% of the unfixed engine's value and the peak lower by 2.1%; only the total dose behind the brass is the same. See
   `validation/copper_elastic/REPORT.md`.
+- **Energy of prompt gammas** (`make test_prompt_gamma`; only with `Score_PromptGammas True`, the dose is not affected).
+  A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
+  too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their
+  energy bins. They are the centres: known gamma lines are in the row nearest to them.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path

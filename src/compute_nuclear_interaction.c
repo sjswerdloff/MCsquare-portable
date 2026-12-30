@@ -748,6 +748,38 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_alpha(int hadron_index, Hadron *hadron, Ha
 }
 
 
+// Energy (MeV) of a prompt gamma, from a random number between 0 and 1. The rows of the table are the centres of its
+// energy bins (issue #169): a row is chosen by its cross section, then the energy uniformly between the middles to the
+// rows on either side. Returns -1 when the table is empty.
+VAR_COMPUTE PromptGamma_energy(const DATA_PG *data, VAR_COMPUTE rnd){
+
+  int i, row = -1;
+  VAR_COMPUTE total = 0, sum = 0;
+  for(i=0; i<data->Nbr_data; i++) total += data->Diff_Cross_section[i];
+
+  // The last row with a cross section is kept if rounding puts the target at the end of the table.
+  VAR_COMPUTE target = rnd * total, position = 1;
+  for(i=0; i<data->Nbr_data; i++){
+    if(data->Diff_Cross_section[i] <= 0) continue;
+    row = i;
+    if(target < sum + data->Diff_Cross_section[i]){
+      position = (target - sum) / data->Diff_Cross_section[i];
+      break;
+    }
+    sum += data->Diff_Cross_section[i];
+  }
+  if(row < 0) return -1;
+  if(data->Nbr_data == 1) return data->Energy_list[0];
+
+  // The first and last bins are as wide on their outer side as on their inner side, but not below zero.
+  const VAR_DATA *E = data->Energy_list;
+  VAR_COMPUTE below = (row > 0) ? E[row] - E[row-1] : E[1] - E[0];
+  VAR_COMPUTE above = (row < data->Nbr_data-1) ? E[row+1] - E[row] : below;
+  VAR_COMPUTE low = fmax(0.0, E[row] - below/2), high = E[row] + above/2;
+  return low + position * (high - low);
+}
+
+
 void Compute_PromptGamma(int hadron_index, Hadron *hadron, Materials *material, DATA_Scoring *scoring, VSLStreamStatePtr RNG_Stream, DATA_config *config){
 
   VAR_COMPUTE Energy = hadron->v_T[hadron_index]/UMeV;
@@ -772,25 +804,9 @@ void Compute_PromptGamma(int hadron_index, Hadron *hadron, Materials *material, 
   if((Energy - material->PG_Energy_List[index]) < (material->PG_Energy_List[index+1] - Energy)) interp_index = index;
   else interp_index = index + 1;
 
-  VAR_DATA *diff_cross_section = (VAR_DATA*) malloc(material->PG_data[interp_index].Nbr_data * sizeof(VAR_DATA));
-  
-  diff_cross_section[0] = material->PG_data[interp_index].Diff_Cross_section[0];
-  int i;
-  for(i=1; i<material->PG_data[interp_index].Nbr_data; i++){
-    diff_cross_section[i] = diff_cross_section[i-1] + material->PG_data[interp_index].Diff_Cross_section[i];
-  }
-  
   // échantillonnage de l'énergie de la particule secondaire
-  VAR_COMPUTE rnd = single_rand_uniform(RNG_Stream) * diff_cross_section[material->PG_data[interp_index].Nbr_data - 1];
-  int secondary_index = Binary_Search(rnd, diff_cross_section, material->PG_data[interp_index].Nbr_data);
-
-  VAR_COMPUTE PG_energy =  Linear_Interpolation(rnd, 
-						diff_cross_section[secondary_index], 
-						diff_cross_section[secondary_index+1],
-						material->PG_data[interp_index].Energy_list[secondary_index], 
-						material->PG_data[interp_index].Energy_list[secondary_index+1]);
-  free(diff_cross_section);
-
+  VAR_COMPUTE PG_energy = PromptGamma_energy(&material->PG_data[interp_index], single_rand_uniform(RNG_Stream));
+  if(PG_energy < 0) return;
 
   PG_Scoring(scoring, hadron->v_x[hadron_index], hadron->v_y[hadron_index], hadron->v_z[hadron_index], M, PG_energy, config);
 
