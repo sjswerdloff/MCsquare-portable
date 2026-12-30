@@ -123,10 +123,14 @@ def main(binary: str) -> int:
                 expected_files = fields if each_beam else spots * fields if "Beamlet_Mode True" in lines else 1
                 ok = rc == 0 and len(doses) >= expected_files and "Error" not in text
                 expected = "run"
+            # With a sanitizer build (tests/test_engine_memory_modes.sh): a report fails the case. The exit code can't tell,
+            # because a refusal and a report both end with 1.
+            reports = [line for line in text.splitlines() if "Sanitizer" in line or "runtime error:" in line]
+            ok = ok and not reports
             print(f"{'ok' if ok else 'FAIL'}: {name}: expected to be {expected}; rc={rc}, {len(files)} files written")
             if not ok:
                 found = [line for line in text.splitlines() if "ERROR: " in line or "Error" in line or line.startswith("    #0")]
-                print("\n".join(["    " + line[:200] for line in found[:3]]))
+                print("\n".join(["    " + line[:200] for line in (reports + found)[:4]]))
             failures += not ok
     print(f"{failures} of {len(REFUSED) + len(ACCEPTED)} cases failed" if failures else "PASS: beamlets and beams with fractions")
     return 1 if failures else 0

@@ -59,8 +59,9 @@ void export_PG_spectrum_ascii(char *file_name, int NumBin, VAR_DATA Binning, VAR
   FILE *file = NULL;
   file = fopen(file_name, "w");
 
+  // One line per bin. There was one more, read from after the end of the spectrum (issue #191).
   int i;
-  for(i=0; i<=NumBin; i++){
+  for(i=0; i<NumBin; i++){
     fprintf(file, "%f\t%f\n", i*Binning, data[i]);
   }
 

@@ -98,9 +98,6 @@ else
 endif
 # float-cast-overflow by name: clang includes it in undefined, gcc does not (issue #186).
 TEST_FLAGS = $(TEST_OMP) -lpthread -lm -O1 -g -fsanitize=undefined,float-cast-overflow -fno-sanitize-recover=all -DVERSION='"test"'
-# For tests with the address sanitizer that never free the materials or the plan they load. On Linux the sanitizer
-# also reports memory still held at the end, which would fail them; reads and writes out of bounds still do.
-NO_LEAK_REPORT = ASAN_OPTIONS=detect_leaks=0
 test_transport : tests/test_transport_to_ct.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_transport_to_ct.c $(TEST_SRC) $(TEST_FLAGS) -o test_transport_to_ct
 	./test_transport_to_ct
@@ -161,7 +158,7 @@ test_let_accumulation : tests/test_let_accumulation.c $(TEST_SRC)
 # numbers in Materials/. With the address sanitizer too: the table gained a row and is read at its end.
 test_nuclear_range : tests/test_nuclear_range.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_nuclear_range.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_nuclear_range_bin
-	$(NO_LEAK_REPORT) ./test_nuclear_range_bin
+	./test_nuclear_range_bin
 
 # Regression test for issue #152: Simulate_Secondary_Protons False also stops the recoil protons from hydrogen.
 test_secondary_protons_off : tests/test_secondary_protons_off.c $(TEST_SRC)
@@ -177,23 +174,30 @@ test_fippel : tests/test_fippel.c $(TEST_SRC)
 # sanitizer too: the defect was a read past the end of the table.
 test_copper_elastic : tests/test_copper_elastic.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_copper_elastic.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_copper_elastic_bin
-	$(NO_LEAK_REPORT) ./test_copper_elastic_bin
+	./test_copper_elastic_bin
 
 # Regression test for issue #169: the energy of prompt gammas, read before the start of its table. Address sanitizer too.
 test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
-	$(NO_LEAK_REPORT) ./test_prompt_gamma_bin
+	./test_prompt_gamma_bin
 
 # Regression test for issue #170: titanium's nuclear data, and labels of a mixture's components. Address sanitizer too.
 test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
-	$(NO_LEAK_REPORT) ./test_mixture_components_bin
+	./test_mixture_components_bin
 
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_aperture.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_aperture
-	$(NO_LEAK_REPORT) ./test_aperture
+	./test_aperture
+
+# The whole engine on the smoke test's plan, with both sanitizers. On Linux this also fails if the engine still holds
+# memory it has lost track of (issue #191).
+test_engine_memory : $(SRC)
+	$(TEST_CC) $(SRC) $(TEST_FLAGS) -fsanitize=address -o test_engine_memory_bin
+	mkdir -p smoke_test_output
+	./test_engine_memory_bin Sample_input_data/smoke_test_config.txt
 
 clean:
 	rm -f *~

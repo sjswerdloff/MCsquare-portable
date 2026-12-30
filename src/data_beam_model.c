@@ -75,7 +75,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
     mac->RS_WET = (double*)malloc(mac->RS_number * sizeof(double));
     mac->RS_Material = (int*)malloc(mac->RS_number * sizeof(int));
     mac->RS_Type = (enum RangeShifter_type*)malloc(mac->RS_number * sizeof(enum RangeShifter_type));
-    mac->RS_ID = (char**)malloc(mac->RS_number * sizeof(char*));
+    mac->RS_ID = (char**)calloc(mac->RS_number, sizeof(char*));  // a range shifter without an ID has NULL, for the release
   }
 
 
@@ -809,7 +809,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	}
 	else{
 	  plan->NumberOfFields = atoi(read_token);
-          plan->fields = (field_parameters*)malloc(plan->NumberOfFields * sizeof(field_parameters));
+          // Zeroed, here and for the control points: a plan refused halfway is freed with the rest still empty (issue #191).
+          plan->fields = (field_parameters*)calloc(plan->NumberOfFields, sizeof(field_parameters));
           plan->Fields_cumulative_PDF = (VAR_DATA*)malloc(plan->NumberOfFields * sizeof(VAR_DATA));
           plan->FieldsID = (int*)malloc(plan->NumberOfFields * sizeof(int));
 	  l = 0;
@@ -951,6 +952,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	    if(!parse_finite(read_token, &value) || value < 0 || (!is_distance && value == 0)){
 	      printf("\n Error: \"%s\" is not a valid value for %s in \"%s\"\n\n", read_token, is_distance ? "ApertureIsocenterDistance" : "ApertureThickness", plan_name);
 	      fclose(plan_file);
+	      Free_Plan_Parameters(plan);
 	      return NULL;
 	    }
 	    if(is_distance) plan->fields[l].Aperture_IsocenterDist = value / 10.0;
@@ -964,7 +966,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 	    }
 	    else{
 	      plan->fields[l].NumberOfControlPoints = atoi(read_token);
-	      plan->fields[l].ControlPoints = (ControlPoint_parameters*)malloc(plan->fields[l].NumberOfControlPoints * sizeof(ControlPoint_parameters));
+	      plan->fields[l].ControlPoints = (ControlPoint_parameters*)calloc(plan->fields[l].NumberOfControlPoints, sizeof(ControlPoint_parameters));
 	      plan->fields[l].ControlPoints_cumulative_PDF = (VAR_DATA*)malloc(plan->fields[l].NumberOfControlPoints * sizeof(VAR_DATA));
 	      j = 0;
 	    }
@@ -1051,6 +1053,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 		      free(a->X); free(a->Y); free(a);
 		    }
 		    fclose(plan_file);
+		    Free_Plan_Parameters(plan);
 		    return NULL;
 		  }
 		  plan->Apertures = (aperture_parameters**)realloc(plan->Apertures, (plan->NumberOfApertures + 1) * sizeof(aperture_parameters*));
@@ -1115,6 +1118,8 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 			}
 			else if(config->Dynamic_delivery == 1){
 			  printf("\n Error: Spot_Time is expected in \"%s\" for dynamic delivery simulation\n\n", plan_name);
+			  fclose(plan_file);
+			  Free_Plan_Parameters(plan);
 			  return NULL;
 			}
 			else plan->fields[l].ControlPoints[j].spots[k].Spot_Time = 0;
@@ -1135,7 +1140,10 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
 
     fclose(plan_file);
 
-    if(check_apertures(plan, machine, config, plan_name) != 0) return NULL;
+    if(check_apertures(plan, machine, config, plan_name) != 0){
+      Free_Plan_Parameters(plan);
+      return NULL;
+    }
 
     return plan;
 }
@@ -1262,6 +1270,15 @@ void Free_Machine_Parameters(machine_parameters *mac){
 	if(mac->SpotSize2y != NULL) free(mac->SpotSize2y);
 	if(mac->Divergence2y != NULL) free(mac->Divergence2y);
 	if(mac->Correlation2y != NULL) free(mac->Correlation2y);
+
+	if(mac->RS_number > 0){  // the lists exist only then
+	  for(int r = 0; r < mac->RS_number; r++) free(mac->RS_ID[r]);
+	  free(mac->RS_ID);
+	  free(mac->RS_Density);
+	  free(mac->RS_WET);
+	  free(mac->RS_Material);
+	  free(mac->RS_Type);
+	}
   }
 
 }
