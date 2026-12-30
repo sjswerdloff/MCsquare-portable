@@ -15,6 +15,8 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 int read_machine_parameters(char* machine_name, machine_parameters *mac){
 
+    memset(mac, 0, sizeof(machine_parameters));  // so that a refused file can be freed: the lists not made yet are NULL
+
     char tmp [256];
     FILE *machine;
     machine=fopen(machine_name,"r");

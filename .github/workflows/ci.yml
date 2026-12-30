@@ -95,6 +95,9 @@ jobs:
       - name: Titanium's nuclear data and the labels of mixtures (issue 170)
         run: make test_mixture_components
 
+      - name: The readers of nuclear data close their files (issue 194)
+        run: make test_nuclear_files_closed
+
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
