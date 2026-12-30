@@ -132,6 +132,9 @@ jobs:
       - name: The breathing phases of robustness scenarios (issues 162 and 164)
         run: python3 tests/test_scenario_phases.py ./MCsquare_arm64
 
+      - name: The setup errors of Scenario_selection All (issue 198)
+        run: python3 tests/test_scenario_setup.py ./MCsquare_arm64
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 

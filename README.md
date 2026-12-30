@@ -125,6 +125,7 @@ make test_transport test_remove_tmp test_material_labels test_angle test_ion_mas
      test_prompt_gamma test_mixture_components
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_scenario_breathing.py ./MCsquare_portable
+python3 tests/test_scenario_setup.py ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_scenario_phases.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
@@ -201,6 +202,8 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   random scenario is one phase, drawn at random, but beamlets summed all the phases, so the dose was too high by the number
   of phases. `Scenario_selection` `All` and `ReducedSet` draw no phase: a whole plan crashed or used only one. They now
   simulate every phase and write a file for each, as they already did for beamlets.
+- **Setup errors of `Scenario_selection All`** (`tests/test_scenario_setup.py`). With a setup error in only one of y and z,
+  that direction was never shifted. The scenarios still ran, so a plan looked robust against an error that was not applied.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **Fippel's stopping-power correction** (`make test_fippel`). It took the whole energy of deuterons and alphas instead of
