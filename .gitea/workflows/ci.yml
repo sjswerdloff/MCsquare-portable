@@ -109,6 +109,9 @@ jobs:
       - name: The Fippel build option uses the energy per nucleon (issue 156)
         run: make test_fippel
 
+      - name: Elastic scattering on copper above 150 MeV stays inside its table (issue #165)
+        run: make test_copper_elastic
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

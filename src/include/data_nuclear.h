@@ -24,6 +24,8 @@ int read_Nuclear_Elastic_ICRU(Materials *material, DATA_config *config);
 int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config);
 int read_PromptGamma_ICRU(Materials *material, DATA_config *config);
 void Interp_Nuclear_Cross_section(Materials *material, int Nbr_Materials);
+int Nuclear_energy_row(VAR_COMPUTE Energy, VAR_DATA *Energy_List, int Nbr_Energy);
+VAR_COMPUTE Nuclear_elastic_cross_section(Materials *element, VAR_COMPUTE Energy);
 void Free_DATA_Nuclear_Inelastic(DATA_Nuclear_Inelastic *data, int Nbr_data);
 void Free_DATA_PG(DATA_PG *data, int Nbr_data);
 
