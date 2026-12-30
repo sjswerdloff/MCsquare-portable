@@ -1,19 +1,25 @@
 # Nuclear interactions at the ends of the energy range, and for deuterons and alphas
 
-Issues #154 and #146. Base: main `1cc1e7cf0d1e1ac63c41598e5c31f527fc8b987f`. The plan,
-[`PLAN.md`](PLAN.md), was committed before any fixed engine was built. Every number is in
-[`results.md`](results.md), written by `analyse.py`.
+Issues #154 and #146. The plan, [`PLAN.md`](PLAN.md), was committed before any fixed engine was built. Every number is
+in [`results.md`](results.md), written by `analyse.py`.
+
+**This branch ships fix 1 only.** Fixes 2 and 3 were written, measured and then reverted (`59decf4`, `2b8bbe4`); their
+code and tests are in the history at the commits named below and can be brought back from there.
+
+**Every measurement here was made on main `1cc1e7cf0d1e1ac63c41598e5c31f527fc8b987f`.** The branch has since merged main
+`9dfe368` (which includes #161). After the merge only the tests and the byte comparisons under "After the merge" were
+run again, not the dose measurements.
 
 ## The answer
 
-| Fix | Commit | Make it? | Why |
+| Fix | Commit | Recommendation | Why |
 |---|---|---|---|
-| 1. Use the data between 249 and 250 MeV | `1271cba` | **Yes** | At 250 MeV the base gives 5.6 to 6.9% too little dose in the first 3 mm of water and 0.3% too much at the peak. Below 249 MeV the fix changes nothing, byte for byte. |
-| 2. Follow the data between 7 and 8 MeV | `a126902` | **Correct, but not on its own** | No effect on dose was seen (limits below). It changes the use of random numbers at every energy, so it moves the reference the GPU work is checked against. By the rule fixed in the plan it should go in together with a change that moves the reference anyway. |
-| 3. No nuclear interactions for deuterons and alphas | `c804a6c` | **No, not as it stands** | At 250 MeV it raises the depth dose at mid-range by 0.23%, more than the 0.1% fixed in the plan as the size at which the choice between two approximations matters. Which of the two is nearer the truth needs deuteron data, which we do not have. At 150 MeV no effect was seen beyond 0.06%. |
+| 1. Use the data between 249 and 250 MeV | `1271cba` | **Yes. Shipped.** | At 250 MeV the base gives 5.6 to 6.9% too little dose in the first 3 mm of water and 0.3% too much at the peak. Below 249 MeV the fix changes nothing, byte for byte. |
+| 2. Follow the data between 7 and 8 MeV | `a126902` | **Correct, but not on its own. Reverted.** | No effect on dose was seen (limits below). It changes the use of random numbers at every energy, so it moves the reference the GPU work is checked against. By the rule fixed in the plan it should go in together with a change that moves the reference anyway. |
+| 3. No nuclear interactions for deuterons and alphas | `c804a6c` | **No, not as it stands. Reverted.** | At 250 MeV it raises the depth dose at mid-range by 0.23%, more than the 0.1% fixed in the plan as the size at which the choice between two approximations matters. Which of the two is nearer the truth needs deuteron data, which we do not have. At 150 MeV no effect was seen beyond 0.06%. |
 
-The decisions are separable: `git revert` of fix 3, then of fix 2, applies cleanly. Reverting fix 2 while keeping fix 3
-conflicts in `README.md` and the test file only (tried in a throwaway clone). Fixes 2 and 3 are built on fix 1.
+Fixes 2 and 3 were built on fix 1, so bringing either back means reverting its revert (fix 2 first) or
+cherry-picking its commit onto this branch; neither was tried after the merge of main.
 
 ## What was wrong, from the source and the data
 
@@ -35,6 +41,8 @@ Confirmed by reading; the three were then confirmed by the tests failing without
 The engine accepts any beam energy. The base ran at 251, 300, 399, 400, 401 and 450 MeV to the end with no message.
 
 ## What each fix does
+
+Fix 1 is in this branch. Fixes 2 and 3 are described as they were measured.
 
 - **Fix 1.** The table gains the row at 250 MeV. Above 250 MeV the cross section is zero for every material: there
   are no data and nothing is extrapolated. Holding the 250 MeV values above 250 MeV would be an extrapolation and was
@@ -138,7 +146,21 @@ energy leaves this grid, which is only 160 mm wide.
   `d3e0f067...`.
 - Every run reported 1e6 primaries, its own seed and nuclear on (`analyse.py` exits non-zero otherwise).
 
+## After the merge of main 9dfe368
+
+- The branch's change to `src/` against main is the same lines as fix 1's change against `1cc1e7cf`.
+- `make test_nuclear_range` and the 14 other C test targets pass (macOS, clang).
+- **150 MeV, nuclear on, 1 thread, 1e5 primaries: `Dose.raw` byte-identical to main `9dfe368`** with seed 7
+  (`cdfb2367...` from both) and with seed 8 (`bfc2a5a7...` from both). The two seeds differ, so the comparison can
+  fail. Nuclear off, seed 7: `c41c7e8b...` from both.
+- 250 MeV, nuclear on, seed 7: main gives `d3e0f067...` and the branch `87cb32e6...`, the same pair as before the
+  merge, so the fix is still in.
+- Each part of fix 1 was removed again from the merged source and the test failed as in the table below.
+
 ## Tests
+
+In this branch the test covers fix 1 only; the rows for fixes 2 and 3 describe the tests that are in the history with
+their commits.
 
 `make test_nuclear_range` (`tests/test_nuclear_range.c`), with the undefined-behaviour and address sanitizers, added
 to both CI workflows. The expected values are worked out in the test from the numbers in the ICRU files, not read
@@ -146,7 +168,7 @@ back from the engine. Each part of each fix was removed in a copy of the source 
 
 | Removed | Fails on |
 |---|---|
-| Fix 1: the index kept inside the table | "top: water at 249.5 MeV is the ICRU value" (0 instead of 0.01418), and 4 more |
+| Fix 1: the index kept inside the table | "top: water at 249.5 MeV is the ICRU value" (0 instead of 0.01418), and 3 more |
 | Fix 1: zero above 250 MeV | "top: water at 250.5 MeV has no data", and 9 more |
 | Fix 1: interaction allowed up to 250 MeV, mixture / pure element | "top: water at 249.5 MeV: 236 of 2000 selected interactions happened" / "top: carbon ...: 0 of 2000" |
 | Fix 1: the extra table row | address sanitizer, heap overflow in `total_Nuclear_cross_section` (not a named assertion) |
@@ -155,8 +177,8 @@ back from the engine. Each part of each fix was removed in a copy of the source 
 | Fix 3: zero cross section for other particles | "ions: deuteron of 7.5 MeV in water", and 14 more |
 | Fix 3: the refusal in the interaction itself | "ions: deuteron of 100 MeV, interaction called directly: changed in 500 of 500 calls" |
 
-One check cannot be made to fail by changing the code: that every shipped element's tables start at or below 7 MeV.
-It guards the data, against a new element whose row at 7 MeV would be an extrapolation.
+One check of fix 2's test cannot be made to fail by changing the code: that every shipped element's tables start at
+or below 7 MeV. It guards the data, against a new element whose row at 7 MeV would be an extrapolation.
 
 ## Limits
 
@@ -171,18 +193,18 @@ It guards the data, against a new element whose row at 7 MeV would be an extrapo
   quantity marked in bold above.
 - The "matters for dose" sizes (0.1% of a depth-dose quantity, 1% of the ring, 0.02 mm) are mine, fixed in the plan.
 - The engines measured are the base plus each fix alone: fix 1 as committed; fixes 2 and 3 as `fix2_alone.patch` and
-  `fix3_alone.patch` on the base, since the commits are stacked. "All three" is the head commit.
+  `fix3_alone.patch` on the base, since the commits are stacked. "All three" is commit `c804a6c`.
 - The test was built and run with clang on macOS only. Homebrew gcc on this laptop does not build anything (SDK
   mismatch), so Linux CI will be its first run under gcc.
 - Laptop, clang, `-O3 -mcpu=native`, single precision. No other platform or compiler.
 
 ## Found and not fixed
 
-- **Copper's elastic table stops at 150 MeV.** Above that, a mixture's table extrapolates it, and the sampling reads
+- **Copper's elastic table stops at 150 MeV** (now issue #165). Above that, a mixture's table extrapolates it, and the sampling reads
   one row past the end of copper's table. Brass contains copper. Read, not run.
 - **The engine accepts beam energies above its tables.** Stopping powers end at 400 MeV; 401 and 450 MeV ran with no
   message. Fix 1's warning covers only the nuclear data.
-- **Hydrogen between 9 and 10 MeV** has the same fault as fix 2 mended for the other elements, the other way round:
+- **Hydrogen between 9 and 10 MeV** has the same fault as fix 2 mends for the other elements, the other way round:
   the table climbs from zero at 9 MeV while the interaction starts at 10 MeV, so an interaction can be selected and none
   happen. That is probably the 0.0002 per primary that the counters show selected with none happening, at both
   energies and in every engine; the cause was read, not measured. Left alone: the formula's range is upstream's choice.
