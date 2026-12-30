@@ -247,6 +247,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   the files of the beamlets on a full disk never ended, and beamlets that couldn't be merged were deleted. The engine now
   names each file that failed, still writes the others, and ends with exit code 1. In beamlet mode with
   `Beamlet_Parallelization`, the sparse LET is now also merged if it is the only sparse output.
+- **Beamlets in one sparse file** (`tests/test_output_files.py`). In beamlet mode without `Beamlet_Parallelization`, a plan name
+  with a space, `=` or `#` left only the last beamlet in the file. The header still gave the number of all spots, and the exit
+  code was 0. The name no longer matters. If a beamlet can't be written, no other is added after it.
 - **Counts of a DVH** (`make test_dvh`). They stopped at 2^24, 16.8 million voxels in one bin. Smaller structures get the same
   DVH as before. A structure with a dose that is not a number gets a DVH file that says so, without a curve.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with

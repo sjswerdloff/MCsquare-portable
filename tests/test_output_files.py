@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import resource
 import signal
+import struct
 import subprocess
 
 import test_image_files as images
@@ -37,6 +38,8 @@ EVERYTHING = [
     f"{what}_{how}_Output True" for what in ("Dose", "Energy", "LET") for how in ("ASCII", "MHD", "Sparse")
 ] + ["LET_Weight_MHD_Output True", "Compute_DVH True", "Densities_Output True", "Materials_Output True"]  # fmt: skip
 ONLY_DOSE = ["Dose_MHD_Output True"]
+IN_ONE_FILE = ["Beamlet_Mode True", "Beamlet_Parallelization False", "Dose_Sparse_Output True"]
+PLAN_NAMES = ["Prostate", "Prostate boost", "a=b", "#1", "p" * 400]
 SCENARIOS = ["Robustness_Mode True", "Scenario_selection ReducedSet", "Simulate_nominal_plan True", "Systematic_Range_Error 3.0"]
 FILES = [
     "Dose.dat", "Dose.raw", "Dose.mhd", "Sparse_Dose.txt", "Sparse_Dose.bin", "Energy.dat", "Energy.raw", "Sparse_Energy.bin",
@@ -56,6 +59,7 @@ class Case:
     check: Callable[[str], list[str]] | None = None
     plan: str = "plan.txt"
     structure: str = "box"
+    says: str = ""  # must be printed
     also_named: str = ""  # another file that an error must name
     full_after: str = ""  # `full` is one byte less than the merged dose of this case, which runs before
 
@@ -84,6 +88,27 @@ def not_merged(out: str) -> list[str]:
     """There is no merged dose, and the beamlets are still there."""
     there = [f for f in ("Sparse_Dose.txt", "Sparse_Dose.bin") if os.path.exists(os.path.join(out, f))]
     return beamlets_kept(out) + ([f"merged although a beamlet is missing: {there}"] if there else [])
+
+
+def both_beamlets(out: str) -> list[str]:
+    """The sparse dose holds two beamlets, which can be read to the end of the file."""
+    with open(os.path.join(out, "Sparse_Dose.bin"), "rb") as f:
+        data = f.read()
+    at, beamlets = 0, 0
+    while at < len(data):  # each: number of voxels, field, control point, x, y, then blocks of (count, first voxel, values)
+        voxels = struct.unpack_from("<I", data, at)[0]
+        at += 20
+        beamlets += 1
+        while voxels > 0:
+            count = struct.unpack_from("<I", data, at)[0]
+            at += 8 + 4 * count
+            voxels -= count
+    return [] if beamlets == 2 and at == len(data) else [f"{beamlets} beamlets in {len(data)} bytes, read to byte {at}"]
+
+
+def no_data(out: str) -> list[str]:
+    """No data were written without their header."""
+    return ["data without a header"] if os.path.exists(os.path.join(out, "Sparse_Dose.bin")) else []
 
 
 def beamlet_files(out: str) -> list[str]:
@@ -151,6 +176,18 @@ def cases() -> dict[str, Case]:
     last_byte = beamlets("Sparse_Dose.bin", "Dose", beamlets_kept)
     last_byte.full_after = "beamlets: merged (control)"
     tests["beamlets, full: Sparse_Dose.bin, last byte"] = last_byte
+    # Without Beamlet_Parallelization the beamlets are added to one file. The name of the plan must not matter (issue #227).
+    for number, plan_name in enumerate(PLAN_NAMES):
+        tests[f"beamlets in one file: plan name {plan_name[:20]!r}, {len(plan_name)} characters"] = Case(
+            "", IN_ONE_FILE, there=["Sparse_Dose.txt"], check=both_beamlets, plan=f"plan_name_{number}.txt"
+        )
+    # The second beamlet doesn't fit, or the file can't be opened. No beamlet is tried after one that failed: one error, not two.
+    tests["beamlets in one file, full: Sparse_Dose.bin"] = Case(
+        "Sparse_Dose.bin", IN_ONE_FILE, BEAMLETS_FULL, check=size_is("Sparse_Dose.bin", BEAMLETS_FULL), plan="plan_beamlets.txt"
+    )
+    tests["beamlets in one file, blocked: Sparse_Dose.txt"] = Case(
+        "Sparse_Dose.txt", IN_ONE_FILE, check=no_data, plan="plan_beamlets.txt", says="Error: 1 output file(s)"
+    )
     # With only the LET, the beamlets were never merged: they were left in the temporary folders, without a message.
     tests["beamlets: only the sparse LET"] = beamlets("", "LET", merged("Sparse_LET"))
     return tests
@@ -199,6 +236,8 @@ def run(binary: str, root: str, name: str, test: Case) -> list[str]:
         faults.append(f"exit code {r.returncode}, expected {int(bool(test.bad))}")
     if test.bad and not any("unable to write" in line and f"/{test.bad}\"" in line for line in text.splitlines()):
         faults.append(f"no error names {test.bad}")
+    if test.says not in text:
+        faults.append(f"not printed: {test.says}")
     if test.also_named and f'/out/{test.also_named}"' not in text:
         faults.append(f"no error names {test.also_named} in the output folder")
     if (LAST in text) != bool(test.bad):
@@ -231,6 +270,9 @@ def main(binary: str) -> int:
         "density.txt": "-100 0.9\n100 1.1\n",
         "material.txt": f"-100 {images.WATER}\n",
     }
+    two = tables["plan_beamlets.txt"]
+    head, _, rest = two.partition("#PlanName\n")
+    tables |= {f"plan_name_{n}.txt": f"{head}#PlanName\n{name}\n{rest.split(chr(10), 1)[1]}" for n, name in enumerate(PLAN_NAMES)}
     for name, text in tables.items():
         with open(os.path.join(root, name), "w") as f:
             f.write(text)

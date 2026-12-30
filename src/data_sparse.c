@@ -26,6 +26,27 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 #include <limits.h>
 #include <stdint.h>
 
+// The sparse files that hold several beamlets, one after the other. Without Beamlet_Parallelization each beamlet is added to
+// the file that the first one started. The engine remembers which files this run has started. It used to recognise them by
+// reading the header back, which failed for a plan name with a space, "=" or "#": each beamlet then started the file again,
+// and only the last one was left (issue #227). Beamlets come here one at a time, so the list needs no lock.
+typedef struct Started_file Started_file;
+struct Started_file{
+  char Path[PATH_SIZE];	// of the header
+  int Failed;		// a beamlet could not be written whole: nothing after it can be read
+  Started_file *Next;
+};
+static Started_file *Started_files = NULL;
+
+static Started_file *Find_started_file(const char *path){
+  Started_file *Started;
+  for(Started = Started_files; Started != NULL; Started = Started->Next){
+    if(strcmp(Started->Path, path) == 0) return Started;
+  }
+  return NULL;
+}
+
+
 void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *scoring, plan_parameters *plan, VAR_SCORING *data, VAR_SCORING threshold){
 
   char file_path[PATH_SIZE];
@@ -66,14 +87,28 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
   FILE *file_header = NULL;	// Header file (ASCII)
   FILE *file_bin = NULL;	// Data file (Binary)
 
+  Started_file *Started = NULL;	// NULL for a file with one image
   int FileAlreadyCreated = 0;
-  DATA_Sparse_Header Header;
 
-  if(File_exists(file_header_path) == 1){
-    Header = Read_Sparse_Header(file_header_path);
-    if(Header.SimulationTimestamp == config->timestamp && strcmp(Header.PlanName, plan->PlanName) == 0) FileAlreadyCreated = 1;
+  if(config->Beamlet_Mode == 1 && config->Beamlet_Parallelization == 0){
+    Started = Find_started_file(file_header_path);
+    if(Started != NULL){
+      if(Started->Failed == 1) return;	// reported when it failed
+      FileAlreadyCreated = 1;
+    }
+    else{
+      Started = (Started_file*)malloc(sizeof(Started_file));
+      if(Started == NULL){
+        Report_output_failure(file_header_path, "out of memory");
+        exit(1);
+      }
+      strcpy(Started->Path, file_header_path);
+      Started->Next = Started_files;
+      Started_files = Started;
+    }
+    Started->Failed = 1;	// until this beamlet is written
   }
-    
+
   if(FileAlreadyCreated == 0){
     file_header = Open_output_file(file_header_path, "w");
     if(file_header == NULL) return;
@@ -112,13 +147,11 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
       fprintf(file_header, "Offset = %lf %lf %lf\n", 10*scoring->Origin[0], 10*scoring->Origin[1], 10*scoring->Origin[2]);
     #endif
     fprintf(file_header, "BinaryFile = %s\n", file_bin_name);
-    Close_output_file(file_header, file_header_path);
+    if(Close_output_file(file_header, file_header_path) != 0) return;
 
     file_bin = Open_output_file(file_bin_path, "wb");
   }
   else{
-    strcpy(file_bin_path, file_path);
-    strcat(file_bin_path, Header.BinaryFile);
     file_bin = Open_output_file(file_bin_path, "ab");
   }
   if(file_bin == NULL) return;
@@ -217,7 +250,8 @@ void export_Sparse_image(char *file_name, DATA_config *config, DATA_Scoring *sco
 
   free(value_array);
 
-  Close_output_file(file_bin, file_bin_path);
+  int Written = Close_output_file(file_bin, file_bin_path);
+  if(Started != NULL && Written == 0) Started->Failed = 0;
 
   return;  
 }
