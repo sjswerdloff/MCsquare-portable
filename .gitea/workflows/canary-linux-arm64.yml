@@ -74,7 +74,11 @@ jobs:
           listed=$(grep -c '^https' "$packages/packages.txt"); files=$(tar -tf "$packages/packages.tar" | wc -l)
           echo "$listed packages listed, $files in the archive, $(du -sh "$packages" | cut -f1)"
           [ "$listed" -gt 0 ] && [ "$listed" -eq "$files" ]
-          echo "$tools/env/bin" >> "$GITHUB_PATH"
+          # Only these two on the path. The packages also bring zstd, and the cache is looked up under another version when zstd is
+          # there at the end of the job (saving) but not at its start (looking): it was then never found.
+          mkdir "$tools/bin"
+          ln -s "$tools/env/bin/gcc" "$tools/env/bin/make" "$tools/bin/"
+          echo "$tools/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$tools/env/lib" >> "$GITHUB_ENV"
 
       - name: The leak report works
