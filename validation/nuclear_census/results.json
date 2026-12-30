@@ -1,0 +1,130 @@
+{
+ "water 100 MeV": {
+  "primaries_on": 10000000,
+  "elastic_per_primary": "0.26839 \u00b1 0.00021",
+  "inelastic_per_primary": "0.09090 \u00b1 0.00011",
+  "secondaries_per_primary": "0.29001 \u00b1 0.00030",
+  "maxima": {
+   "MAX_STACK": 24,
+   "MAX_SEC_WAITING": 11,
+   "MAX_SLOT_WRITTEN": 23,
+   "MAX_FAM_SIZE": 10,
+   "MAX_FAM_GEN": 3,
+   "MAX_FAM_PEAK_LIVE": 8,
+   "MAX_FAM_INEL": 3,
+   "MAX_FAM_EL": 6
+  },
+  "share_range_under_1mm_p": "0.4077 \u00b1 0.0005",
+  "share_range_under_1mm_d": "0.4441 \u00b1 0.0005",
+  "share_range_under_1mm_a": "0.9926 \u00b1 0.0001",
+  "residual_MeV": 3.0523906957569125e-08,
+  "unscored_MeV": "2.3049 \u00b1 0.0033",
+  "r80_mm": 77.39620405132378,
+  "dose_share_percent": {
+   "primary": "95.959 \u00b1 0.005",
+   "secondary proton": "2.916 \u00b1 0.004",
+   "deuteron": "0.433 \u00b1 0.001",
+   "alpha": "0.385 \u00b1 0.001",
+   "nuclear on the spot": "0.306 \u00b1 0.000"
+  },
+  "steps_on_over_off": 0.9887925800771702,
+  "steps_on": "146.479 \u00b1 0.005",
+  "steps_off": "148.139 \u00b1 0.006"
+ },
+ "water 150 MeV": {
+  "primaries_on": 10000000,
+  "elastic_per_primary": "0.31677 \u00b1 0.00011",
+  "inelastic_per_primary": "0.16317 \u00b1 0.00023",
+  "secondaries_per_primary": "0.51202 \u00b1 0.00060",
+  "maxima": {
+   "MAX_STACK": 24,
+   "MAX_SEC_WAITING": 11,
+   "MAX_SLOT_WRITTEN": 23,
+   "MAX_FAM_SIZE": 12,
+   "MAX_FAM_GEN": 4,
+   "MAX_FAM_PEAK_LIVE": 9,
+   "MAX_FAM_INEL": 4,
+   "MAX_FAM_EL": 7
+  },
+  "share_range_under_1mm_p": "0.3742 \u00b1 0.0004",
+  "share_range_under_1mm_d": "0.4687 \u00b1 0.0003",
+  "share_range_under_1mm_a": "0.9871 \u00b1 0.0001",
+  "residual_MeV": 9.888941576718935e-08,
+  "unscored_MeV": "5.9191 \u00b1 0.0102",
+  "r80_mm": 158.2076357369957,
+  "dose_share_percent": {
+   "primary": "92.806 \u00b1 0.007",
+   "secondary proton": "5.309 \u00b1 0.005",
+   "deuteron": "0.905 \u00b1 0.001",
+   "alpha": "0.586 \u00b1 0.001",
+   "nuclear on the spot": "0.395 \u00b1 0.000"
+  },
+  "steps_on_over_off": 0.9607528994892621,
+  "steps_on": "272.653 \u00b1 0.015",
+  "steps_off": "283.791 \u00b1 0.012"
+ },
+ "water 200 MeV": {
+  "primaries_on": 10000000,
+  "elastic_per_primary": "0.34839 \u00b1 0.00021",
+  "inelastic_per_primary": "0.24812 \u00b1 0.00016",
+  "secondaries_per_primary": "0.77157 \u00b1 0.00052",
+  "maxima": {
+   "MAX_STACK": 25,
+   "MAX_SEC_WAITING": 12,
+   "MAX_SLOT_WRITTEN": 24,
+   "MAX_FAM_SIZE": 13,
+   "MAX_FAM_GEN": 4,
+   "MAX_FAM_PEAK_LIVE": 8,
+   "MAX_FAM_INEL": 4,
+   "MAX_FAM_EL": 7
+  },
+  "share_range_under_1mm_p": "0.3522 \u00b1 0.0003",
+  "share_range_under_1mm_d": "0.4879 \u00b1 0.0004",
+  "share_range_under_1mm_a": "0.9842 \u00b1 0.0001",
+  "residual_MeV": 1.7976975641431636e-07,
+  "unscored_MeV": "11.7917 \u00b1 0.0149",
+  "r80_mm": 260.3597410714586,
+  "dose_share_percent": {
+   "primary": "88.877 \u00b1 0.008",
+   "secondary proton": "8.357 \u00b1 0.007",
+   "deuteron": "1.474 \u00b1 0.001",
+   "alpha": "0.795 \u00b1 0.001",
+   "nuclear on the spot": "0.496 \u00b1 0.000"
+  },
+  "steps_on_over_off": 0.9269137938447485,
+  "steps_on": "413.620 \u00b1 0.033",
+  "steps_off": "446.234 \u00b1 0.033"
+ },
+ "layered 150 MeV": {
+  "primaries_on": 10000000,
+  "elastic_per_primary": "0.31999 \u00b1 0.00010",
+  "inelastic_per_primary": "0.16550 \u00b1 0.00009",
+  "secondaries_per_primary": "0.51664 \u00b1 0.00027",
+  "maxima": {
+   "MAX_STACK": 25,
+   "MAX_SEC_WAITING": 12,
+   "MAX_SLOT_WRITTEN": 24,
+   "MAX_FAM_SIZE": 12,
+   "MAX_FAM_GEN": 4,
+   "MAX_FAM_PEAK_LIVE": 8,
+   "MAX_FAM_INEL": 4,
+   "MAX_FAM_EL": 6
+  },
+  "share_range_under_1mm_p": "0.3805 \u00b1 0.0001",
+  "share_range_under_1mm_d": "0.4664 \u00b1 0.0003",
+  "share_range_under_1mm_a": "0.9866 \u00b1 0.0001",
+  "residual_MeV": 9.080804375116713e-08,
+  "unscored_MeV": "6.0421 \u00b1 0.0084",
+  "r80_mm": 206.20090881850282,
+  "dose_share_percent": {
+   "primary": "92.781 \u00b1 0.005",
+   "secondary proton": "5.316 \u00b1 0.005",
+   "deuteron": "0.912 \u00b1 0.001",
+   "alpha": "0.594 \u00b1 0.000",
+   "nuclear on the spot": "0.396 \u00b1 0.000"
+  },
+  "steps_on_over_off": 0.9608727326593763,
+  "steps_on": "325.267 \u00b1 0.027",
+  "steps_off": "338.512 \u00b1 0.033"
+ }
+}

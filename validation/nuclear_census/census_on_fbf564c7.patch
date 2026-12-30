@@ -1,0 +1,848 @@
+diff --git a/src/census.c b/src/census.c
+new file mode 100644
+index 0000000..f2a277f
+--- /dev/null
++++ b/src/census.c
+@@ -0,0 +1,505 @@
++/*
++Nuclear-secondaries census: counters for measurement only (validation/nuclear_census/REPORT.md).
++The whole file is empty unless built with -DNUCLEAR_CENSUS.
++
++Vocabulary
++  family      one primary and everything descended from it
++  generation  0 for the primary, parent's generation + 1 for a secondary
++  category    0 primary, 1 secondary proton, 2 deuteron, 3 alpha (4, for deposits only: nuclear, on the spot)
++  weight      the particle's multiplicity v_M; energies are summed as weight x energy, in MeV
++
++Each thread fills its own Census, then adds it to the total under a critical section.
++*/
++
++typedef int census_translation_unit_is_never_empty;
++
++#ifdef NUCLEAR_CENSUS
++
++#include "include/census.h"
++#include <stdint.h>
++#include <math.h>
++
++#define CEN_C_BUFFER 150   // size of HadronToSimulate[] in compute_simulation.c
++#define CEN_BUF 4096       // size of the census's own mirror of that buffer
++#define CEN_NCAT 4
++#define CEN_NR 101         // radial bins of 1 mm about the axis through the grid centre; the last is overflow
++#define CEN_TBINS 1000     // birth energy, 0.25 MeV bins; the last is overflow
++#define CEN_FINE 400       // track length and displacement, 0.05 mm bins (0 to 20 mm); the last is overflow
++#define CEN_COARSE 401     // the same, 1 mm bins; the last is overflow
++#define CEN_SH 256
++#define CEN_FH 128
++
++#define CEN_C_LIST \
++  X(FAMILIES) X(VECTOR_STEPS) X(LANE_STEPS) \
++  X(STEPS_PRIM) X(STEPS_SECP) X(STEPS_DEUT) X(STEPS_ALPHA) \
++  X(NUC_PRIM_PP) X(NUC_PRIM_EL) X(NUC_PRIM_INEL) X(NUC_PRIM_NULL) \
++  X(NUC_SECP_PP) X(NUC_SECP_EL) X(NUC_SECP_INEL) X(NUC_SECP_NULL) \
++  X(NUC_DEUT_PP) X(NUC_DEUT_EL) X(NUC_DEUT_INEL) X(NUC_DEUT_NULL) \
++  X(NUC_ALPHA_PP) X(NUC_ALPHA_EL) X(NUC_ALPHA_INEL) X(NUC_ALPHA_NULL) \
++  X(BIRTH_P) X(BIRTH_D) X(BIRTH_A) X(BIRTH_P_FROM_PP) \
++  X(END_PRIM_STOP) X(END_PRIM_INEL) X(END_PRIM_ESC) \
++  X(END_SECP_STOP) X(END_SECP_INEL) X(END_SECP_ESC) \
++  X(END_DEUT_STOP) X(END_DEUT_INEL) X(END_DEUT_ESC) \
++  X(END_ALPHA_STOP) X(END_ALPHA_INEL) X(END_ALPHA_ESC) \
++  X(LOCAL_N_EL_RECOIL) X(LOCAL_N_PP_SUBCUT) X(LOCAL_N_INEL_P) X(LOCAL_N_INEL_D) X(LOCAL_N_INEL_A) X(LOCAL_N_INEL_RECOIL) \
++  X(PUSH_AT_OR_PAST_150) X(ANOMALY_LANE) X(FAM_OPEN) \
++  X(FAMSUM_SEC) X(FAMSUM_INEL) X(FAMSUM_EL) X(FAMSUM_PP) X(FAMSUM_NULL) \
++  X(POPS) X(POPS_PRIM)
++
++#define CEN_A_LIST \
++  X(E_IN) X(W_IN) \
++  X(SC_CONT_PRIM) X(SC_CONT_SECP) X(SC_CONT_DEUT) X(SC_CONT_ALPHA) \
++  X(SC_HARD_PRIM) X(SC_HARD_SECP) X(SC_HARD_DEUT) X(SC_HARD_ALPHA) \
++  X(NUC_LOCAL) \
++  X(LOC_EL_RECOIL) X(LOC_PP_SUBCUT) X(LOC_INEL_P) X(LOC_INEL_D) X(LOC_INEL_A) X(LOC_INEL_RECOIL) \
++  X(ESC_PRIM) X(ESC_SECP) X(ESC_DEUT) X(ESC_ALPHA) \
++  X(UNSC_PRIM) X(UNSC_SECP) X(UNSC_DEUT) X(UNSC_ALPHA) \
++  X(XFER_P) X(XFER_D) X(XFER_A) \
++  X(BIRTH_W_P) X(BIRTH_W_D) X(BIRTH_W_A) \
++  X(BIRTH_T_P) X(BIRTH_T_D) X(BIRTH_T_A) \
++  X(NUCW_PRIM_PP) X(NUCW_PRIM_EL) X(NUCW_PRIM_INEL) X(NUCW_PRIM_NULL) \
++  X(NUCW_SECP_PP) X(NUCW_SECP_EL) X(NUCW_SECP_INEL) X(NUCW_SECP_NULL) \
++  X(NUCW_DEUT_PP) X(NUCW_DEUT_EL) X(NUCW_DEUT_INEL) X(NUCW_DEUT_NULL) \
++  X(NUCW_ALPHA_PP) X(NUCW_ALPHA_EL) X(NUCW_ALPHA_INEL) X(NUCW_ALPHA_NULL) \
++  X(ANOMALY_E)
++
++#define CEN_M_LIST \
++  X(MAX_STACK) X(MAX_SEC_WAITING) X(MAX_SLOT_WRITTEN) \
++  X(MAX_FAM_SIZE) X(MAX_FAM_GEN) X(MAX_FAM_PEAK_LIVE) X(MAX_FAM_INEL) X(MAX_FAM_EL)
++
++#define X(name) C_##name,
++enum { CEN_C_LIST C_COUNT };
++#undef X
++#define X(name) A_##name,
++enum { CEN_A_LIST A_COUNT };
++#undef X
++#define X(name) M_##name,
++enum { CEN_M_LIST M_COUNT };
++#undef X
++#define X(name) #name,
++static const char *const c_names[] = { CEN_C_LIST };
++static const char *const a_names[] = { CEN_A_LIST };
++static const char *const m_names[] = { CEN_M_LIST };
++#undef X
++
++// Every member is uint64_t: threads are merged by adding the struct as one flat array.
++typedef struct {
++  uint64_t c[C_COUNT];
++  uint64_t birth_T[3][CEN_TBINS];
++  uint64_t birth_gen[3][16];
++  uint64_t path_fine[3][CEN_FINE], path_coarse[3][CEN_COARSE];
++  uint64_t disp_fine[3][CEN_FINE], disp_coarse[3][CEN_COARSE];
++  uint64_t stack[CEN_SH], sec_waiting[CEN_SH], lanes_busy[VLENGTH + 1];
++  uint64_t fam_size[CEN_FH], fam_type[3][CEN_FH], fam_gen[16], fam_peak_live[CEN_FH], fam_inel[CEN_FH], fam_el[CEN_FH];
++} Census_u64;
++
++// Every member is double, added the same way.
++typedef struct {
++  double a[A_COUNT];
++  double birth_T_weighted[3][CEN_TBINS];
++} Census_f64;
++
++typedef struct {
++  int32_t live;
++  uint16_t peak_live, n_el, n_pp, n_inel, n_null;
++  uint16_t n_sec[3];
++  uint8_t max_gen;
++} Family;
++
++typedef struct {
++  // What is in each lane of the vector
++  int lane_fam[VLENGTH], lane_gen[VLENGTH], lane_cat[VLENGTH], lane_alive[VLENGTH], lane_end[VLENGTH];
++  double lane_x0[VLENGTH], lane_y0[VLENGTH], lane_z0[VLENGTH], lane_path[VLENGTH], lane_nuc_local[VLENGTH];
++  // Mirror of HadronToSimulate[]: family and generation of the particle in each slot
++  int buf_fam[CEN_BUF], buf_gen[CEN_BUF];
++  int prim_waiting;
++  // The nuclear interaction in progress
++  int nuc_lane, nuc_kind;
++  double nuc_T0, nuc_M, nuc_xfer;
++
++  Family *fam;
++  long n_fam, fam_cap;
++
++  int Nx, Ny, Nz;
++  double voxel_mm[3], centre_mm[3];
++  double *profile;   // [5][Ny][CEN_NR], MeV
++
++  Census_u64 u;
++  Census_f64 f;
++  long m[M_COUNT];
++  double max_birth_T[3];
++} Census;
++
++static __thread Census *cen = NULL;
++static Census *total = NULL;
++
++static void census_fatal(const char *message){
++  fprintf(stderr, "FATAL census: %s\n", message);
++  abort();
++}
++
++static int cat_of(int gen, enum Hadron_type type){
++  if(gen == 0) return 0;
++  if(type == Proton) return 1;
++  if(type == Deuteron) return 2;
++  if(type == Alpha) return 3;
++  census_fatal("a followed particle is neither proton, deuteron nor alpha");
++  return 0;
++}
++
++static void keep_max(long *slot, long value){ if(value > *slot) *slot = value; }
++
++static void bump(uint64_t *hist, int n, double value_in_bins){
++  int bin = (int)floor(value_in_bins);
++  if(bin < 0) bin = 0;
++  if(bin >= n) bin = n - 1;
++  hist[bin] += 1;
++}
++
++static Census *census_new(int Nx, int Ny, int Nz){
++  Census *c = (Census*)calloc(1, sizeof(Census));
++  if(c == NULL) census_fatal("out of memory");
++  c->Nx = Nx; c->Ny = Ny; c->Nz = Nz;
++  c->profile = (double*)calloc((size_t)5 * Ny * CEN_NR, sizeof(double));
++  if(c->profile == NULL) census_fatal("out of memory");
++  for(int i = 0; i < VLENGTH; i++) c->lane_fam[i] = -1;
++  return c;
++}
++
++void census_thread_begin(DATA_config *config, DATA_CT *ct){
++  if(config->Independent_scoring_grid != 0) census_fatal("the census needs the scoring grid to be the CT grid");
++  cen = census_new(ct->GridSize[0], ct->GridSize[1], ct->GridSize[2]);
++  for(int k = 0; k < 3; k++){
++    cen->voxel_mm[k] = 10.0 * ct->VoxelLength[k];
++    cen->centre_mm[k] = 5.0 * ct->Length[k];
++  }
++  cen->fam_cap = 1 << 16;
++  cen->fam = (Family*)calloc((size_t)cen->fam_cap, sizeof(Family));
++  if(cen->fam == NULL) census_fatal("out of memory");
++}
++
++void census_primaries(Hadron_buffer *buffer, int n_before, int n_after){
++  if(n_after > CEN_BUF) census_fatal("more primaries than the census mirror holds");
++  for(int slot = n_before; slot < n_after; slot++){
++    if(cen->n_fam == cen->fam_cap){
++      cen->fam_cap *= 2;
++      cen->fam = (Family*)realloc(cen->fam, (size_t)cen->fam_cap * sizeof(Family));
++      if(cen->fam == NULL) census_fatal("out of memory");
++      memset(&cen->fam[cen->n_fam], 0, (size_t)(cen->fam_cap - cen->n_fam) * sizeof(Family));
++    }
++    Family *family = &cen->fam[cen->n_fam];
++    family->live = 1;
++    family->peak_live = 1;
++    cen->buf_fam[slot] = (int)cen->n_fam;
++    cen->buf_gen[slot] = 0;
++    cen->n_fam += 1;
++    cen->prim_waiting += 1;
++    cen->u.c[C_FAMILIES] += 1;
++    cen->f.a[A_E_IN] += (double)buffer[slot].M * buffer[slot].T / UMeV;
++    cen->f.a[A_W_IN] += buffer[slot].M;
++  }
++  keep_max(&cen->m[M_MAX_STACK], n_after);
++}
++
++void census_pop(int lane, int slot, Hadron_buffer *particle){
++  if(slot >= CEN_BUF) census_fatal("pop from beyond the census mirror");
++  cen->lane_fam[lane] = cen->buf_fam[slot];
++  cen->lane_gen[lane] = cen->buf_gen[slot];
++  cen->lane_cat[lane] = cat_of(cen->buf_gen[slot], particle->type);
++  cen->lane_alive[lane] = 1;
++  cen->lane_end[lane] = 0;
++  cen->lane_x0[lane] = particle->x;
++  cen->lane_y0[lane] = particle->y;
++  cen->lane_z0[lane] = particle->z;
++  cen->lane_path[lane] = 0.0;
++  cen->lane_nuc_local[lane] = 0.0;
++  cen->u.c[C_POPS] += 1;
++  if(cen->buf_gen[slot] == 0){
++    cen->prim_waiting -= 1;
++    cen->u.c[C_POPS_PRIM] += 1;
++  }
++}
++
++// Called for every lane the simulation loop finds free. Closes the particle that was in it, if any.
++void census_lane_done(int lane, Hadron *hadron){
++  if(cen->lane_fam[lane] < 0) return;
++
++  int cat = cen->lane_cat[lane];
++  if(cen->lane_alive[lane]){
++    // The lane became free by a route none of the hooks saw
++    cen->u.c[C_ANOMALY_LANE] += 1;
++    cen->f.a[A_ANOMALY_E] += (double)hadron->v_M[lane] * hadron->v_T[lane] / UMeV;
++  }
++  cen->u.c[C_END_PRIM_STOP + 3*cat + cen->lane_end[lane]] += 1;
++
++  if(cat > 0){
++    double dx = hadron->v_x[lane] - cen->lane_x0[lane];
++    double dy = hadron->v_y[lane] - cen->lane_y0[lane];
++    double dz = hadron->v_z[lane] - cen->lane_z0[lane];
++    double displacement_mm = 10.0 * sqrt(dx*dx + dy*dy + dz*dz);
++    double path_mm = 10.0 * cen->lane_path[lane];
++    bump(cen->u.path_fine[cat-1], CEN_FINE, path_mm / 0.05);
++    bump(cen->u.path_coarse[cat-1], CEN_COARSE, path_mm);
++    bump(cen->u.disp_fine[cat-1], CEN_FINE, displacement_mm / 0.05);
++    bump(cen->u.disp_coarse[cat-1], CEN_COARSE, displacement_mm);
++  }
++
++  cen->fam[cen->lane_fam[lane]].live -= 1;
++  cen->lane_fam[lane] = -1;
++  cen->lane_alive[lane] = 0;
++}
++
++void census_after_step(int stack_depth){
++  int secondaries = stack_depth - cen->prim_waiting;
++  keep_max(&cen->m[M_MAX_STACK], stack_depth);
++  keep_max(&cen->m[M_MAX_SEC_WAITING], secondaries);
++  bump(cen->u.stack, CEN_SH, stack_depth);
++  bump(cen->u.sec_waiting, CEN_SH, secondaries);
++}
++
++void census_step_begin(void){
++  int busy = 0;
++  for(int i = 0; i < VLENGTH; i++){
++    if(cen->lane_fam[i] < 0) continue;
++    busy += 1;
++    cen->u.c[C_STEPS_PRIM + cen->lane_cat[i]] += 1;
++    cen->lane_nuc_local[i] = 0.0;
++  }
++  cen->u.c[C_VECTOR_STEPS] += 1;
++  cen->u.c[C_LANE_STEPS] += busy;
++  cen->u.lanes_busy[busy] += 1;
++}
++
++// After get_CT_Offset: a lane that was alive and is now Unknown has left the grid with its energy.
++void census_geometry(Hadron *hadron){
++  for(int i = 0; i < VLENGTH; i++){
++    if(cen->lane_alive[i] && hadron->v_type[i] == Unknown){
++      cen->f.a[A_ESC_PRIM + cen->lane_cat[i]] += (double)hadron->v_M[i] * hadron->v_T[i] / UMeV;
++      cen->lane_alive[i] = 0;
++      cen->lane_end[i] = 2;
++    }
++  }
++}
++
++void census_path(VAR_COMPUTE *v_step){
++  for(int i = 0; i < VLENGTH; i++){
++    if(cen->lane_alive[i]) cen->lane_path[i] += v_step[i];
++  }
++}
++
++static void profile_add(int cat, int index, double MeV){
++  int ix = index % cen->Nx;
++  int iy = (index / cen->Nx) % cen->Ny;
++  int iz = index / (cen->Nx * cen->Ny);
++  double x = (ix + 0.5) * cen->voxel_mm[0] - cen->centre_mm[0];
++  double z = (iz + 0.5) * cen->voxel_mm[2] - cen->centre_mm[2];
++  int r = (int)floor(sqrt(x*x + z*z));
++  if(r >= CEN_NR) r = CEN_NR - 1;
++  cen->profile[((size_t)cat * cen->Ny + iy) * CEN_NR + r] += MeV;
++}
++
++// After each of the two scoring calls of hadron_step, with the same index and energy arrays.
++// hard = 0: the continuous loss of the step (and the rest of the energy of a particle that stops in it).
++// hard = 1: the discrete part. What the nuclear interaction returned is booked as nuclear, the rest
++//           (delta electron, or the rest of the energy of a particle under the cut) to the particle.
++void census_score(Hadron *hadron, int *v_index, VAR_COMPUTE *v_dE, int hard){
++  for(int i = 0; i < VLENGTH; i++){
++    if(!cen->lane_alive[i]) continue;
++    int cat = cen->lane_cat[i];
++    double M = hadron->v_M[i];
++    double own = M * v_dE[i] / UMeV;
++    if(hard){
++      double nuclear = M * cen->lane_nuc_local[i] / UMeV;
++      own -= nuclear;
++      cen->f.a[A_SC_HARD_PRIM + cat] += own;
++      if(nuclear != 0.0) profile_add(4, v_index[i], nuclear);
++    }
++    else cen->f.a[A_SC_CONT_PRIM + cat] += own;
++    if(own != 0.0) profile_add(cat, v_index[i], own);
++
++    if(hadron->v_type[i] == Unknown) cen->lane_alive[i] = 0;   // stopped, or absorbed (lane_end says which)
++  }
++}
++
++void census_nuc_begin(int lane, Hadron *hadron){
++  cen->nuc_lane = lane;
++  cen->nuc_kind = CEN_K_NULL;
++  cen->nuc_T0 = hadron->v_T[lane];
++  cen->nuc_M = hadron->v_M[lane];
++  cen->nuc_xfer = 0.0;
++}
++
++void census_nuc_kind(int kind){
++  cen->nuc_kind = kind;
++}
++
++void census_local(int sub, double dE_per_weight){
++  cen->u.c[C_LOCAL_N_EL_RECOIL + sub] += 1;
++  cen->f.a[A_LOC_EL_RECOIL + sub] += cen->nuc_M * dE_per_weight / UMeV;
++}
++
++// Just before "*Nbr_secondaries += 1": the particle in buffer[slot] will be followed.
++void census_push(Hadron_buffer *buffer, int slot, int from_pp){
++  if(slot >= CEN_BUF) census_fatal("push beyond the census mirror");
++  if(slot >= CEN_C_BUFFER) cen->u.c[C_PUSH_AT_OR_PAST_150] += 1;
++  keep_max(&cen->m[M_MAX_SLOT_WRITTEN], slot);
++
++  int lane = cen->nuc_lane;
++  int gen = cen->lane_gen[lane] + 1;
++  int t = cat_of(gen, buffer[slot].type) - 1;
++  double T = buffer[slot].T / UMeV;
++  double M = buffer[slot].M;
++
++  cen->buf_fam[slot] = cen->lane_fam[lane];
++  cen->buf_gen[slot] = gen;
++
++  cen->u.c[C_BIRTH_P + t] += 1;
++  if(from_pp) cen->u.c[C_BIRTH_P_FROM_PP] += 1;
++  bump(cen->u.birth_gen[t], 16, gen);
++  bump(cen->u.birth_T[t], CEN_TBINS, T / 0.25);
++  int bin = (int)floor(T / 0.25);
++  if(bin < 0) bin = 0;
++  if(bin >= CEN_TBINS) bin = CEN_TBINS - 1;
++  cen->f.birth_T_weighted[t][bin] += M;
++  cen->f.a[A_XFER_P + t] += M * T;
++  cen->f.a[A_BIRTH_W_P + t] += M;
++  cen->f.a[A_BIRTH_T_P + t] += T;
++  if(T > cen->max_birth_T[t]) cen->max_birth_T[t] = T;
++  cen->nuc_xfer += M * T;
++
++  Family *family = &cen->fam[cen->lane_fam[lane]];
++  family->n_sec[t] += 1;
++  family->live += 1;
++  if(family->live > family->peak_live) family->peak_live = (uint16_t)family->live;
++  if(gen > family->max_gen) family->max_gen = (uint8_t)gen;
++}
++
++// Right after Compute_Nuclear_interaction returned dE_local (per unit weight, eV) for this lane.
++// Energy the interaction neither deposits on the spot, nor leaves with the projectile, nor gives to a
++// followed secondary is "unscored": it is in no particle and in no voxel after this call.
++void census_nuc_end(int lane, Hadron *hadron, double dE_local){
++  int cat = cen->lane_cat[lane];
++  int kind = cen->nuc_kind;
++  double M = cen->nuc_M;
++  double T1 = (hadron->v_type[lane] == Unknown) ? 0.0 : hadron->v_T[lane];
++
++  cen->lane_nuc_local[lane] = dE_local;
++  cen->f.a[A_NUC_LOCAL] += M * dE_local / UMeV;
++  cen->f.a[A_UNSC_PRIM + cat] += M * (cen->nuc_T0 - T1 - dE_local) / UMeV - cen->nuc_xfer;
++  cen->u.c[C_NUC_PRIM_PP + 4*cat + kind] += 1;
++  cen->f.a[A_NUCW_PRIM_PP + 4*cat + kind] += M;
++
++  Family *family = &cen->fam[cen->lane_fam[lane]];
++  if(kind == CEN_K_PP) family->n_pp += 1;
++  else if(kind == CEN_K_EL) family->n_el += 1;
++  else if(kind == CEN_K_INEL){ family->n_inel += 1; cen->lane_end[lane] = 1; }
++  else family->n_null += 1;
++}
++
++void census_thread_end(void){
++  for(long k = 0; k < cen->n_fam; k++){
++    Family *family = &cen->fam[k];
++    int size = family->n_sec[0] + family->n_sec[1] + family->n_sec[2];
++    int elastic = family->n_el + family->n_pp;
++    if(family->live != 0) cen->u.c[C_FAM_OPEN] += 1;
++    cen->u.c[C_FAMSUM_SEC] += size;
++    cen->u.c[C_FAMSUM_INEL] += family->n_inel;
++    cen->u.c[C_FAMSUM_EL] += family->n_el;
++    cen->u.c[C_FAMSUM_PP] += family->n_pp;
++    cen->u.c[C_FAMSUM_NULL] += family->n_null;
++    bump(cen->u.fam_size, CEN_FH, size);
++    for(int t = 0; t < 3; t++) bump(cen->u.fam_type[t], CEN_FH, family->n_sec[t]);
++    bump(cen->u.fam_gen, 16, family->max_gen);
++    bump(cen->u.fam_peak_live, CEN_FH, family->peak_live);
++    bump(cen->u.fam_inel, CEN_FH, family->n_inel);
++    bump(cen->u.fam_el, CEN_FH, elastic);
++    keep_max(&cen->m[M_MAX_FAM_SIZE], size);
++    keep_max(&cen->m[M_MAX_FAM_GEN], family->max_gen);
++    keep_max(&cen->m[M_MAX_FAM_PEAK_LIVE], family->peak_live);
++    keep_max(&cen->m[M_MAX_FAM_INEL], family->n_inel);
++    keep_max(&cen->m[M_MAX_FAM_EL], elastic);
++  }
++
++  #pragma omp critical(census_merge)
++  {
++    if(total == NULL) total = census_new(cen->Nx, cen->Ny, cen->Nz);
++    uint64_t *u_to = (uint64_t*)&total->u, *u_from = (uint64_t*)&cen->u;
++    for(size_t k = 0; k < sizeof(Census_u64)/sizeof(uint64_t); k++) u_to[k] += u_from[k];
++    double *f_to = (double*)&total->f, *f_from = (double*)&cen->f;
++    for(size_t k = 0; k < sizeof(Census_f64)/sizeof(double); k++) f_to[k] += f_from[k];
++    for(int k = 0; k < M_COUNT; k++) keep_max(&total->m[k], cen->m[k]);
++    for(int t = 0; t < 3; t++) if(cen->max_birth_T[t] > total->max_birth_T[t]) total->max_birth_T[t] = cen->max_birth_T[t];
++    for(size_t k = 0; k < (size_t)5 * cen->Ny * CEN_NR; k++) total->profile[k] += cen->profile[k];
++  }
++
++  free(cen->fam);
++  free(cen->profile);
++  free(cen);
++  cen = NULL;
++}
++
++static void write_u64(FILE *file, const char *name, const uint64_t *values, int n){
++  fprintf(file, ",\n\"%s\": [", name);
++  for(int k = 0; k < n; k++) fprintf(file, "%s%llu", k ? "," : "", (unsigned long long)values[k]);
++  fprintf(file, "]");
++}
++
++static void write_f64(FILE *file, const char *name, const double *values, int n){
++  fprintf(file, ",\n\"%s\": [", name);
++  for(int k = 0; k < n; k++) fprintf(file, "%s%.17g", k ? "," : "", values[k]);
++  fprintf(file, "]");
++}
++
++// Writes census.json and census_profiles.f64 into the output directory. Totals are cumulative over the run.
++void census_write(DATA_config *config, unsigned long Num_simulated_primaries){
++  if(total == NULL) census_fatal("nothing to write");
++  char file_path[PATH_SIZE];
++  static const char *const types[3] = { "p", "d", "a" };
++  char name[64];
++
++  snprintf(file_path, PATH_SIZE, "%scensus.json", config->Output_Directory);
++  FILE *file = fopen(file_path, "w");
++  if(file == NULL) census_fatal("cannot open census.json");
++
++  fprintf(file, "{\n\"primaries_reported_by_engine\": %lu", Num_simulated_primaries);
++  fprintf(file, ",\n\"nuclear_on\": %u, \"threads\": %d, \"seed\": %u", config->Simulate_Nuclear_Interactions, config->Num_Threads, config->RNG_Seed);
++  fprintf(file, ",\n\"ecut_pro_MeV\": %.9g, \"vlength\": %d, \"c_buffer_size\": %d", (double)config->Ecut_Pro, VLENGTH, CEN_C_BUFFER);
++  fprintf(file, ",\n\"grid\": [%d,%d,%d], \"radial_bins\": %d", total->Nx, total->Ny, total->Nz, CEN_NR);
++  fprintf(file, ",\n\"counts\": {");
++  for(int k = 0; k < C_COUNT; k++) fprintf(file, "%s\"%s\": %llu", k ? ", " : "", c_names[k], (unsigned long long)total->u.c[k]);
++  fprintf(file, "},\n\"sums\": {");
++  for(int k = 0; k < A_COUNT; k++) fprintf(file, "%s\"%s\": %.17g", k ? ", " : "", a_names[k], total->f.a[k]);
++  fprintf(file, "},\n\"maxima\": {");
++  for(int k = 0; k < M_COUNT; k++) fprintf(file, "%s\"%s\": %ld", k ? ", " : "", m_names[k], total->m[k]);
++  fprintf(file, "}");
++  write_f64(file, "max_birth_T_MeV", total->max_birth_T, 3);
++  for(int t = 0; t < 3; t++){
++    snprintf(name, sizeof(name), "birth_T_%s", types[t]);          write_u64(file, name, total->u.birth_T[t], CEN_TBINS);
++    snprintf(name, sizeof(name), "birth_T_weighted_%s", types[t]); write_f64(file, name, total->f.birth_T_weighted[t], CEN_TBINS);
++    snprintf(name, sizeof(name), "birth_gen_%s", types[t]);        write_u64(file, name, total->u.birth_gen[t], 16);
++    snprintf(name, sizeof(name), "path_fine_%s", types[t]);        write_u64(file, name, total->u.path_fine[t], CEN_FINE);
++    snprintf(name, sizeof(name), "path_coarse_%s", types[t]);      write_u64(file, name, total->u.path_coarse[t], CEN_COARSE);
++    snprintf(name, sizeof(name), "disp_fine_%s", types[t]);        write_u64(file, name, total->u.disp_fine[t], CEN_FINE);
++    snprintf(name, sizeof(name), "disp_coarse_%s", types[t]);      write_u64(file, name, total->u.disp_coarse[t], CEN_COARSE);
++    snprintf(name, sizeof(name), "fam_n_%s", types[t]);            write_u64(file, name, total->u.fam_type[t], CEN_FH);
++  }
++  write_u64(file, "stack", total->u.stack, CEN_SH);
++  write_u64(file, "sec_waiting", total->u.sec_waiting, CEN_SH);
++  write_u64(file, "lanes_busy", total->u.lanes_busy, VLENGTH + 1);
++  write_u64(file, "fam_size", total->u.fam_size, CEN_FH);
++  write_u64(file, "fam_gen", total->u.fam_gen, 16);
++  write_u64(file, "fam_peak_live", total->u.fam_peak_live, CEN_FH);
++  write_u64(file, "fam_inel", total->u.fam_inel, CEN_FH);
++  write_u64(file, "fam_el", total->u.fam_el, CEN_FH);
++  fprintf(file, "\n}\n");
++  if(fclose(file) != 0) census_fatal("cannot write census.json");
++
++  snprintf(file_path, PATH_SIZE, "%scensus_profiles.f64", config->Output_Directory);
++  file = fopen(file_path, "wb");
++  if(file == NULL) census_fatal("cannot open census_profiles.f64");
++  size_t n = (size_t)5 * total->Ny * CEN_NR;
++  if(fwrite(total->profile, sizeof(double), n, file) != n) census_fatal("cannot write census_profiles.f64");
++  if(fclose(file) != 0) census_fatal("cannot write census_profiles.f64");
++}
++
++#endif
+diff --git a/src/compute_hadron.c b/src/compute_hadron.c
+index a714e1c..aee8539 100644
+--- a/src/compute_hadron.c
++++ b/src/compute_hadron.c
+@@ -44,6 +44,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+   // Compute CT index and remove particles out of geometry
+   ALIGNED_(64) int v_index[VLENGTH];
+   get_CT_Offset(hadron, ct, v_index);
++  CENSUS(census_geometry(hadron);)
+ 
+   ALIGNED_(64) int v_material_label[VLENGTH];
+     #pragma omp simd
+@@ -264,6 +265,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+         v_hinge_index[i] = v_index[i];
+     }
+     Update_position(hadron, v_step);
++    CENSUS(census_path(v_step);)
+   #else
+         // NoInterface
+     CT_Transport_SPR(hadron, ct, material, v_step, v_tau, v_index, v_hinge_index, v_init_density);
+@@ -300,6 +302,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+ 
+   if(config->Independent_scoring_grid == 0) Energy_Scoring_from_index(scoring, v_hinge_index, hadron->v_M, v_dE, v_init_density, v_SPR, config);
+   else Energy_Scoring_from_coordinates(scoring, scoring_x, scoring_y, scoring_z, hadron->v_M, v_dE, v_init_density, v_SPR, config);
++  CENSUS(census_score(hadron, v_hinge_index, v_dE, 0);)
+ 
+ /*
+   for(i=0; i<VLENGTH; i++){
+@@ -326,6 +329,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+ 
+   // Compute CT index and remove particles out of geometry
+   get_CT_Offset(hadron, ct, v_index);
++  CENSUS(census_geometry(hadron);)
+ 
+   // Changement de direction (Multiple scattering)
+   Update_direction(hadron, v_theta, v_phi);
+@@ -387,7 +391,9 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+ 
+       // Nuclear interactions
+       if(v_interaction_type[i] == 2){
++        CENSUS(census_nuc_begin(i, hadron);)
+         v_dE_hard[i] = Compute_Nuclear_interaction(i, hadron, material, v_material_label[i], secondary_hadron, Nbr_secondaries, scoring, RNG_Stream, config);
++        CENSUS(census_nuc_end(i, hadron, v_dE_hard[i]);)
+ 
+         if(hadron->v_T[i] <= (config->Ecut_Pro * UMeV)){
+ 	      hadron->v_type[i] = Unknown;
+@@ -419,6 +425,7 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+   
+   if(config->Independent_scoring_grid == 0) Energy_Scoring_from_index(scoring, v_index, hadron->v_M, v_dE_hard, v_density, v_SPR, config);
+   else Energy_Scoring_from_coordinates(scoring, hadron->v_x, hadron->v_y, hadron->v_z, hadron->v_M, v_dE_hard, v_density, v_SPR, config);
++  CENSUS(census_score(hadron, v_index, v_dE_hard, 1);)
+ 
+   return;
+ }
+diff --git a/src/compute_nuclear_interaction.c b/src/compute_nuclear_interaction.c
+index c251eec..123b28c 100644
+--- a/src/compute_nuclear_interaction.c
++++ b/src/compute_nuclear_interaction.c
+@@ -146,6 +146,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
+ 	  Compute_PromptGamma(hadron_index, hadron, &material[material_label], scoring, RNG_Stream, config);
+ 	}
+ 	hadron->v_type[hadron_index] = Unknown;
++	CENSUS(census_nuc_kind(CEN_K_INEL);)
+ 	return dE; 
+       }
+ 
+@@ -208,6 +209,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
+ 	      Compute_PromptGamma(hadron_index, hadron, &material[target_label], scoring, RNG_Stream, config);
+ 	    }
+ 	    hadron->v_type[hadron_index] = Unknown;
++	    CENSUS(census_nuc_kind(CEN_K_INEL);)
+ 
+ 	    return dE;
+ 	  }
+@@ -226,6 +228,7 @@ VAR_COMPUTE Compute_Nuclear_interaction(int hadron_index, Hadron *hadron, Materi
+ 
+ VAR_COMPUTE Compute_Elastic_PP(int hadron_index, Hadron *hadron, Hadron_buffer *secondary_hadron, int *Nbr_secondaries, VSLStreamStatePtr RNG_Stream, DATA_config *config){
+ 
++  CENSUS(census_nuc_kind(CEN_K_PP);)
+   VAR_COMPUTE cos_theta_CM = 2.0*single_rand_uniform(RNG_Stream) - 1.0;
+   VAR_COMPUTE dE = hadron->v_T[hadron_index] * (1-cos_theta_CM) / 2.0;
+ 
+@@ -267,8 +270,12 @@ VAR_COMPUTE Compute_Elastic_PP(int hadron_index, Hadron *hadron, Hadron_buffer *
+ 
+   hadron->v_T[hadron_index] = hadron->v_T[hadron_index] - dE;
+ 
+-  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].T;
++  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV){
++    CENSUS(census_local(CEN_L_PP_SUBCUT, secondary_hadron[*Nbr_secondaries].T);)
++    return secondary_hadron[*Nbr_secondaries].T;
++  }
+ 
++  CENSUS(census_push(secondary_hadron, *Nbr_secondaries, 1);)
+   *Nbr_secondaries += 1;
+ 
+   return 0.0;
+@@ -323,17 +330,21 @@ VAR_COMPUTE Compute_Elastic_ICRU(int hadron_index, Hadron *hadron, Materials *ma
+   VAR_COMPUTE dE = gamma2_CM*beta2_CM*material->A*Uamu * (1-cos_theta_CM);
+   hadron->v_T[hadron_index] -= dE;
+ 
++  CENSUS(census_nuc_kind(CEN_K_EL);)
++  CENSUS(census_local(CEN_L_EL_RECOIL, dE);)
+   return dE;
+ }
+ 
+ 
+ VAR_COMPUTE Compute_Nuclear_Inelastic_recoils(VAR_COMPUTE Hadron_T, Materials *material, int index){
+ 
+-  return Hadron_T * Linear_Interpolation(	Hadron_T/UMeV, 
++  VAR_COMPUTE recoil_dE = Hadron_T * Linear_Interpolation(	Hadron_T/UMeV, 
+ 						material->Inelastic_Energy_List[index], 
+ 						material->Inelastic_Energy_List[index+1], 
+ 						material->Nuclear_Inelastic[index].Energy_fraction_recoils, 
+ 						material->Nuclear_Inelastic[index+1].Energy_fraction_recoils);
++  CENSUS(census_local(CEN_L_INEL_RECOIL, recoil_dE);)
++  return recoil_dE;
+ 
+ }
+ 
+@@ -385,8 +396,8 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_proton(int hadron_index, Hadron *hadron, H
+   VAR_COMPUTE T_table = secondary_hadron[*Nbr_secondaries].T;
+   // scaling de l'énergie
+   secondary_hadron[*Nbr_secondaries].T = ((hadron->v_T[hadron_index]/UMeV) / material->Inelastic_Energy_List[index]) * UMeV * secondary_hadron[*Nbr_secondaries].T;
+-  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];  
+-  if(config->Simulate_Secondary_Protons == 0) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];  // divise par M car dE sera remultiplié par M plus tard
++  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV){ CENSUS(census_local(CEN_L_INEL_P, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }  
++  if(config->Simulate_Secondary_Protons == 0){ CENSUS(census_local(CEN_L_INEL_P, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }  // divise par M car dE sera remultiplié par M plus tard
+ 
+   secondary_hadron[*Nbr_secondaries].type = Proton;
+   secondary_hadron[*Nbr_secondaries].charge = 1;
+@@ -461,6 +472,7 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_proton(int hadron_index, Hadron *hadron, H
+ 
+   Update_buffer_direction(&secondary_hadron[*Nbr_secondaries], theta, phi);
+ 
++  CENSUS(census_push(secondary_hadron, *Nbr_secondaries, 0);)
+   *Nbr_secondaries += 1;
+ 
+   return 0.0;
+@@ -514,8 +526,8 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_deuteron(int hadron_index, Hadron *hadron,
+   VAR_COMPUTE T_table = secondary_hadron[*Nbr_secondaries].T;
+   // scaling de l'énergie
+   secondary_hadron[*Nbr_secondaries].T = ((hadron->v_T[hadron_index]/UMeV) / material->Inelastic_Energy_List[index]) * UMeV * secondary_hadron[*Nbr_secondaries].T;
+-  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];
+-  if(config->Simulate_Secondary_Deuterons == 0) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];  // divise par M car dE sera remultiplié par M plus tard
++  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV){ CENSUS(census_local(CEN_L_INEL_D, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }
++  if(config->Simulate_Secondary_Deuterons == 0){ CENSUS(census_local(CEN_L_INEL_D, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }  // divise par M car dE sera remultiplié par M plus tard
+ 
+   secondary_hadron[*Nbr_secondaries].type = Deuteron;
+   secondary_hadron[*Nbr_secondaries].charge = 1;
+@@ -591,7 +603,7 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_deuteron(int hadron_index, Hadron *hadron,
+ 
+   Update_buffer_direction(&secondary_hadron[*Nbr_secondaries], theta, phi);
+ 
+-
++  CENSUS(census_push(secondary_hadron, *Nbr_secondaries, 0);)
+   *Nbr_secondaries += 1;
+ 
+   return 0.0;
+@@ -645,8 +657,8 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_alpha(int hadron_index, Hadron *hadron, Ha
+   VAR_COMPUTE T_table = secondary_hadron[*Nbr_secondaries].T;
+   // scaling de l'énergie
+   secondary_hadron[*Nbr_secondaries].T = ((hadron->v_T[hadron_index]/UMeV) / material->Inelastic_Energy_List[index]) * UMeV * secondary_hadron[*Nbr_secondaries].T;
+-  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];
+-  if(config->Simulate_Secondary_Alphas == 0) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index];  // divise par M car dE sera remultiplié par M plus tard
++  if(secondary_hadron[*Nbr_secondaries].T < config->Ecut_Pro * UMeV){ CENSUS(census_local(CEN_L_INEL_A, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }
++  if(config->Simulate_Secondary_Alphas == 0){ CENSUS(census_local(CEN_L_INEL_A, secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]);) return secondary_hadron[*Nbr_secondaries].M * secondary_hadron[*Nbr_secondaries].T / hadron->v_M[hadron_index]; }  // divise par M car dE sera remultiplié par M plus tard
+ 
+   secondary_hadron[*Nbr_secondaries].type = Alpha;
+   secondary_hadron[*Nbr_secondaries].charge = 2;
+@@ -720,6 +732,7 @@ VAR_COMPUTE Compute_Nuclear_Inelastic_alpha(int hadron_index, Hadron *hadron, Ha
+ 
+   Update_buffer_direction(&secondary_hadron[*Nbr_secondaries], theta, phi);
+ 
++  CENSUS(census_push(secondary_hadron, *Nbr_secondaries, 0);)
+   *Nbr_secondaries += 1;
+ 
+   return 0.0;
+diff --git a/src/compute_simulation.c b/src/compute_simulation.c
+index d97b642..2e15a7e 100644
+--- a/src/compute_simulation.c
++++ b/src/compute_simulation.c
+@@ -408,6 +408,7 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT
+     Init_particles(&hadron);
+     Hadron_buffer HadronToSimulate[150];
+     int Nbr_HadronToSimulate = 0;
++    CENSUS(census_thread_begin(config, ct);)
+ 
+     // variables
+     int i, count, stop = 0;
+@@ -424,10 +425,12 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT
+     while(stop == 0){
+       for(i=0; i<VLENGTH; i++){
+ 	if(hadron.v_type[i] == Unknown){
++	  CENSUS(census_lane_done(i, &hadron);)
+ 
+ 	  if(Nbr_HadronToSimulate > 0){
+ 	    Nbr_HadronToSimulate -= 1;
+ 	    Insert_particle(&hadron, i, &HadronToSimulate[Nbr_HadronToSimulate]);
++	    CENSUS(census_pop(i, Nbr_HadronToSimulate, &HadronToSimulate[Nbr_HadronToSimulate]);)
+ 	  }
+ 
+ 	  else if(Num_simulated_primaries < Num_primaries){
+@@ -435,10 +438,13 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT
+ 	    Num_simulated_primaries += VLENGTH;
+ 
+ 	    //Generate_particle(&hadron, i, BeamPOSx, BeamPOSy, BeamPOSz, PEnergy*UMeV);
++	    CENSUS(int census_n_before = Nbr_HadronToSimulate;)
+ 	    Generate_PBS_particle(HadronToSimulate, &Nbr_HadronToSimulate, ct->Length, plan, machine, RNDstream, config, material);
++	    CENSUS(census_primaries(HadronToSimulate, census_n_before, Nbr_HadronToSimulate);)
+ 	    if(Nbr_HadronToSimulate > 0){
+ 	      Nbr_HadronToSimulate -= 1;
+ 	      Insert_particle(&hadron, i, &HadronToSimulate[Nbr_HadronToSimulate]);
++	      CENSUS(census_pop(i, Nbr_HadronToSimulate, &HadronToSimulate[Nbr_HadronToSimulate]);)
+ 	    }
+ 	  }
+ 
+@@ -461,8 +467,12 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT
+ 	}
+       }
+ 
++      CENSUS(census_step_begin();)
+       hadron_step(&hadron, &scoring, material, ct, HadronToSimulate, &Nbr_HadronToSimulate, RNDstream, config);
++      CENSUS(census_after_step(Nbr_HadronToSimulate);)
+     }
++    CENSUS(for(i=0; i<VLENGTH; i++) census_lane_done(i, &hadron);)
++    CENSUS(census_thread_end();)
+ 
+     if(tid == 0 && display_progress == 1){
+       Display_simulation_progression(config, " 100.0 %% \n");
+@@ -552,6 +562,8 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT
+ 
+   }  // end of Parallelization
+ 
++  CENSUS(census_write(config, Num_simulated_primaries);)
++
+   return Num_simulated_primaries;
+ 
+ }
+diff --git a/src/include/census.h b/src/include/census.h
+new file mode 100644
+index 0000000..14cfe58
+--- /dev/null
++++ b/src/include/census.h
+@@ -0,0 +1,57 @@
++/*
++Nuclear-secondaries census: counters for measurement only (validation/nuclear_census/REPORT.md).
++
++Compiled in only with -DNUCLEAR_CENSUS. Without it every hook below expands to nothing, so the ordinary
++build is unchanged. The hooks read the simulation state; they draw no random numbers and write nothing
++the simulation reads.
++*/
++
++#ifndef H_census
++#define H_census
++
++#ifdef NUCLEAR_CENSUS
++
++#include "struct.h"
++
++#define CENSUS(statement) statement
++
++// Kinds of outcome of one call of Compute_Nuclear_interaction
++enum { CEN_K_PP = 0, CEN_K_EL = 1, CEN_K_INEL = 2, CEN_K_NULL = 3 };
++
++// Sub-categories of energy a nuclear interaction deposits on the spot
++enum {
++  CEN_L_EL_RECOIL = 0,   // nucleus recoil of an elastic interaction on a nucleus heavier than hydrogen
++  CEN_L_PP_SUBCUT = 1,   // recoil proton of proton-proton elastic, under the proton energy cut
++  CEN_L_INEL_P = 2,      // inelastic secondary proton not followed (under the cut, or protons switched off)
++  CEN_L_INEL_D = 3,      // the same for the deuteron
++  CEN_L_INEL_A = 4,      // the same for the alpha
++  CEN_L_INEL_RECOIL = 5  // "Energy_fraction_recoils" of an inelastic interaction
++};
++
++void census_thread_begin(DATA_config *config, DATA_CT *ct);
++void census_thread_end(void);
++void census_write(DATA_config *config, unsigned long Num_simulated_primaries);
++
++void census_primaries(Hadron_buffer *buffer, int n_before, int n_after);
++void census_pop(int lane, int slot, Hadron_buffer *particle);
++void census_lane_done(int lane, Hadron *hadron);
++void census_after_step(int stack_depth);
++
++void census_step_begin(void);
++void census_geometry(Hadron *hadron);
++void census_path(VAR_COMPUTE *v_step);
++void census_score(Hadron *hadron, int *v_index, VAR_COMPUTE *v_dE, int hard);
++
++void census_nuc_begin(int lane, Hadron *hadron);
++void census_nuc_kind(int kind);
++void census_local(int sub, double dE_per_weight);
++void census_push(Hadron_buffer *buffer, int slot, int from_pp);
++void census_nuc_end(int lane, Hadron *hadron, double dE_local);
++
++#else
++
++#define CENSUS(statement)
++
++#endif
++
++#endif
+diff --git a/src/include/compute_hadron.h b/src/include/compute_hadron.h
+index 5506164..9222ff5 100644
+--- a/src/include/compute_hadron.h
++++ b/src/include/compute_hadron.h
+@@ -21,6 +21,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ #include "compute_Fippel.h"
+ #include "compute_random.h"
+ #include "compute_scoring.h"
++#include "census.h"
+ 
+ 
+ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DATA_CT *ct, Hadron_buffer *secondary_hadron, int *Nbr_secondaries, VSLStreamStatePtr RNG_Stream, DATA_config *config);
+diff --git a/src/include/compute_nuclear_interaction.h b/src/include/compute_nuclear_interaction.h
+index 2f0d16f..26717c2 100644
+--- a/src/include/compute_nuclear_interaction.h
++++ b/src/include/compute_nuclear_interaction.h
+@@ -19,6 +19,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ #include "compute_random.h"
+ #include "compute_geometry.h"
+ #include "compute_scoring.h"
++#include "census.h"
+ 
+ void proton_proton_cross_section(Hadron *hadron, VAR_COMPUTE *v_density, VAR_COMPUTE *v_result);
+ void total_Nuclear_cross_section(Hadron *hadron, Materials *material, int *v_material_label, VAR_COMPUTE *v_density, VAR_COMPUTE *v_result);
+diff --git a/src/include/compute_simulation.h b/src/include/compute_simulation.h
+index a63b64d..8f5d5a3 100644
+--- a/src/include/compute_simulation.h
++++ b/src/include/compute_simulation.h
+@@ -26,6 +26,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ #include "compute_4D.h"
+ #include "data_4D.h"
+ #include "compute_scoring.h"
++#include "census.h"
+ 
+ 
+ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields);
