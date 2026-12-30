@@ -55,12 +55,23 @@ DATA_StructList *load_all_structs(int *error){
         if(file_extension==NULL || struct_file->d_name[0] == '.') continue;	// hidden files: macOS writes a "._name.mhd" beside each file on some disks
         if(strcmp(file_extension, ".txt")!=0 && strcmp(file_extension, ".TXT")!=0 && strcmp(file_extension, ".mhd")!=0 && strcmp(file_extension, ".MHD")!=0) continue;
 
-        strcpy(StructList->Structs[NbrStructs].Name, struct_file->d_name);
-        StructList->Structs[NbrStructs].Name[strlen(StructList->Structs[NbrStructs].Name)-4] = '\0';
+        // The name is the file name without its 4 characters of extension. It was copied into 50 bytes whatever its
+        // length (issue #212). A name that doesn't fit is refused, never cut: two structures could get the same name.
+        DATA_Struct *Struct = &StructList->Structs[NbrStructs];
+        size_t NameLength = strlen(struct_file->d_name) - 4;
+        int Unreadable = 1;
 
         strcpy(struct_file_path, "./structs/");
         strcat(struct_file_path, struct_file->d_name);
-        if(import_struct(&StructList->Structs[NbrStructs], struct_file_path) != 0){
+        if(NameLength >= sizeof(Struct->Name)){
+          printf("\n Error: the name of the structure file \"%s\" is too long: at most %d characters.\n", struct_file->d_name, (int)sizeof(Struct->Name) + 3);
+        }
+        else{
+          memcpy(Struct->Name, struct_file->d_name, NameLength);
+          Struct->Name[NameLength] = '\0';
+          Unreadable = import_struct(Struct, struct_file_path);
+        }
+        if(Unreadable != 0){
           printf("\n Error: the structure \"%s\" can't be read.\n\n", struct_file_path);
           StructList->Nbr_Structs = NbrStructs;
           Free_all_structs(&StructList);
@@ -68,7 +79,11 @@ DATA_StructList *load_all_structs(int *error){
           *error = 1;
           return NULL;
         }
-        if(StructList->Structs[NbrStructs].Mask == NULL) continue;	// not an image
+        if(Struct->Mask == NULL){
+          // Not an image. Say so: a header that lost all its lines looks the same as a file of notes.
+          printf("\n Warning: \"%s\" has no line of an image header: it is not read as a structure.\n\n", struct_file_path);
+          continue;
+        }
 		    NbrStructs++;
       }
   
@@ -109,13 +124,24 @@ int import_struct(DATA_Struct *Struct, char *file_name){
     return 1;
   }
 
+  // A sparse header is known by any of its lines, not only by BinaryFile, the last one: a header cut off before it was
+  // taken for a file of notes and skipped, and its DVH was missing without a word (issue #212). These are the first line
+  // that the engine writes, and the tags that Read_Sparse_Header reads, without Offset, which an MHD header has too.
+  static const char *SparseTags[] = {"SimulationDate", "PlanName", "SimulationMode", "NbrSpots", "ImageSize", "VoxelSpacing", "BinaryFile"};
+  size_t t;
+
   while(fgets(read, 500, header_file) != NULL){
-    if(read[0] == '#') continue;
+    if(read[0] == '#'){
+      if(strstr(read, "MCsquare sparse matrix format") != NULL) isSparse = 1;
+      continue;
+    }
     strtok(read, "#");
     read_token = strtok(read, " \t=\r\n");
     if(read_token == NULL) continue;
     if(strcmp(read_token, "ElementDataFile") == 0) isMHD = 1;
-    if(strcmp(read_token, "BinaryFile") == 0) isSparse = 1;
+    for(t=0; t<sizeof(SparseTags)/sizeof(SparseTags[0]); t++){
+      if(strcmp(read_token, SparseTags[t]) == 0) isSparse = 1;
+    }
   }
 
   fclose(header_file);
@@ -184,6 +210,7 @@ static int Check_struct_grid(DATA_Struct *Struct, const char *GridName, int Grid
 
 
 // Checks the structures that are used: an override changes the CT, and a DVH reads the dose. Returns 1 to refuse the run.
+// An override without a voxel changes nothing: the dose was calculated without it, without a word (issue #223).
 int Check_struct_grids(DATA_config *config, DATA_CT *ct){
 
   if(config->StructList == NULL) return 0;
@@ -194,6 +221,10 @@ int Check_struct_grids(DATA_config *config, DATA_CT *ct){
   int i;
   for(i=0; i<config->StructList->Nbr_Structs; i++){
     DATA_Struct *Struct = &config->StructList->Structs[i];
+    if(Struct->Override != 0 && Struct->N_Index == 0){
+      printf("\n Error: the structure \"%s\" has a density override, but no voxel: the dose would be calculated without the override.\n\n", Struct->Name);
+      return 1;
+    }
     if(Struct->Override != 0 || (config->Compute_DVH == 1 && DoseOnCT)){
       if(Check_struct_grid(Struct, "CT", ct->GridSize, ct->VoxelLength, ct->Origin) != 0) return 1;
     }
@@ -209,8 +240,10 @@ int Check_struct_grids(DATA_config *config, DATA_CT *ct){
 // An override is applied where the image in CT_File is read (Read_CT_MHD), and nowhere else. The phases of an imported
 // 4DCT never got it: the dose was calculated on the unchanged phases without a word (issue #211). A mask is drawn on one
 // image; the engine is not told which, and the anatomy moves between the phases, so it does not apply the mask to them
-// either. Returns 1 to refuse the run if a structure has an override. Call it before the phases are read.
-int Refuse_overrides_on_imported_4DCT(DATA_config *config){
+// either. Phases made from CT_File get the density of the override, but not its material: that is looked up again from the
+// deformed density (issue #220). Returns 1 to refuse the run if a structure has an override. Call it before the images are
+// read. Imported is 1 for phases read from "./4DCT", and 0 for phases made from CT_File.
+int Refuse_overrides_in_4D(DATA_config *config, int Imported){
 
   if(config->StructList == NULL) return 0;
 
@@ -218,10 +251,17 @@ int Refuse_overrides_on_imported_4DCT(DATA_config *config){
   for(i=0; i<config->StructList->Nbr_Structs; i++){
     DATA_Struct *Struct = &config->StructList->Structs[i];
     if(Struct->Override != 0){
-      printf("\n Error: the structure \"%s\" has a density override, and the 4DCT is imported from \"./4DCT\".\n", Struct->Name);
-      printf(" An override is only applied to the image in CT_File, never to imported phases: the dose would be calculated without it.\n");
-      printf(" The mask of a structure fits one image, and the engine does not move it to the other phases.\n");
-      printf(" Take the override out of the structure, or write it into the image of each phase.\n\n");
+      if(Imported){
+        printf("\n Error: the structure \"%s\" has a density override, and the 4DCT is imported from \"./4DCT\".\n", Struct->Name);
+        printf(" An override is only applied to the image in CT_File, never to imported phases: the dose would be calculated without it.\n");
+        printf(" The mask of a structure fits one image, and the engine does not move it to the other phases.\n");
+        printf(" Take the override out of the structure, or write it into the image of each phase.\n\n");
+      }
+      else{
+        printf("\n Error: the structure \"%s\" has a density override, and the 4DCT is made from the image in CT_File.\n", Struct->Name);
+        printf(" The phases would get the density of the override, but not its material: the dose would be calculated with the wrong material.\n");
+        printf(" Take the override out of the structure, or write it into the image in CT_File.\n\n");
+      }
       return 1;
     }
   }

@@ -5,6 +5,9 @@
 The images are the CT, the phases of a 4DCT, motion fields, and structures as MHD or sparse files. A file that is cut
 short, too long, of another grid or with another number of channels must stop the run before the simulation, with a
 message. Good files must run, and the maps and DVHs that the engine writes must match the images they were read from.
+
+Issue #212 added `header_cases`: big-endian data, structure names of any length, sparse headers that are cut off, and
+the DVH of a structure without voxels.
 """
 
 import array
@@ -110,13 +113,16 @@ def ct_is(mask: list[int] | None = None, name: str = "Densities.raw") -> Check:
     return check
 
 
-def dvh_is(mask: list[int] | None, names: tuple[str, ...] = ("DVH_box.txt",)) -> Check:
-    """Only these DVHs were written, and each is that of the dose map in the mask, or where there is dose if it is None."""
+def dvh_is(mask: list[int] | None, names: tuple[str, ...] = ("DVH_box.txt",), also: tuple[str, ...] = ()) -> Check:
+    """Only these DVHs were written, and each is that of the dose map in the mask, or where there is dose if it is None.
+
+    The files `also` may be there too, and aren't read.
+    """
 
     def check(out: str, _: str) -> list[str]:
         written = tuple(sorted(f for f in os.listdir(out) if f.startswith("DVH_")))
-        if written != names:
-            return [f"DVH files {written}, expected {names}"]
+        if written != tuple(sorted(names + also)):
+            return [f"DVH files {written}, expected {names + also}"]
         dose = read(out, "Dose.raw")
         inside = [dose[i] for i in range(VOXELS) if (mask[i] if mask else dose[i] > 0)]
         bins = [0] * DVH_BINS
@@ -170,6 +176,16 @@ def no_dvh_but_a_dose(out: str, _: str) -> list[str]:
     """The run ended with its dose map, and without a DVH."""
     files = os.listdir(out)
     return [] if "Dose.raw" in files and not any(f.startswith("DVH") for f in files) else [f"files written: {files}"]
+
+
+def dvh_has_no_curve(out: str, _: str) -> list[str]:
+    """The run ended with its dose map, and the DVH file of the structure `none` says that it has no voxel."""
+    files = {f for f in os.listdir(out) if f.startswith("DVH")}
+    if files != {"DVH_none.txt"} or not os.path.exists(os.path.join(out, "Dose.raw")):
+        return [f"files written: {os.listdir(out)}"]
+    text = case.read_text(os.path.join(out, "DVH_none.txt"))
+    wanted = '# not defined: the structure "none" has no voxel\n'
+    return [] if text == wanted else [f"DVH_none.txt has {len(text.splitlines())} lines, first: {text[:60]!r}"]
 
 
 CT = image("CT", HU)
@@ -314,6 +330,97 @@ def grid_cases() -> dict[str, Case]:
     }  # fmt: skip
 
 
+def big_endian(path: str, values: list, tag: str) -> Files:
+    """An image whose data really are big-endian, and whose header says so with `tag`."""
+    files = image(path, values, extra=f"{tag} = True\n")
+    data = array.array(TYPES["MET_SHORT"])
+    data.frombytes(files[f"{path}.raw"])
+    data.byteswap()
+    return files | {f"{path}.raw": data.tobytes()}
+
+
+def header_cases() -> dict[str, Case]:
+    """Issue #212: big-endian data, long structure names, sparse headers that are cut off, and structures without voxels.
+
+    The cases marked "control" are valid input beside a fault: they pass before and after the fix.
+    """
+    big, cut_off, no_voxel = "big-endian", SPARSE_UNREADABLE, "has no voxel"
+    not_an_image = "has no line of an image header"
+    cases = {}
+
+    for tag in ("ElementByteOrderMSB", "BinaryDataByteOrderMSB"):
+        cases[f"byte order: CT, {tag} True"] = Case(big_endian("CT", HU, tag), big, True)
+        cases[f"byte order: structure, {tag} True"] = Case(CT | big_endian("structs/box", BOX, tag), big, True, DVH)
+    both_false = "ElementByteOrderMSB = False\nBinaryDataByteOrderMSB = False\n"
+    cases["byte order: both tags False (control)"] = Case(image("CT", HU, extra=both_false), check=ct_is())
+
+    # The name of a structure is its file name without the extension. The whole file name was copied into 50 bytes
+    # before the extension was cut off, so the longest name that fitted had 45 characters: 49 with ".mhd".
+    for length, note in ((45, " (control)"), (46, ""), (200, "")):
+        name = "s" * length
+        files = CT | image(f"structs/{name}", BOX)
+        cases[f"name: {length} characters{note}"] = Case(files, config=DVH, check=dvh_is(BOX, (f"DVH_{name}.txt",)))
+
+    def cut(keep: Callable[[bytes], bytes]) -> Files:
+        files = CT | sparse("structs/box", RED_BLOCKS)
+        return files | {"structs/box.txt": keep(files["structs/box.txt"])}
+
+    cuts = {
+        "before BinaryFile": lambda h: h.split(b"BinaryFile")[0],
+        "inside the BinaryFile tag": lambda h: h.split(b"BinaryFile")[0] + b"Binary",
+        "after the BinaryFile tag": lambda h: h.split(b"BinaryFile")[0] + b"BinaryFile = ",
+        "after the PlanName tag": lambda h: h.split(b"PlanName")[0] + b"PlanName =",
+        "after its first line": lambda h: h.split(b"\n")[0] + b"\n",
+        "after the first line that the engine writes": lambda _: b"# MCsquare sparse matrix format\n",
+    }
+    for where, keep in cuts.items():
+        cases[f"sparse header: cut {where}"] = Case(cut(keep), cut_off, True, DVH)
+    # Nothing is left to tell this header from a file of notes: the engine must at least say that it skips it.
+    cases["sparse header: empty"] = Case(cut(lambda _: b""), not_an_image, config=DVH, check=no_dvh_but_a_dose)
+    cases["notes: skipped with a warning"] = Case(CT | image("structs/box", BOX) | NOTES, not_an_image, config=DVH, check=dvh_is(BOX))
+
+    nothing = image("structs/none", [0] * VOXELS)
+    cases["no voxel: MHD structure, DVH"] = Case(CT | nothing, no_voxel, config=DVH, check=dvh_has_no_curve)
+    cases["no voxel: sparse structure, DVH"] = Case(CT | sparse("structs/none", []), no_voxel, config=DVH, check=dvh_has_no_curve)
+    cases["no voxel: beside a structure with voxels"] = Case(
+        CT | nothing | image("structs/box", BOX), no_voxel, config=DVH, check=dvh_is(BOX, also=("DVH_none.txt",))
+    )
+    # A folder lists its files in an order that depends on the disk. One of these two cases has the empty structure first.
+    cases["no voxel: beside a structure with voxels, names swapped"] = Case(
+        CT | image("structs/box", [0] * VOXELS) | image("structs/none", BOX), no_voxel, config=DVH, check=dvh_is(BOX, ("DVH_none.txt",), ("DVH_box.txt",))
+    )
+    # The curve of an earlier run in the same folder, when the structure had voxels, must not stay beside the new dose.
+    earlier = {"out/DVH_none.txt": "".join(f"{(i + 1) / 40.96:f}\t96.796875\n" for i in range(DVH_BINS)).encode()}
+    cases["no voxel: the DVH of an earlier run is replaced"] = Case(
+        CT | nothing | earlier, no_voxel, config=DVH, check=dvh_has_no_curve
+    )
+    cases["no voxel: override"] = Case(
+        CT | image("structs/none", [0] * VOXELS, extra=OVERRIDE), 'the structure "none" has a density override, but no voxel', True
+    )
+
+    # Issue #223: a tag without a value crashed the engine, and a long plan name was written past its buffer.
+    def without_value(path: str, tag: str, extra: str = "") -> Files:
+        files = image(path, HU if path == "CT" else BOX, extra=extra)
+        lines = files[f"{path}.mhd"].decode().splitlines()
+        assert sum(line.startswith(f"{tag} =") for line in lines) == 1
+        lines = [f"{tag} =" if line.startswith(f"{tag} =") else line for line in lines]
+        return files | {f"{path}.mhd": ("\n".join(lines) + "\n").encode()}
+
+    cases["no value: ElementType of the CT"] = Case(without_value("CT", "ElementType"), '"" is not a valid value for ElementType', True)
+    cases["no value: Override of a structure"] = Case(
+        CT | without_value("structs/box", "Override", OVERRIDE), '"" is not a valid value for Override', True
+    )
+    long_plan = CT | sparse("structs/box", RED_BLOCKS)
+    header = re.sub(rb"PlanName = .*", b"PlanName = " + b"p" * 400, long_plan["structs/box.txt"])
+    assert len(header) > len(long_plan["structs/box.txt"]) + 300
+    cases["sparse header: a plan name of 400 characters"] = Case(long_plan | {"structs/box.txt": header}, config=DVH, check=dvh_is(BOX))
+
+    # Settings with three values, each ended by the end of its line: unsigned integers, unsigned reals and reals.
+    three = ["Independent_scoring_grid True", f"Scoring_grid_size {NX} {NY} {NZ // 2}", "Scoring_voxel_spacing 0.2 0.2 0.2", "Scoring_origin 0.1 0.1 0.1"]  # fmt: skip
+    cases["config: three values end the line (control)"] = Case(CT, config=three)
+    return cases
+
+
 def slug(name: str) -> str:
     """The folder of a case."""
     return re.sub(r"\W+", "_", name)
@@ -362,7 +469,7 @@ def run(binary: str, root: str, name: str, test: Case) -> list[str]:
 
 def main(binary: str) -> int:
     """Runs every case and prints one line for each."""
-    cases = ct_cases() | motion_cases() | structure_cases() | sparse_cases() | grid_cases()
+    cases = ct_cases() | motion_cases() | structure_cases() | sparse_cases() | grid_cases() | header_cases()
     with tempfile.TemporaryDirectory(prefix="mcsq_image_files.") as root:
         case.make(root, os.getcwd(), 500, 7)
         plan = case.read_text(os.path.join(root, "plan.txt"))

@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_mhd.h"
+#include "include/File_process.h"
 #include <limits.h>
 
 void export_MHD_image(char *file_name, int GridSize[3], VAR_DATA VoxelLength[3], VAR_DATA Offset[3], VAR_SCORING *data){
@@ -53,7 +54,14 @@ void export_MHD_image(char *file_name, int GridSize[3], VAR_DATA VoxelLength[3],
   FILE *file_mhd = NULL;	// Header file (ASCII)
   FILE *file_raw = NULL;	// Data file (Binary)
 
-  file_mhd = fopen(file_mhd_path, "w");
+  // The data first: if they can't be written, no new header says that they are there.
+  file_raw = Open_output_file(file_raw_path, "wb");
+  if(file_raw == NULL) return;
+  fwrite(data, sizeof(VAR_SCORING), (size_t)GridSize[0]*GridSize[1]*GridSize[2], file_raw);
+  if(Close_output_file(file_raw, file_raw_path) != 0) return;
+
+  file_mhd = Open_output_file(file_mhd_path, "w");
+  if(file_mhd == NULL) return;
   fprintf(file_mhd, "ObjectType = Image\n");
   fprintf(file_mhd, "NDims = 3\n");
   fprintf(file_mhd, "DimSize = %d %d %d\n", GridSize[0], GridSize[1], GridSize[2]);
@@ -71,15 +79,14 @@ void export_MHD_image(char *file_name, int GridSize[3], VAR_DATA VoxelLength[3],
   #endif
   fprintf(file_mhd, "ElementByteOrderMSB = False\n");
   fprintf(file_mhd, "ElementDataFile = %s\n", file_raw_name);
-  fclose(file_mhd);
-
-  file_raw = fopen(file_raw_path, "wb");
-  fwrite(data, sizeof(VAR_SCORING), GridSize[0]*GridSize[1]*GridSize[2], file_raw);
-  fclose(file_raw);
+  Close_output_file(file_mhd, file_mhd_path);
 
 }
 
 
+static int Read_MHD_lines(FILE *file_mhd, char *file_name, MHD_header *header);
+
+// Reads the header of an image. Returns 0, after a message, if it can't be used.
 int Parse_MHD_header(char *file_name, MHD_header *header){
 
   // Initialize Header informations
@@ -101,12 +108,23 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
   header->ElementByteOrderMSB = 0;
   strcpy(header->ElementDataFile, "");
 
-  char read[500], *read_token;
   FILE *file_mhd = fopen(file_name,"r");
   if(file_mhd == NULL){
     printf("Error: Unable to open \"%s\".\n", file_name);
     return 0;
   }
+
+  int Valid = Read_MHD_lines(file_mhd, file_name, header);
+  fclose(file_mhd);
+
+  return Valid;
+}
+
+
+// Parse_MHD_header, without the opening and closing of the file.
+static int Read_MHD_lines(FILE *file_mhd, char *file_name, MHD_header *header){
+
+  char read[500], *read_token;
 
 
   while (fgets(read, 500, file_mhd) != NULL){
@@ -201,6 +219,7 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
 
     else if(strcmp(read_token, "ElementType") == 0){
       read_token = strtok(NULL, " \t=\r\n");
+      if(read_token == NULL) read_token = "";	// no value (issue #223)
       if(strcmp(read_token, "MET_FLOAT") == 0) header->ElementType = MET_FLOAT;
       else if(strcmp(read_token, "MET_DOUBLE") == 0) header->ElementType = MET_DOUBLE;
       
@@ -214,12 +233,18 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
       }
     }
 
-    else if(strcmp(read_token, "ElementByteOrderMSB") == 0){
+    // Big-endian data are refused: the engine does not swap bytes, so every value would be read wrong, and simulated
+    // (issue #212). Both tags mean the same; which one a file has depends on what wrote it.
+    else if(strcmp(read_token, "ElementByteOrderMSB") == 0 || strcmp(read_token, "BinaryDataByteOrderMSB") == 0){
+      const char *tag = read_token;
       read_token = strtok(NULL, " \t=\r\n");
-      if(strcmp(read_token, "True") == 0 || strcmp(read_token, "true") == 0) header->ElementByteOrderMSB = 1;
-      else if(strcmp(read_token, "False") == 0 || strcmp(read_token, "false") == 0) header->ElementByteOrderMSB = 0;
+      if(read_token != NULL && (strcmp(read_token, "False") == 0 || strcmp(read_token, "false") == 0)) header->ElementByteOrderMSB = 0;
       else{
-        printf("\n Error: \"%s\" is not a valid value for ElementByteOrderMSB in \"%s\".  The value must be True or False.\n\n", read_token, file_name);
+        if(read_token != NULL && (strcmp(read_token, "True") == 0 || strcmp(read_token, "true") == 0)){
+          printf("\n Error: \"%s\" has %s = True: its data are big-endian, and the engine only reads little-endian data.\n", file_name, tag);
+          printf(" Write the image again with %s = False.\n\n", tag);
+        }
+        else printf("\n Error: \"%s\" is not a valid value for %s in \"%s\".  The value must be True or False.\n\n", read_token != NULL ? read_token : "", tag, file_name);
         return 0;
       }
     }
@@ -235,6 +260,7 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
     
     else if(strcmp(read_token, "Override") == 0){
       read_token = strtok(NULL, " \t=\r\n");
+      if(read_token == NULL) read_token = "";	// no value (issue #223)
       if(strcmp(read_token, "True") == 0 || strcmp(read_token, "true") == 0) header->Override = 1;
       else if(strcmp(read_token, "False") == 0 || strcmp(read_token, "false") == 0) header->Override = 0;
       else{
@@ -264,8 +290,6 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
     
   }
 
-  fclose(file_mhd);
-  
   return 1;
 
 }
