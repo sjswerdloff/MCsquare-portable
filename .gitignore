@@ -17,6 +17,7 @@ test_secondary_angle
 test_energy_grid_bin
 test_finished_lane_bin
 test_engine_memory_bin
+test_beam_spot_bin
 test_ion_mass_bin
 test_let_track_end_bin
 test_let_options_bin

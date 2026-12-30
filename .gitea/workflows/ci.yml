@@ -46,7 +46,7 @@ jobs:
       - name: C regression tests (UBSan)
         run: |
           gcc --version
-          make -k test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid \
+          make -k test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
             test_mixture_components test_aperture test_engine_memory
@@ -95,6 +95,9 @@ jobs:
 
       - name: Secondary emission angles follow the angular table (issue #16)
         run: make test_angle
+
+      - name: The beam spot at a correlation of exactly 0 (issue 128)
+        run: make test_beam_spot
 
       - name: Scattering and energy loss use each particle's own mass (issue #136)
         run: make test_ion_mass

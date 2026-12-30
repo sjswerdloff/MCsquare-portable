@@ -117,6 +117,11 @@ test_angle : tests/test_secondary_angle.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_secondary_angle.c $(TEST_SRC) $(TEST_FLAGS) -o test_secondary_angle
 	./test_secondary_angle
 
+# Regression test for issue #128: the beam spot at a correlation, a size or a divergence of exactly 0.
+test_beam_spot : tests/test_beam_spot.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_beam_spot.c $(TEST_SRC) $(TEST_FLAGS) -o test_beam_spot_bin
+	./test_beam_spot_bin
+
 # Regression test for issue #136: scattering and energy loss use each particle's own mass.
 test_ion_mass : tests/test_ion_mass.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_ion_mass.c $(TEST_SRC) $(TEST_FLAGS) -o test_ion_mass_bin

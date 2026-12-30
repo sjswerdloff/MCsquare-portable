@@ -120,7 +120,7 @@ The C regression tests run with UndefinedBehaviorSanitizer. They build with gcc 
 libomp on macOS:
 
 ```
-make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
+make test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
      test_prompt_gamma test_mixture_components
 tests/test_long_output_path.sh ./MCsquare_portable
@@ -179,6 +179,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
   too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their
   energy bins. They are the centres: known gamma lines are in the row nearest to them.
+- **A spot correlation of exactly 0** (`make test_beam_spot`), also a spot size or a divergence of exactly 0. Upstream
+  divides by zero. Depending on the spot, no proton reached the patient (an empty dose, with exit code 0), or the beam
+  had no divergence, without a warning. A correlation outside -1 to 1 is now refused. Other beams are unchanged.
 - **Out-of-range emission angle.** An angle index outside the table now aborts with a message instead
   of producing an angle.
 - **Path buffers** (`tests/test_long_output_path.sh`). A buffer overflow in beamlet mode, because path
