@@ -464,7 +464,7 @@ int Parse_Config(DATA_config *config, char *file_name){
               config_dictionary[i].adress.real_adr[j] = (VAR_DATA)atof(read_token);
               if(j==2) config_dictionary[i].is_defined = 1;
             }
-            read_token = strtok_r(NULL, " \t", &save_token);
+            read_token = strtok_r(NULL, " \t\r\n", &save_token);
           }
         }
 
@@ -487,7 +487,7 @@ int Parse_Config(DATA_config *config, char *file_name){
               config_dictionary[i].adress.real_adr[j] = (VAR_DATA)atof(read_token);
               if(j==2) config_dictionary[i].is_defined = 1;
             }
-            read_token = strtok_r(NULL, " \t", &save_token);
+            read_token = strtok_r(NULL, " \t\r\n", &save_token);
           }
         }
 
@@ -510,7 +510,7 @@ int Parse_Config(DATA_config *config, char *file_name){
               config_dictionary[i].adress.uint_adr[j] = (VAR_DATA)atoi(read_token);
               if(j==2) config_dictionary[i].is_defined = 1;
             }
-            read_token = strtok_r(NULL, " \t", &save_token);
+            read_token = strtok_r(NULL, " \t\r\n", &save_token);
           }
         }
 

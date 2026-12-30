@@ -122,6 +122,7 @@ def empty_file(name: str) -> Change:
 ACCUMULATED = ["4D_Dose_Accumulation True"]
 SEPARATE = ["4D_Dose_Accumulation False"]
 REFERENCE = ["4D_Dose_Accumulation True", "Create_Ref_from_4DCT True", "Densities_Output True"]
+WATER_MEDIAN = [*REFERENCE, "Num_Threads 4"]  # several threads, each with its own list for the median
 VELOCITY = ["4D_Dose_Accumulation True", "Field_type Velocity"]
 MM = f"{case.MM}"
 
@@ -172,6 +173,8 @@ def count_cases() -> dict[str, Case]:
         "20 phases, reference image": Case(phases(20), config=REFERENCE),
         "21 phases, reference image": Case(phases(21), config=REFERENCE),
         "45 phases, reference image": Case(phases(45), config=REFERENCE),
+        # 26 phases of water and 19 with bone: the median is water, but of the first 20 phases it is bone.
+        "45 phases, water after the 20th": Case([*phases(45), *(copy("4DCT/CT_1", f"4DCT/CT_{n}") for n in range(21, 46))], config=WATER_MEDIAN),
     }
 
 
@@ -193,6 +196,10 @@ def grid_cases() -> dict[str, Case]:
                 spacing[axis], offset[axis] = "2.1", "1.0"
                 cases[f"{kind}, {name}: spacing along {'xyz'[axis]}"] = Case([header(name, "ElementSpacing", " ".join(spacing))], refused, config)
                 cases[f"{kind}, {name}: origin along {'xyz'[axis]}"] = Case([header(name, "Offset", " ".join(offset))], refused, config)
+        # 0.0005 mm is 0.025 % of a voxel, but 2.5 % of one over the 100 voxels along y.
+        cases[f"{kind}: a small spacing difference that adds up"] = Case(
+            [header("Field_Ref_to_phase2", "ElementSpacing", "2.0 2.0005 2.0")], 'Field_Ref_to_phase2.mhd" is not on the same grid', config
+        )
         cases[f"{kind}: the same grid, written with rounding"] = Case(
             [header("Field_Ref_to_phase2", "ElementSpacing", "2.000001 1.999999 2.0"), header("Field_Ref_to_phase2", "Offset", "0.00001 0 0")],
             config=config,
@@ -200,14 +207,13 @@ def grid_cases() -> dict[str, Case]:
     return cases
 
 
-def densities_are_the_median(d: str, count: int) -> list[str]:
+def densities_are_the_median(d: str, bone: float) -> list[str]:
     """The reference image has the median density of the phases: phase 1 is water, all others have the bone.
 
     The fields move the phases, so only voxels far from the edges are compared: those that are bone in all phases
     after the move, and those that are water in all.
     """
     got = case.read_raw(os.path.join(d, "out", "Densities_ref.raw"))
-    bone = (1.0 + 1.85) / 2 if count == 2 else 1.85
     middle = (case.NZ // 2 * case.NY + case.NY - 1 - (case.BONE_FROM + case.BONE_TO) // 2) * case.NX + case.NX // 2
     water = (case.NZ // 2 * case.NY + case.NY - 2) * case.NX + case.NX // 2
     faults = []
@@ -225,7 +231,7 @@ def run(binary: str, root: str, number: int, test: Case) -> tuple[list[str], arr
     for change in test.changes:
         change(d)
     config = [
-        "Num_Threads 1", "RNG_Seed 7", "Num_Primaries 2000", f"HU_Density_Conversion_File {d}/HU_Density.txt",
+        *([] if any(line.startswith("Num_Threads") for line in test.config) else ["Num_Threads 1"]), "RNG_Seed 7", "Num_Primaries 2000", f"HU_Density_Conversion_File {d}/HU_Density.txt",
         f"HU_Material_Conversion_File {d}/HU_Material.txt", f"BDL_Machine_Parameter_File {os.getcwd()}/BDL/BDL_default_DN.txt",
         f"BDL_Plan_File {d}/plan.txt", f"Output_Directory {d}/out", "Dose_MHD_Output True", "Compute_stat_uncertainty False",
         "Simulate_Nuclear_Interactions False", "4D_Mode True",
@@ -256,7 +262,9 @@ def run(binary: str, root: str, number: int, test: Case) -> tuple[list[str], arr
         return faults, None
     if test.config == REFERENCE:
         count = sum(name.endswith(".mhd") for name in os.listdir(os.path.join(d, "4DCT")))
-        faults += densities_are_the_median(d, count)
+        faults += densities_are_the_median(d, (1.0 + 1.85) / 2 if count == 2 else 1.85)
+    elif test.config == WATER_MEDIAN:
+        faults += densities_are_the_median(d, 1.0)
     dose = [f for f in sorted(os.listdir(os.path.join(d, "out"))) if re.fullmatch(r"Dose.*\.raw", f)]
     if not dose or max(case.read_raw(os.path.join(d, "out", dose[0]))) <= 0:
         return [*faults, "no dose"], None
