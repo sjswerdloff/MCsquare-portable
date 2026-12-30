@@ -1,0 +1,5 @@
+| region | depth | as in the report | energy in voxels with LET 0 | without those voxels |
+|---|---|---|---|---|
+| axis | 20.5 mm | 0.747(11) | 0.000(0) | 0.747(11) |
+| ring 10-20 mm | 100.5 mm | 1.977(45) | 0.000(0) | 1.977(45) |
+| ring 20-40 mm | 140.5 mm | 2.799(87) | 0.003(1) | 2.806(87) |
