@@ -35,11 +35,15 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 //#include <unistd.h>
 
-// Everything read before the simulation, freed on every way out of main from the materials on (issue #191). What was
-// not read yet is NULL.
+// Everything read before the simulation, freed on every way out of main from the CT images on (issues #191 and #194).
+// What was not read yet is NULL.
 static void Free_inputs(DATA_config *config, DATA_CT *ct, DATA_CT **CT_phases, DATA_4D_Fields *Fields, Materials *material, plan_parameters *plan, machine_parameters *machine){
   if(config->Simu_4D_Mode == 0) Free_CT_DATA(ct);
-  else Free_4DCT(CT_phases, config->Num_4DCT_phases);
+  else{
+    // A separate reference image has the same conversion tables as the phases, which free them.
+    if(CT_phases != NULL && ct != CT_phases[0]) Free_CT_DATA_shared_tables(ct);
+    Free_4DCT(CT_phases, config->Num_4DCT_phases);
+  }
   Free_4D_Fields(Fields);
   Free_Materials_DATA(material, config->Num_Materials);
   Free_Plan_Parameters(plan);
@@ -100,8 +104,13 @@ int main(int argc, char *argv[]){
   else Fields = NULL;
   
   // Import all contours
-  if((Directory_exists("./structs")) == 1) 
-    config.StructList = load_all_structs();
+  if((Directory_exists("./structs")) == 1){
+    config.StructList = load_all_structs(&error);
+    if(error != 0){
+      Free_4D_Fields(Fields);
+      return 1;
+    }
+  }
   
   // Import CT image(s)
   DATA_CT **CT_phases = NULL;
@@ -112,15 +121,15 @@ int main(int argc, char *argv[]){
       if(config.Create_4DCT_from_Ref == 1){
         ct = Read_CT_MHD(&config);		// Import reference image
         if(ct == NULL){
-          Free_4D_Fields(Fields);
+          Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;
         }
       }
     }
     else{					// Generate reference image from 4DCT
-      CT_phases = Import_4DCT(&config);
+      CT_phases = Import_4DCT(&config, Fields);
       if(CT_phases == NULL){
-        Free_4D_Fields(Fields);
+        Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
         return 1;
       }
       ct = Create_Ref_from_4DCT(&config, Fields, CT_phases);
@@ -128,18 +137,23 @@ int main(int argc, char *argv[]){
 
     if(config.Create_4DCT_from_Ref == 0){	// Import 4DCT
       if(config.Create_Ref_from_4DCT == 0){
-        CT_phases = Import_4DCT(&config);
+        CT_phases = Import_4DCT(&config, Fields);
         if(CT_phases == NULL){
-          Free_4D_Fields(Fields);
+          Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
           return 1;
         }
         ct = CT_phases[0];
       }
     }
     else{					// Generate 4DCT from reference image
+      DATA_CT **Imported_phases = CT_phases;	// NULL when the reference image was imported
       CT_phases = Create_4DCT_from_Ref(&config, Fields, ct);
+      if(Imported_phases != NULL){		// the new phases have its conversion tables, and free them
+        for(int p=0; p<config.Num_4DCT_phases; p++) Free_CT_DATA_shared_tables(Imported_phases[p]);
+        free(Imported_phases);
+      }
       if(CT_phases == NULL){
-        Free_4D_Fields(Fields);
+        Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
         return 1;
       }
     }
@@ -150,7 +164,10 @@ int main(int argc, char *argv[]){
   else{						// 3D mode
     //ct = Read_PENCT(config.CT_File);
     ct = Read_CT_MHD(&config);
-    if(ct == NULL) return 1;
+    if(ct == NULL){
+      Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
+      return 1;
+    }
     config.Num_4DCT_phases = 1;
   }
   
@@ -178,11 +195,13 @@ int main(int argc, char *argv[]){
 
     if(config.Compute_DVH == 1){
       printf("\nError: The computation of DVH is not compatible yet with the use of independent scoring grid!\n");
+      Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
       return 1;
     }
     
     if(config.Dose_weighting_algorithm == 1){
       printf("\nError: The mass weighting algorithm is not implemented yet! Change to volume weighting.\n");
+      Free_inputs(&config, ct, CT_phases, Fields, NULL, NULL, NULL);
       return 1;
     }
 	
@@ -200,7 +219,10 @@ int main(int argc, char *argv[]){
 
   machine_parameters machine;
   error = read_machine_parameters(config.BDL_machine, &machine);
-  if(error != 0) return 1;
+  if(error != 0){
+    Free_inputs(&config, ct, CT_phases, Fields, material, NULL, &machine);
+    return 1;
+  }
 //  display_machine_parameters(&machine);
 
   // Import PBS plan
@@ -343,24 +365,26 @@ int main(int argc, char *argv[]){
     printf("\nInitialization time: %f s \n\n", (time_init-time_start));
 
 
+    // No errors. The scenarios below start from these values too: Scenario_selection All and ReducedSet never set the
+    // breathing amplitude, its period or the starting points, so they are needed without the nominal plan as well (issue #200).
+    config.Current_Systematic_setup[0] = 0.0;
+    config.Current_Systematic_setup[1] = 0.0;
+    config.Current_Systematic_setup[2] = 0.0;
+    config.Current_Random_setup[0] = 0.0;
+    config.Current_Random_setup[1] = 0.0;
+    config.Current_Random_setup[2] = 0.0;
+    config.Current_Range_error = 0.0;
+    config.Current_Systematic_amplitude = 0.0;
+    config.Current_Random_amplitude = 0.0;
+    config.Current_Breathing_amplitude = 1.0;
+    config.Current_Systematic_period = 0.0;
+    config.Current_Random_period = 0.0;
+    config.Current_Breathing_period = config.Breathing_period;
+    for(a=0; a < plan->NumberOfFields; a++) config.Current_init_delivery_points[a] = 0.0;
+
     // Nominal plan:
     if(config.Simulate_nominal_plan == 1){
 	    config.Current_scenario_type = Nominal;
-    	config.Current_Systematic_setup[0] = 0.0;
-    	config.Current_Systematic_setup[1] = 0.0;
-    	config.Current_Systematic_setup[2] = 0.0;
-    	config.Current_Random_setup[0] = 0.0;
-    	config.Current_Random_setup[1] = 0.0;
-    	config.Current_Random_setup[2] = 0.0;
-    	config.Current_Range_error = 0.0;
-    	config.Current_Systematic_amplitude = 0.0;
-    	config.Current_Random_amplitude = 0.0;
-    	config.Current_Breathing_amplitude = 1.0;
-    	config.Current_Systematic_period = 0.0;
-    	config.Current_Random_period = 0.0;
-      config.Current_Breathing_period = config.Breathing_period;
-      for(a=0; a < plan->NumberOfFields; a++) config.Current_init_delivery_points[a] = 0.0;
-
     	strcpy(config.output_beamlet_suffix, "");
     	strcpy(config.output_robustness_suffix, "_Nominal");
 
@@ -396,13 +420,12 @@ int main(int argc, char *argv[]){
 
 
     // Free dynamic variables
-    if(config.Simu_4D_Mode == 0){ 	// 3D mode
-      if(ct->Nominal_density != NULL) free(ct->Nominal_density);
-      if(ct->Scaled_density != NULL) free(ct->Scaled_density);
-      ct->density = NULL;
-    }
-    else{
+    if(ct->Nominal_density != NULL) free(ct->Nominal_density);
+    if(ct->Scaled_density != NULL) free(ct->Scaled_density);
+    ct->density = NULL;
+    if(config.Simu_4D_Mode == 1){
       for(a=0; a <config.Num_4DCT_phases; a++){
+        if(CT_phases[a] == ct) continue;  // done above
         if(CT_phases[a]->Nominal_density != NULL) free(CT_phases[a]->Nominal_density);
         if(CT_phases[a]->Scaled_density != NULL) free(CT_phases[a]->Scaled_density);
         CT_phases[a]->density = NULL;

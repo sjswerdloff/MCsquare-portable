@@ -321,6 +321,24 @@ void Run_simulation(DATA_config *config, Materials *material, DATA_CT *ct, plan_
 	strcat(file_path, ".txt");
 	export_Sparse_image(file_path, config, &Tot_scoring, plan, Tot_scoring.LET, config->LET_Sparse_Threshold);
   }
+  // LET_Weight: the denominator of the dose-averaged LET, so that the LET can be summed over voxels:
+  // sum(LET x weight) / sum(weight). It is the energy the LET scorer counted in the voxel, in eV per simulated primary
+  // times the plan's normalisation: the scaling of the Energy output. Unlike the Energy output, a negative voxel is
+  // not set to 0, so that LET x weight stays the numerator.
+  // The LET was divided in PostProcess_Scoring and is not read again: scaling the denominator here cannot change it.
+  // Never reached when runs are accumulated (Check_LET_Config refuses the setting): the denominator of the last run
+  // alone would be written.
+  if(export_results == 1 && config->LET_Weight_MHD_Output == 1){
+	for(ii=0; ii<Tot_scoring.Nbr_voxels; ii++) Tot_scoring.LET_denominator[ii] = Tot_scoring.LET_denominator[ii] * plan->normalization_factor / Num_simulated_primaries;
+	strcpy(file_path, config->Output_Directory);
+	strcat(file_path, "LET_Weight");
+	strcat(file_path, config->output_robustness_suffix);
+	strcat(file_path, config->output_beamlet_suffix);
+	strcat(file_path, config->output_4D_suffix);
+	strcat(file_path, config->output_beams_suffix);
+	strcat(file_path, ".mhd");
+	export_MHD_image(file_path, Tot_scoring.GridSize, Tot_scoring.VoxelLength, Tot_scoring.Origin, Tot_scoring.LET_denominator);
+  }
 
 
   if(export_results == 1 && config->Score_PromptGammas == 1){

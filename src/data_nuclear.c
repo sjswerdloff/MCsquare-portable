@@ -100,6 +100,7 @@ int read_Nuclear_Elastic_ICRU(Materials *material, DATA_config *config){
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Energy in \"%s\"\n\n", read_token, file_name);
+	fclose(file);
 	return -1;
       }
       Nbr_Energy++;
@@ -109,11 +110,13 @@ int read_Nuclear_Elastic_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Cross_section") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Cross_section\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Cross_section in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Elastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       material->Nuclear_Elastic[Nbr_Energy-1].Cross_section = N_AVO * atof(read_token) * 1e-24 / material->A ;
@@ -131,12 +134,14 @@ int read_Nuclear_Elastic_ICRU(Materials *material, DATA_config *config){
 	if(atof(read_token) != (i+1)*5.0){
 	  printf("\n\n Error: \"%s\" is not a valid angle for Differential_cross_section in \"%s\" for Energy = %f\n", read_token, file_name, material->Elastic_Energy_List[Nbr_Energy-1]);
 	  printf("The angle must be a multible of 5 between 5 and 180 degrees\n\n");
+	  fclose(file);
 	  return -1;
 	}
 	
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for Differential_cross_section in \"%s\" for Energy = %f & Angle = %f\n\n", read_token, file_name, material->Elastic_Energy_List[Nbr_Energy-1], (i+1)*5.0);
+	  fclose(file);
 	  return -1;
         }
 	if(i == 0) material->Nuclear_Elastic[Nbr_Energy-1].Diff_Cross_section[i] = atof(read_token) * (SolidAngle(7.5) - SolidAngle(5));
@@ -152,6 +157,7 @@ int read_Nuclear_Elastic_ICRU(Materials *material, DATA_config *config){
     }
   }
   
+  fclose(file);
   return 0;
 }
 
@@ -212,6 +218,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Energy in \"%s\"\n\n", read_token, file_name);
+	fclose(file);
 	return -1;
       }
       Nbr_Energy++;
@@ -239,11 +246,13 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Cross_section") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Cross_section\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Cross_section in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       material->Nuclear_Inelastic[Nbr_Energy-1].Cross_section = N_AVO * atof(read_token) * 1e-24 / material->A ;
@@ -252,6 +261,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Multiplicity") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Multiplicity\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
@@ -259,6 +269,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for Multiplicity proton in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	material->Nuclear_Inelastic[Nbr_Energy-1].Proton_Mult = atof(read_token);
@@ -267,6 +278,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for Multiplicity alpha in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	material->Nuclear_Inelastic[Nbr_Energy-1].Alpha_Mult = atof(read_token);
@@ -275,12 +287,14 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for Multiplicity deuteron in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	material->Nuclear_Inelastic[Nbr_Energy-1].Deuteron_Mult = atof(read_token);
       }
       else{
 	printf("\n\n Error: \"%s\" is not a valid value for Multiplicity in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
     }
@@ -288,11 +302,13 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Energy_fraction_recoils") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Energy_fraction_recoils\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Energy_fraction_recoils in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       material->Nuclear_Inelastic[Nbr_Energy-1].Energy_fraction_recoils = atof(read_token);
@@ -301,6 +317,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Differential_cross_section") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Differential_cross_section\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
 
@@ -310,6 +327,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedInt(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid \"Number of rows\" for \"Differential_cross_section\" in \"%s\" for Energy = %f\n\n", read_token, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       Nbr_rows = atoi(read_token);
@@ -346,6 +364,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
       }
       else{
 	printf("\n\n Error: \"%s\" is not a valid value for Differential_cross_section in \"%s\" for Energy = %f\n\n", secondary, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
 
@@ -360,6 +379,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 	
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid Energy for the %s Differential cross section in \"%s\" for Energy = %f\n\n", read_token, secondary, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	pt_Energy[i] = atof(read_token);
@@ -367,6 +387,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for the %s Integrated Differential cross section in \"%s\" for Energy = %f\n\n", read_token, secondary, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	pt_cross_section[i] = atof(read_token);
@@ -376,6 +397,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 
 	  if(!isUnsignedFloat(read_token)){
 	    printf("\n\n %d-%d Error: \"%s\" is not a valid value for the %s Differential cross section in \"%s\" for Energy = %f\n\n", i, j, read_token, secondary, file_name, material->Inelastic_Energy_List[Nbr_Energy-1]);
+	    fclose(file);
 	    return -1;
           }
 
@@ -390,6 +412,7 @@ int read_Nuclear_Inelastic_ICRU(Materials *material, DATA_config *config){
 
   }
 
+  fclose(file);
   return 0;
 }
 
@@ -445,6 +468,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Energy in \"%s\"\n\n", read_token, file_name);
+	fclose(file);
 	return -1;
       }
       Nbr_Energy++;
@@ -456,16 +480,19 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Multiplicity") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Multiplicity\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
       if(strcmp(read_token, "PromptGamma") != 0){
 	printf("\n\n Error: \"%s\" is not a valid secondary particle for Multiplicity in \"%s\" for Energy = %f\n\n", read_token, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedFloat(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid value for Multiplicity in \"%s\" for Energy = %f\n\n", read_token, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       material->PG_data[Nbr_Energy-1].Multiplicity = atof(read_token);
@@ -474,6 +501,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
     else if(strcmp(read_token, "Differential_cross_section") == 0){
       if(Nbr_Energy == 0){
 	printf("\n\n Error: \"Energy\" must be defined before \"Differential_cross_section\" in \"%s\"\n\n", file_name);
+	fclose(file);
 	return -1;
       }
 
@@ -483,6 +511,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
       read_token = strtok(NULL, " \t\r\n");
       if(!isUnsignedInt(read_token)){
 	printf("\n\n Error: \"%s\" is not a valid \"Number of rows\" for \"Differential_cross_section\" in \"%s\" for Energy = %f\n\n", read_token, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
       Nbr_rows = atoi(read_token);
@@ -497,6 +526,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
       }
       else{
 	printf("\n\n Error: \"%s\" is not a valid value for Differential_cross_section in \"%s\" for Energy = %f\n\n", secondary, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	fclose(file);
 	return -1;
       }
 
@@ -511,6 +541,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
 	
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid Energy for the %s Differential cross section in \"%s\" for Energy = %f\n\n", read_token, secondary, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	pt_Energy[i] = atof(read_token);
@@ -518,6 +549,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
 	read_token = strtok(NULL, " \t\r\n");
 	if(!isUnsignedFloat(read_token)){
 	  printf("\n\n Error: \"%s\" is not a valid value for the %s Integrated Differential cross section in \"%s\" for Energy = %f\n\n", read_token, secondary, file_name, material->PG_Energy_List[Nbr_Energy-1]);
+	  fclose(file);
 	  return -1;
         }
 	pt_diff_cross_section[i] = atof(read_token);
@@ -527,6 +559,7 @@ int read_PromptGamma_ICRU(Materials *material, DATA_config *config){
     }
   }
   
+  fclose(file);
   return 0;
 }
 

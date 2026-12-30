@@ -44,6 +44,9 @@ jobs:
       - name: Secondary emission angles follow the angular table (issue #16)
         run: make test_angle
 
+      - name: The beam spot at a correlation of exactly 0 (issue 128)
+        run: make test_beam_spot
+
       - name: Scattering and energy loss use each particle's own mass (issue #136)
         run: make test_ion_mass
 
@@ -52,6 +55,12 @@ jobs:
 
       - name: A finished particle does not score again (issue #141)
         run: make test_finished_lane
+
+      - name: A point gets its own voxel of a separate scoring grid, or none (issue 188)
+        run: make test_scoring_grid
+
+      - name: Positions on the faces of the CT grid (issue 206)
+        run: make test_grid_faces
 
       - name: LET scores the stopping step and the step ending in a nuclear interaction
         run: make test_let_track_end
@@ -71,11 +80,32 @@ jobs:
       - name: Nuclear cross sections at the ends of the energy range (issue #154)
         run: make test_nuclear_range
 
+      - name: The breathing of robustness scenarios (issues 163 and 200)
+        run: python3 tests/test_scenario_breathing.py ./MCsquare_portable
+
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 
+      - name: The breathing phases of robustness scenarios (issues 162 and 164)
+        run: python3 tests/test_scenario_phases.py ./MCsquare_portable
+
+      - name: The setup errors of Scenario_selection All (issue 198)
+        run: python3 tests/test_scenario_setup.py ./MCsquare_portable
+
+      - name: Image files that don't fit their header or grid are refused (issue 197)
+        run: python3 tests/test_image_files.py ./MCsquare_portable
+
+      - name: 4D phases and motion fields that don't belong together are refused (issues 210 and 214)
+        run: python3 tests/test_4d_inputs.py ./MCsquare_portable
+
+      - name: A density override with an imported 4DCT is refused (issue 211)
+        run: python3 tests/test_overrides_4d.py ./MCsquare_portable
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
+
+      - name: A simulation that scores no dose ends with an error (issue 205)
+        run: python3 tests/test_no_dose.py ./MCsquare_portable
 
       - name: The Fippel build option uses the energy per nucleon (issue 156)
         run: make test_fippel
@@ -89,6 +119,9 @@ jobs:
       - name: Titanium's nuclear data and the labels of mixtures (issue 170)
         run: make test_mixture_components
 
+      - name: The readers of nuclear data close their files (issue 194)
+        run: make test_nuclear_files_closed
+
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
@@ -100,6 +133,9 @@ jobs:
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
+
+      - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
+        run: python3 tests/test_let_weight.py run ./MCsquare_portable 20000 "$(mktemp -d)/case"
 
       - name: Smoke test (1000 primaries)
         run: |

@@ -249,3 +249,17 @@ void Free_CT_DATA(DATA_CT *ct){
 
   free(ct);
 }
+
+
+// For an image that has its conversion tables from another one: that one frees them.
+void Free_CT_DATA_shared_tables(DATA_CT *ct){
+  if(ct == NULL) return;
+
+  ct->Conversion_HU_Density = NULL;
+  ct->Conversion_Densities = NULL;
+  ct->Conversion_HU_Material = NULL;
+  ct->Conversion_Density_Material = NULL;
+  ct->Conversion_Material_labels = NULL;
+
+  Free_CT_DATA(ct);
+}

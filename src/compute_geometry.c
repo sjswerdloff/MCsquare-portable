@@ -58,9 +58,11 @@ void get_CT_Offset(Hadron *hadron, DATA_CT *ct, int *v_index){
   for (int i = 0; i < VLENGTH; i++) {
     v_index[i] = 0;
     if(hadron->v_type[i] != Unknown){
-      v_index[i] = 	(int)floor( (-hadron->v_x[i] + ct->Length[0]) / ct->VoxelLength[0] )
-			+ ct->GridSize[0] * (int)floor( hadron->v_y[i] / ct->VoxelLength[1] )
-			+ ct->GridSize[0] * ct->GridSize[1] * (int)floor( hadron->v_z[i] / ct->VoxelLength[2] );
+      // A particle at x = 0, or so close to a far face that the division rounds up, is in the last voxel of that axis.
+      // Without the limit it would get the first voxel of the next row (issue #206).
+      v_index[i] = 	(int)fmin( floor( (-hadron->v_x[i] + ct->Length[0]) / ct->VoxelLength[0] ), ct->GridSize[0]-1 )
+			+ ct->GridSize[0] * (int)fmin( floor( hadron->v_y[i] / ct->VoxelLength[1] ), ct->GridSize[1]-1 )
+			+ ct->GridSize[0] * ct->GridSize[1] * (int)fmin( floor( hadron->v_z[i] / ct->VoxelLength[2] ), ct->GridSize[2]-1 );
     }
   }
 

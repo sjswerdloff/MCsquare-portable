@@ -27,5 +27,6 @@ void Display_Material_conversion_data(DATA_CT *ct);
 unsigned short int HU_to_Material_convertion(VAR_DATA HU, DATA_CT *ct);
 unsigned short int Density_to_Material_convertion(VAR_DATA Density, DATA_CT *ct);
 void Free_CT_DATA(DATA_CT *ct);
+void Free_CT_DATA_shared_tables(DATA_CT *ct);
 
 #endif

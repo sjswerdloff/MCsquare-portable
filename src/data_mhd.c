@@ -11,6 +11,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/data_mhd.h"
+#include <limits.h>
 
 void export_MHD_image(char *file_name, int GridSize[3], VAR_DATA VoxelLength[3], VAR_DATA Offset[3], VAR_SCORING *data){
 
@@ -270,7 +271,8 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
 }
 
 
-VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength, VAR_DATA *Origin, MHD_header *header){
+// NumberOfChannels is what the caller needs: 1 for a CT, a phase or a structure, 3 for a motion field.
+VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength, VAR_DATA *Origin, MHD_header *header, int NumberOfChannels){
 
   // Header informations
   if(Parse_MHD_header(file_name, header) != 1){
@@ -284,6 +286,15 @@ VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength
   }
   if(header->DimSize[0] <= 0 || header->DimSize[1] <= 0 || header->DimSize[2] <= 0){
     printf("\n Error: the three DimSize values must > 0 in \"%s\".\n\n", file_name);
+    return NULL;
+  }
+  if(header->ElementNumberOfChannels != NumberOfChannels){
+    printf("\n Error: ElementNumberOfChannels must be %d in \"%s\", not %d.\n\n", NumberOfChannels, file_name, header->ElementNumberOfChannels);
+    return NULL;
+  }
+  // The engine counts voxels and values with int. In double, the product itself can't overflow.
+  if((double)NumberOfChannels * header->DimSize[0] * header->DimSize[1] * header->DimSize[2] > INT_MAX){
+    printf("\n Error: the image is too large in \"%s\".\n\n", file_name);
     return NULL;
   }
   if(header->ElementSpacing[0] <= 0.0 || header->ElementSpacing[1] <= 0.0 || header->ElementSpacing[2] <= 0.0){
@@ -331,61 +342,51 @@ VAR_DATA *import_MHD_image(char *file_name, int *GridSize, VAR_DATA *VoxelLength
   Origin[1] = (VAR_DATA)header->Offset[1]/10;
   Origin[2] = (VAR_DATA)header->Offset[2]/10;
 
-  VAR_DATA *data = (VAR_DATA*)malloc(header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2] * sizeof(VAR_DATA));
-
-  if(header->ElementType == MET_FLOAT && VAR_DATA_PRECISION==1){
-    fread(data, sizeof(float), header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2], file_raw);
-  }
-  else if(header->ElementType == MET_FLOAT && VAR_DATA_PRECISION==2){
-    float *buffer = (float*)malloc(header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2] * sizeof(float));
-    fread(buffer, sizeof(float), header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2], file_raw);
-    int i;
-    for(i=0; i<header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2]; i++){
-	    data[i] = (VAR_DATA)buffer[i];
-    }
-    free(buffer);
-  }
-  else if(header->ElementType == MET_DOUBLE && VAR_DATA_PRECISION==1){
-    double *buffer = (double*)malloc(header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2] * sizeof(double));
-    fread(buffer, sizeof(double), header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2], file_raw);
-    int i;
-    for(i=0; i<header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2]; i++){
-	    data[i] = (VAR_DATA)buffer[i];
-    }
-    free(buffer);
-  }
-  else if(header->ElementType == MET_DOUBLE && VAR_DATA_PRECISION==2){
-    fread(data, sizeof(double), header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2], file_raw);
-  }
-  
-  // added by Dezhi Liu from JHMI
-  else if (header->ElementType == MET_INT){
-    int *buffer = (int*)malloc(header->ElementNumberOfChannels*GridSize[0] * GridSize[1] * GridSize[2] * sizeof(int));
-    fread(buffer, sizeof(int), header->ElementNumberOfChannels*GridSize[0] * GridSize[1] * GridSize[2], file_raw);
-    int i;
-    for(i=0; i<header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2]; i++){
-      data[i] = (VAR_DATA)buffer[i];
-    }
-	  free(buffer);
-  }
-  
-  // added by Dezhi Liu from JHMI
-  else if (header->ElementType == MET_SHORT){
-	  short *buffer = (short*)malloc(header->ElementNumberOfChannels*GridSize[0] * GridSize[1] * GridSize[2] * sizeof(short));
-	  fread(buffer, sizeof(short), header->ElementNumberOfChannels*GridSize[0] * GridSize[1] * GridSize[2], file_raw);
-	  int i;
-    for(i=0; i<header->ElementNumberOfChannels*GridSize[0]*GridSize[1]*GridSize[2]; i++){
-	    data[i] = (VAR_DATA)buffer[i];
-	  }
-	free(buffer);
-  }
+  size_t NumValues = (size_t)header->ElementNumberOfChannels * GridSize[0] * GridSize[1] * GridSize[2];
+  size_t ValueSize = 0;
+  if(header->ElementType == MET_FLOAT) ValueSize = sizeof(float);
+  else if(header->ElementType == MET_DOUBLE) ValueSize = sizeof(double);
+  else if(header->ElementType == MET_INT) ValueSize = sizeof(int);	// added by Dezhi Liu from JHMI
+  else if(header->ElementType == MET_SHORT) ValueSize = sizeof(short);	// added by Dezhi Liu from JHMI
   else{
     printf("Error: Unable to read data in \"%s\".\n", file_raw_path);
-    if(data != NULL) free(data);
+    fclose(file_raw);
     return NULL;
   }
 
+  // The file must hold exactly what the header says: missing voxels would be simulated with whatever was in the memory,
+  // and a longer file belongs to another header.
+  size_t NumBytes = NumValues * ValueSize;
+  void *buffer = malloc(NumBytes);
+  VAR_DATA *data = (VAR_DATA*)malloc(NumValues * sizeof(VAR_DATA));
+  size_t BytesRead = (buffer != NULL && data != NULL) ? fread(buffer, 1, NumBytes, file_raw) : 0;
+  int TooLong = BytesRead == NumBytes && fgetc(file_raw) != EOF;
+  if(BytesRead != NumBytes || TooLong){
+    if(buffer == NULL || data == NULL) printf("\n Error: not enough memory for the image \"%s\".\n\n", file_raw_path);
+    else if(TooLong) printf("\n Error: \"%s\" has more data than its header \"%s\" says: more than %zu bytes.\n\n", file_raw_path, file_name, NumBytes);
+    else printf("\n Error: \"%s\" has less data than its header \"%s\" says: %zu bytes instead of %zu.\n\n", file_raw_path, file_name, BytesRead, NumBytes);
+    free(buffer);
+    free(data);
+    fclose(file_raw);
+    return NULL;
+  }
+
+  size_t i;
+  if(header->ElementType == MET_FLOAT) for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((float*)buffer)[i];
+  else if(header->ElementType == MET_DOUBLE) for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((double*)buffer)[i];
+  else if(header->ElementType == MET_INT) for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((int*)buffer)[i];
+  else for(i=0; i<NumValues; i++) data[i] = (VAR_DATA)((short*)buffer)[i];
+  free(buffer);
   fclose(file_raw);
+
+  for(i=0; i<NumValues; i++){
+    if(!isfinite(data[i])){
+      printf("\n Error: \"%s\" holds a value that is not a finite number (value %zu).\n\n", file_raw_path, i+1);
+      free(data);
+      return NULL;
+    }
+  }
+
   return data;
 }
 

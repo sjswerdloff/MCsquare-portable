@@ -37,8 +37,8 @@ void Scenarios_selection_all(DATA_config *config, Materials *material, DATA_CT *
           // skip simulation of scenarios when error is null
           if(config->Systematic_Range_Error == 0.0 && r != 0) continue; 
           if(config->Systematic_Setup_Error[0] == 0.0 && x != 0) continue;
-          if(config->Systematic_Setup_Error[2] == 0.0 && y != 0) continue;
-          if(config->Systematic_Setup_Error[1] == 0.0 && z != 0) continue;
+          if(config->Systematic_Setup_Error[1] == 0.0 && y != 0) continue;
+          if(config->Systematic_Setup_Error[2] == 0.0 && z != 0) continue;
 
           if ((config->Random_Setup_Error[0] == 0.0 && config->Random_Setup_Error[1] == 0.0
              && config->Random_Setup_Error[2] == 0.0) && (r==0 && x==0 && y==0 && z==0)){
@@ -181,6 +181,12 @@ void Scenarios_selection_reduced(DATA_config *config, Materials *material, DATA_
 
 
 
+// The shortest breathing period a random scenario may have, as a fraction of the nominal one. The errors come from a normal
+// distribution, which with large errors reaches zero and below; spots then belong to no phase and their dose is lost
+// (issue #202). Below this the error is drawn again. The systematic error alone stays above it too, so at least half of all
+// random errors are accepted and the second loop ends.
+#define MIN_BREATHING_PERIOD 0.2
+
 void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields, char *file_path){
 
   int i, j, a, f;
@@ -226,7 +232,10 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
     else config->Current_Systematic_amplitude = 0.0;
 
     // Systematic breathing period variation
-    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0) config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+    if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Systematic_Period_Error != 0.0){
+      do config->Current_Systematic_period = single_rand_normal(RNDstream, 0, config->Systematic_Period_Error);
+      while(1.0 + 0.01 * config->Current_Systematic_period < MIN_BREATHING_PERIOD);
+    }
     else config->Current_Systematic_period = 0.0;
     
     // 4D not accumulated mode: randomly sample a phase (ITV like evaluation)
@@ -252,10 +261,13 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
       config->Current_Breathing_amplitude = 1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude);
       if(config->Simu_4D_Mode != 0 && config->Current_Breathing_amplitude != 1.0) Breathing_amplitude_variation(config, ct, CT_phases, Fields);
 
-      // Systematic breathing period variation
-      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0) config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+      // Random breathing period variation
+      if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1 && config->Random_Period_Error != 0.0){
+        do config->Current_Random_period = single_rand_normal(RNDstream, 0, config->Random_Period_Error);
+        while(1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period) < MIN_BREATHING_PERIOD);
+      }
       else config->Current_Random_period = 0.0;
-      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_amplitude + config->Current_Random_amplitude));
+      config->Current_Breathing_period = config->Breathing_period * (1.0 + 0.01 * (config->Current_Systematic_period + config->Current_Random_period));
 
       // Starting delivery point (for each beam)
       if(config->Simu_4D_Mode != 0 && config->Dynamic_delivery == 1){
@@ -302,13 +314,47 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
 
 
 
+// Ends the program if a whole scenario scored no dose, or a dose that is not a number (issue #205). Faults of very different
+// kinds end that way, and an empty map looks like a result. The sum is over all phases, fractions, beams and beamlets, because
+// one of them can rightly get nothing: a phase without spots, or a beamlet that misses the CT.
+static void Check_Scored_Dose(DATA_config *config){
+
+  if(config->Scored_dose > 0 && isfinite(config->Scored_dose)) return;
+
+  char scenario[100] = "";
+  if(config->Current_scenario_type == Nominal) sprintf(scenario, " in the nominal plan");
+  else if(config->Current_scenario_type == Uncertainty) sprintf(scenario, " in scenario %d/%d", config->Current_scenario, config->TotalNumScenarios);
+
+  if(config->Scored_dose == 0) printf("\n Error: no dose was scored%s. Check that the beams reach the CT and the scoring grid. The output files are not a result.\n\n", scenario);
+  else printf("\n Error: no dose was scored%s: the sum of the dose is not a number (%f). The output files are not a result.\n\n", scenario, config->Scored_dose);
+  exit(1);
+}
+
+
 void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
 
   int a,f;
-  int tmp_current_phase, tmp_num_phases;
-  VAR_DATA *tmp_field_ptr;
+  int first_phase = 0;
+  const int total_phases = config->Num_4DCT_phases;
+  VAR_DATA *tmp_field_ptr = NULL;
 
   strcpy(config->output_beams_suffix, "");
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == 1) config->Scored_dose = 0;
+
+  // Without 4D accumulation, a random scenario simulates only the phase drawn for it (ITV like). Scenarios_selection_random
+  // draws it; the other selections draw none and simulate every phase (issues #162 and #164).
+  // The drawn phase is presented as the only one, and accumulated alone so that it is deformed to the reference phase.
+  const int one_phase = (config->Robustness_Mode == 1 && config->Scenario_selection == 1 && config->Current_scenario_type == Uncertainty
+                         && config->Simu_4D_Mode == 1 && config->Dose_4D_Accumulation == 0);
+  if(one_phase){
+    first_phase = config->Current_4D_phase;
+    CT_phases = &CT_phases[first_phase];
+    tmp_field_ptr = Fields->Phase2Ref[0];
+    Fields->Phase2Ref[0] = Fields->Phase2Ref[first_phase];
+    config->Num_4DCT_phases = 1;
+    config->Current_4D_phase = 0;
+    config->Dose_4D_Accumulation = 1;
+  }
 
   if(config->Beamlet_Mode == 1 && config->Beamlet_Parallelization == 1){	// Beamlet mode
     if(config->Simu_4D_Mode == 0) Run_simulation_beamlet(config, material, &ct, plan, machine, Fields);
@@ -344,9 +390,9 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
           else{ 	// 4D mode
             for(a=0; a <config->Num_4DCT_phases; a++){
               if(config->Current_scenario_type == Nominal)
-                printf("\nRobustness simulation (Nominal - Beamlet %d/%d - phase %d/%d) \n", current_spot, config->TotalNbrSpots, a+1, config->Num_4DCT_phases);
+                printf("\nRobustness simulation (Nominal - Beamlet %d/%d - phase %d/%d) \n", current_spot, config->TotalNbrSpots, first_phase+a+1, total_phases);
               else if(config->Current_scenario_type == Uncertainty)
-                printf("\nRobustness simulation (scenario %d/%d - Beamlet %d/%d - phase %d/%d) \n", config->Current_scenario, config->TotalNumScenarios, current_spot, config->TotalNbrSpots, a+1, config->Num_4DCT_phases);
+                printf("\nRobustness simulation (scenario %d/%d - Beamlet %d/%d - phase %d/%d) \n", config->Current_scenario, config->TotalNumScenarios, current_spot, config->TotalNbrSpots, first_phase+a+1, total_phases);
               else
                 printf("\nBeamlet %d / %d  (phase %d) \n", current_spot, config->TotalNbrSpots, a+1);
 
@@ -390,28 +436,11 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
         Run_simulation(config, material, ct, plan, machine, Fields);
       }
       
-      else if(config->Robustness_Mode == 1 && config->Current_scenario_type != Nominal && config->Dose_4D_Accumulation == 0){ // 4D robustness test without phase accumulation (ITV like)
-        if(config->Current_scenario_type == Nominal) printf("\nRobustness simulation (Nominal)\n");
-        else if(config->Current_scenario_type == Uncertainty) printf("\nRobustness simulation (scenario %d/%d - fraction %d/%d)\n", config->Current_scenario, config->TotalNumScenarios, config->Current_fraction, plan->NumberOfFractions);
+      else if(one_phase){ // 4D robustness test without phase accumulation (ITV like)
+        printf("\nRobustness simulation (scenario %d/%d - fraction %d/%d)\n", config->Current_scenario, config->TotalNumScenarios, config->Current_fraction, plan->NumberOfFractions);
         
-        // force accumulation of 1 single phase to enable deformation to reference phase
-        config->Dose_4D_Accumulation = 1;
-        tmp_current_phase = config->Current_4D_phase;
-        config->Current_4D_phase = 0;
-        tmp_num_phases = config->Num_4DCT_phases;
-        config->Num_4DCT_phases = 1;
-        tmp_field_ptr = Fields->Phase2Ref[0];
-        Fields->Phase2Ref[0] = Fields->Phase2Ref[tmp_current_phase];
-        
-        Run_simulation(config, material, CT_phases[tmp_current_phase], plan, machine, Fields);
-        
-        // restore initial config
-        config->Dose_4D_Accumulation = 0;
-        config->Current_4D_phase = tmp_current_phase;
-        config->Num_4DCT_phases = tmp_num_phases;
-        Fields->Phase2Ref[0] = tmp_field_ptr;
-        
-        
+        Run_simulation(config, material, CT_phases[0], plan, machine, Fields);
+
       } // 4D mode condition
       
       else{ 	// regular 4D mode
@@ -441,6 +470,15 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
 
     if(config->Export_Beam_dose == 1) plan = full_plan;
   } 	  // beamlet mode condition
+
+  if(one_phase){	// restore the configuration: the next fraction uses the same phase
+    config->Dose_4D_Accumulation = 0;
+    config->Current_4D_phase = first_phase;
+    config->Num_4DCT_phases = total_phases;
+    Fields->Phase2Ref[0] = tmp_field_ptr;
+  }
+
+  if(config->Fraction_accumulation == 0 || config->Current_fraction == plan->NumberOfFractions) Check_Scored_Dose(config);
 } 	  // end function
 
 
