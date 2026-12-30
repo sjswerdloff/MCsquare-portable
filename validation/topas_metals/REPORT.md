@@ -135,12 +135,14 @@ MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
 
 ## What I would do next (not done; for review)
 
-1. Keep the line for now. Open an issue for copper's elastic table: its listed values against its own angles, and
+1. Keep the line for now. Copper's elastic table is issue #177: its listed values against its own angles, and
    no data above 150 MeV. A table rebuilt to Geant4's values beyond 5 degrees would be the candidate to test.
-2. Open an issue for `Materials/Brass/G4_Stop_Pow.dat`. It moves the range behind brass by millimetres.
+2. `Materials/Brass/G4_Stop_Pow.dat` moves the range behind brass by millimetres. Five more materials, Ti-6Al-4V among them, have
+   the same fault in their files: issue #176.
 3. Titanium: calcium's tables with the inelastic value times 1.126, the alloy's two labels corrected in the same
-   change, then the rod in water against TOPAS (#170).
-4. Open an issue for iron's inelastic table above 170 MeV.
+   change, then the rod in water against TOPAS (#170). The alloy's
+   stopping power (#176) has to be corrected first, or the rod will show that instead.
+4. Iron's inelastic table above 170 MeV is in issue #177 too.
 
 ## Reproduce
 
