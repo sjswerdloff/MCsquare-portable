@@ -90,7 +90,7 @@ REFUSED: list[tuple[str, str, Change, str]] = [
     (BEAM_MODEL, "cut within the energies", until("^150"), '"nothing" is not a valid value for NominalEnergy'),
     (BEAM_MODEL, "cut within a line", lambda text: text[: text.index("\n150") + 40], '"nothing" is not a valid value'),
     (BEAM_MODEL, "an energy is missing", sub(r"^150.*\n", ""), '"nothing" is not a valid value for NominalEnergy'),
-    (BEAM_MODEL, "more energies than the number given", sub("^26 energies", "25 energies"), "belong to no section"),
+    (BEAM_MODEL, "more energies than the number given", sub("^26 energies", "25 energies"), "has 25 energies, but more rows follow"),
     (BEAM_MODEL, "one energy", sub("^26 energies", "1 energies"), "fewer than two energies"),
     (BEAM_MODEL, "a heading is missing", sub("^Nozzle.*\n", ""), "belong to no section"),
     (BEAM_MODEL, "a distance is missing", sub("^SMX.*\n.*\n", ""), "no SMX to Isocenter distance"),

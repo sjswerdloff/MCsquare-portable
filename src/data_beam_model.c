@@ -77,6 +77,7 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
   char read[500], *read_token;
   int i, current_RS = -1;
+  int after_energies = 0;  // 1 from the last energy to the next line with text
 
   FILE *file = fopen(machine_name,"r");
   if(file == NULL){
@@ -105,6 +106,9 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 
     // remove comments
     if(read[0] == '#' || read[0] == '\0') continue;
+
+    int follows_energies = after_energies;
+    after_energies = 0;
 
     if(strcmp(read, "Nozzle exit to Isocenter distance") == 0){
 	Read_line(read, 500, file);
@@ -453,11 +457,17 @@ int read_UPenn_BDL(char* machine_name, machine_parameters *mac){
 	    return Beam_model_error("a weight, spot size or divergence that is not possible", machine_name);
 	  }
 	}
+	after_energies = 1;
     }
 
     // Other text is ignored. Numbers are not: their heading is missing, or there are more energies than the file says.
     else if(isFloat(strtok(read, " \t"))){
 	fclose(file);
+	if(follows_energies){
+	  // OpenTPS has shipped such a file: 26 energies, 27 rows (issue #230).
+	  printf("\n Error: \"%s\" says that it has %d energies, but more rows follow the one of %.3f MeV. Correct the number of energies, or remove the rows that don't belong to the beam model.\n\n", machine_name, mac->Number_Energies, mac->Nominal_Energies[mac->Number_Energies-1]);
+	  return 1;
+	}
 	return Beam_model_error("numbers that belong to no section", machine_name);
     }
 
