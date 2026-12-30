@@ -1,5 +1,6 @@
+# Titanium is not in ICRU 63: calcium's data, every Cross_section x 1.1257 (validation/titanium/scale_from_calcium.py)
 Energy 5 			# in MeV 
-Cross_section 0.045260 		# in barn
+Cross_section 0.050949 		# in barn
 
 Multiplicity proton 1.000000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -51,7 +52,7 @@ Energy_fraction_recoils 0.029400
 #################################################################################################################################################
 
 Energy 6 			# in MeV 
-Cross_section 0.165200 		# in barn
+Cross_section 0.185965 		# in barn
 
 Multiplicity proton 1.000000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -103,7 +104,7 @@ Energy_fraction_recoils 0.032200
 #################################################################################################################################################
 
 Energy 7 			# in MeV 
-Cross_section 0.381700 		# in barn
+Cross_section 0.429677 		# in barn
 
 Multiplicity proton 0.999700
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -200,7 +201,7 @@ Energy_fraction_recoils 0.034300
 #################################################################################################################################################
 
 Energy 8 			# in MeV 
-Cross_section 0.528000 		# in barn
+Cross_section 0.594366 		# in barn
 
 Multiplicity proton 1.000000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -297,7 +298,7 @@ Energy_fraction_recoils 0.035100
 #################################################################################################################################################
 
 Energy 9 			# in MeV 
-Cross_section 0.631800 		# in barn
+Cross_section 0.711213 		# in barn
 
 Multiplicity proton 0.999800
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -394,7 +395,7 @@ Energy_fraction_recoils 0.034700
 #################################################################################################################################################
 
 Energy 10 			# in MeV 
-Cross_section 0.703100 		# in barn
+Cross_section 0.791475 		# in barn
 
 Multiplicity proton 0.997300
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -491,7 +492,7 @@ Energy_fraction_recoils 0.034400
 #################################################################################################################################################
 
 Energy 11 			# in MeV 
-Cross_section 0.749400 		# in barn
+Cross_section 0.843595 		# in barn
 
 Multiplicity proton 0.998000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -588,7 +589,7 @@ Energy_fraction_recoils 0.034000
 #################################################################################################################################################
 
 Energy 12 			# in MeV 
-Cross_section 0.782700 		# in barn
+Cross_section 0.881080 		# in barn
 
 Multiplicity proton 1.039000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -685,7 +686,7 @@ Energy_fraction_recoils 0.033600
 #################################################################################################################################################
 
 Energy 13 			# in MeV 
-Cross_section 0.807900 		# in barn
+Cross_section 0.909448 		# in barn
 
 Multiplicity proton 1.159000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -782,7 +783,7 @@ Energy_fraction_recoils 0.033500
 #################################################################################################################################################
 
 Energy 14 			# in MeV 
-Cross_section 0.827900 		# in barn
+Cross_section 0.931962 		# in barn
 
 Multiplicity proton 1.311000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -879,7 +880,7 @@ Energy_fraction_recoils 0.033600
 #################################################################################################################################################
 
 Energy 15 			# in MeV 
-Cross_section 0.838400 		# in barn
+Cross_section 0.943781 		# in barn
 
 Multiplicity proton 1.452000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1021,7 +1022,7 @@ Energy_fraction_recoils 0.033600
 #################################################################################################################################################
 
 Energy 16 			# in MeV 
-Cross_section 0.841000 		# in barn
+Cross_section 0.946708 		# in barn
 
 Multiplicity proton 1.537000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1163,7 +1164,7 @@ Energy_fraction_recoils 0.034000
 #################################################################################################################################################
 
 Energy 17 			# in MeV 
-Cross_section 0.842300 		# in barn
+Cross_section 0.948172 		# in barn
 
 Multiplicity proton 1.589000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1305,7 +1306,7 @@ Energy_fraction_recoils 0.034500
 #################################################################################################################################################
 
 Energy 18 			# in MeV 
-Cross_section 0.842500 		# in barn
+Cross_section 0.948397 		# in barn
 
 Multiplicity proton 1.618000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1447,7 +1448,7 @@ Energy_fraction_recoils 0.035000
 #################################################################################################################################################
 
 Energy 19 			# in MeV 
-Cross_section 0.841200 		# in barn
+Cross_section 0.946933 		# in barn
 
 Multiplicity proton 1.635000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1589,7 +1590,7 @@ Energy_fraction_recoils 0.035200
 #################################################################################################################################################
 
 Energy 20 			# in MeV 
-Cross_section 0.842900 		# in barn
+Cross_section 0.948847 		# in barn
 
 Multiplicity proton 1.644000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1731,7 +1732,7 @@ Energy_fraction_recoils 0.035100
 #################################################################################################################################################
 
 Energy 22 			# in MeV 
-Cross_section 0.857900 		# in barn
+Cross_section 0.965732 		# in barn
 
 Multiplicity proton 1.641000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -1873,7 +1874,7 @@ Energy_fraction_recoils 0.034800
 #################################################################################################################################################
 
 Energy 24 			# in MeV 
-Cross_section 0.873300 		# in barn
+Cross_section 0.983068 		# in barn
 
 Multiplicity proton 1.650000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2015,7 +2016,7 @@ Energy_fraction_recoils 0.034100
 #################################################################################################################################################
 
 Energy 26 			# in MeV 
-Cross_section 0.887000 		# in barn
+Cross_section 0.998490 		# in barn
 
 Multiplicity proton 1.684000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2157,7 +2158,7 @@ Energy_fraction_recoils 0.033500
 #################################################################################################################################################
 
 Energy 28 			# in MeV 
-Cross_section 0.890200 		# in barn
+Cross_section 1.002092 		# in barn
 
 Multiplicity proton 1.736000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2299,7 +2300,7 @@ Energy_fraction_recoils 0.032900
 #################################################################################################################################################
 
 Energy 30 			# in MeV 
-Cross_section 0.880000 		# in barn
+Cross_section 0.990610 		# in barn
 
 Multiplicity proton 1.785000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2441,7 +2442,7 @@ Energy_fraction_recoils 0.032200
 #################################################################################################################################################
 
 Energy 35 			# in MeV 
-Cross_section 0.845900 		# in barn
+Cross_section 0.952224 		# in barn
 
 Multiplicity proton 1.870000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2583,7 +2584,7 @@ Energy_fraction_recoils 0.030100
 #################################################################################################################################################
 
 Energy 40 			# in MeV 
-Cross_section 0.812000 		# in barn
+Cross_section 0.914063 		# in barn
 
 Multiplicity proton 1.924000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2725,7 +2726,7 @@ Energy_fraction_recoils 0.028400
 #################################################################################################################################################
 
 Energy 45 			# in MeV 
-Cross_section 0.782000 		# in barn
+Cross_section 0.880292 		# in barn
 
 Multiplicity proton 1.983000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -2867,7 +2868,7 @@ Energy_fraction_recoils 0.027200
 #################################################################################################################################################
 
 Energy 50 			# in MeV 
-Cross_section 0.755000 		# in barn
+Cross_section 0.849899 		# in barn
 
 Multiplicity proton 2.052000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3009,7 +3010,7 @@ Energy_fraction_recoils 0.026200
 #################################################################################################################################################
 
 Energy 55 			# in MeV 
-Cross_section 0.728000 		# in barn
+Cross_section 0.819505 		# in barn
 
 Multiplicity proton 2.128000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3151,7 +3152,7 @@ Energy_fraction_recoils 0.025400
 #################################################################################################################################################
 
 Energy 60 			# in MeV 
-Cross_section 0.706000 		# in barn
+Cross_section 0.794740 		# in barn
 
 Multiplicity proton 2.203000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3293,7 +3294,7 @@ Energy_fraction_recoils 0.024700
 #################################################################################################################################################
 
 Energy 65 			# in MeV 
-Cross_section 0.684700 		# in barn
+Cross_section 0.770762 		# in barn
 
 Multiplicity proton 2.289000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3435,7 +3436,7 @@ Energy_fraction_recoils 0.024200
 #################################################################################################################################################
 
 Energy 70 			# in MeV 
-Cross_section 0.664000 		# in barn
+Cross_section 0.747460 		# in barn
 
 Multiplicity proton 2.363000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3577,7 +3578,7 @@ Energy_fraction_recoils 0.023600
 #################################################################################################################################################
 
 Energy 75 			# in MeV 
-Cross_section 0.646100 		# in barn
+Cross_section 0.727310 		# in barn
 
 Multiplicity proton 2.432000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3719,7 +3720,7 @@ Energy_fraction_recoils 0.023100
 #################################################################################################################################################
 
 Energy 80 			# in MeV 
-Cross_section 0.631000 		# in barn
+Cross_section 0.710313 		# in barn
 
 Multiplicity proton 2.507000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -3861,7 +3862,7 @@ Energy_fraction_recoils 0.022500
 #################################################################################################################################################
 
 Energy 85 			# in MeV 
-Cross_section 0.617000 		# in barn
+Cross_section 0.694553 		# in barn
 
 Multiplicity proton 2.598000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4003,7 +4004,7 @@ Energy_fraction_recoils 0.021900
 #################################################################################################################################################
 
 Energy 90 			# in MeV 
-Cross_section 0.604100 		# in barn
+Cross_section 0.680031 		# in barn
 
 Multiplicity proton 2.667000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4145,7 +4146,7 @@ Energy_fraction_recoils 0.021400
 #################################################################################################################################################
 
 Energy 95 			# in MeV 
-Cross_section 0.592600 		# in barn
+Cross_section 0.667086 		# in barn
 
 Multiplicity proton 2.737000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4287,7 +4288,7 @@ Energy_fraction_recoils 0.020900
 #################################################################################################################################################
 
 Energy 100 			# in MeV 
-Cross_section 0.583000 		# in barn
+Cross_section 0.656279 		# in barn
 
 Multiplicity proton 2.806000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4429,7 +4430,7 @@ Energy_fraction_recoils 0.020400
 #################################################################################################################################################
 
 Energy 110 			# in MeV 
-Cross_section 0.567900 		# in barn
+Cross_section 0.639281 		# in barn
 
 Multiplicity proton 2.949000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4571,7 +4572,7 @@ Energy_fraction_recoils 0.019500
 #################################################################################################################################################
 
 Energy 120 			# in MeV 
-Cross_section 0.557000 		# in barn
+Cross_section 0.627011 		# in barn
 
 Multiplicity proton 3.066000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4713,7 +4714,7 @@ Energy_fraction_recoils 0.018600
 #################################################################################################################################################
 
 Energy 130 			# in MeV 
-Cross_section 0.548600 		# in barn
+Cross_section 0.617555 		# in barn
 
 Multiplicity proton 3.186000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4855,7 +4856,7 @@ Energy_fraction_recoils 0.017800
 #################################################################################################################################################
 
 Energy 140 			# in MeV 
-Cross_section 0.542000 		# in barn
+Cross_section 0.610126 		# in barn
 
 Multiplicity proton 3.293000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -4997,7 +4998,7 @@ Energy_fraction_recoils 0.017500
 #################################################################################################################################################
 
 Energy 150 			# in MeV 
-Cross_section 0.537200 		# in barn
+Cross_section 0.604722 		# in barn
 
 Multiplicity proton 3.388000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -5139,7 +5140,7 @@ Energy_fraction_recoils 0.017200
 #################################################################################################################################################
 
 Energy 160 			# in MeV 
-Cross_section 0.533000 		# in barn
+Cross_section 0.599995 		# in barn
 
 Multiplicity proton 3.450000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -5281,7 +5282,7 @@ Energy_fraction_recoils 0.016900
 #################################################################################################################################################
 
 Energy 180 			# in MeV 
-Cross_section 0.527000 		# in barn
+Cross_section 0.593240 		# in barn
 
 Multiplicity proton 3.605000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -5423,7 +5424,7 @@ Energy_fraction_recoils 0.016000
 #################################################################################################################################################
 
 Energy 200 			# in MeV 
-Cross_section 0.529000 		# in barn
+Cross_section 0.595492 		# in barn
 
 Multiplicity proton 3.741000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -5565,7 +5566,7 @@ Energy_fraction_recoils 0.014900
 #################################################################################################################################################
 
 Energy 220 			# in MeV 
-Cross_section 0.532500 		# in barn
+Cross_section 0.599432 		# in barn
 
 Multiplicity proton 3.814000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 
@@ -5707,7 +5708,7 @@ Energy_fraction_recoils 0.013900
 #################################################################################################################################################
 
 Energy 250 			# in MeV 
-Cross_section 0.535200 		# in barn
+Cross_section 0.602471 		# in barn
 
 Multiplicity proton 3.931000
 Differential_cross_section proton 41 	 # Secondary particule & Nbr of rows (Energies) 

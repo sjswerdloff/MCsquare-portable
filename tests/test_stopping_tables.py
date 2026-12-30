@@ -36,8 +36,6 @@ ELEMENTS = {
 # Compounds with a published mean excitation energy of their own: Z/A, and that energy in eV (water: ICRU 90, boron carbide: NIST).
 # Water matters most, and boron carbide's file lists only carbon, a stand-in for its nuclear data.
 COMPOUNDS = {"Water": (10 / 18.015, 78.0), "Boron_Carbide": ((4 * 5 + 6) / (4 * 10.811 + 12.011), 84.7)}
-# Ti-6Al-4V's file gives its titanium iron's label (issue #170). Its stopping power is that of titanium. Remove with #170.
-RELABELLED = {("Ti-6Al-4V", "9"): "titanium", ("Ti-6Al-4V", "10"): "iron"}
 
 Table = dict[float, float]
 
@@ -109,7 +107,7 @@ class Materials:
         found = re.findall(r"(?m)^Mixture_Component\s+(\d+)\s+\S+\s+([\d.]+)", self.properties[name])
         parts: dict[str, float] = {}
         for label, percent in found:
-            element = RELABELLED.get((name, label), self.labels[label])
+            element = self.labels[label]
             parts[element] = parts.get(element, 0.0) + float(percent) / 100
         if found and abs(sum(parts.values()) - 1) > 0.005:
             raise ValueError(f"{name}: its parts add up to {sum(parts.values()):.4f}")

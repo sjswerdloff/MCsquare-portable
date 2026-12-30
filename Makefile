@@ -182,6 +182,11 @@ test_prompt_gamma : tests/test_prompt_gamma.c $(TEST_SRC)
 	$(TEST_CC) -Isrc tests/test_prompt_gamma.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_prompt_gamma_bin
 	./test_prompt_gamma_bin
 
+# Regression test for issue #170: titanium's nuclear data, and labels of a mixture's components. Address sanitizer too.
+test_mixture_components : tests/test_mixture_components.c $(TEST_SRC)
+	$(TEST_CC) -Isrc tests/test_mixture_components.c $(TEST_SRC) $(TEST_FLAGS) -fsanitize=address -o test_mixture_components_bin
+	./test_mixture_components_bin
+
 
 # The fixed-aperture absorber and its plan tags.
 test_aperture : tests/test_aperture.c $(TEST_SRC)

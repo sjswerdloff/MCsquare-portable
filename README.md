@@ -122,7 +122,7 @@ libomp on macOS:
 ```
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options test_secondary_protons_off test_fippel test_nuclear_range test_copper_elastic \
-     test_prompt_gamma
+     test_prompt_gamma test_mixture_components
 tests/test_long_output_path.sh ./MCsquare_portable
 python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
@@ -169,6 +169,11 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   out itself, so it was subtracted twice: right up to about 40 MeV, 8 to 11% too low at 200 MeV, and the beam went too
   deep behind them. The tables are now Geant4's total stopping power. See `validation/stopping_power/REPORT.md`.
   Phosphorus had an electron density 17% too low, which matters only where phosphorus is used on its own.
+- **Titanium in Ti-6Al-4V** (`make test_mixture_components`). A wrong label gave the alloy's titanium iron's nuclear data, and
+  titanium's own were calcium's, unscaled (ICRU 63 has no titanium). The label is corrected and the cross sections are
+  scaled by A^(2/3). The engine now warns when the label and the name of a mixture's component disagree. The effect on
+  dose is below 1% at 200 MeV; scatter behind the alloy stays 16% below TOPAS 20 to 50 mm from the axis. See
+  `validation/titanium/REPORT.md`.
 - **Energy of prompt gammas** (`make test_prompt_gamma`; only with `Score_PromptGammas True`, the dose is not affected).
   A gamma in the first row of its table got its energy from memory before the table, and all others came out half a row
   too low (0.125 to 1 MeV, more at higher proton energies), because upstream reads the rows as the upper edges of their

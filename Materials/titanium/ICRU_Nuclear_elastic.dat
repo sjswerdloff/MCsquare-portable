@@ -1,5 +1,6 @@
+# Titanium is not in ICRU 63: calcium's data, every Cross_section x 1.1257 (validation/titanium/scale_from_calcium.py)
 Energy 4 			# in MeV 
-Cross_section 426.324300 	# in barn
+Cross_section 479.910443 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 9390.000000
@@ -41,7 +42,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 5 			# in MeV 
-Cross_section 272.935300 	# in barn
+Cross_section 307.241461 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 6020.000000
@@ -83,7 +84,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 6 			# in MeV 
-Cross_section 189.897000 	# in barn
+Cross_section 213.765796 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 4210.000000
@@ -125,7 +126,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 7 			# in MeV 
-Cross_section 139.642200 	# in barn
+Cross_section 157.194300 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 3120.000000
@@ -167,7 +168,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 8 			# in MeV 
-Cross_section 106.709800 	# in barn
+Cross_section 120.122516 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2400.000000
@@ -209,7 +210,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 9 			# in MeV 
-Cross_section 83.884280 	# in barn
+Cross_section 94.427979 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 1900.000000
@@ -251,7 +252,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 10 			# in MeV 
-Cross_section 67.410070 	# in barn
+Cross_section 75.883070 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 1540.000000
@@ -293,7 +294,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 11 			# in MeV 
-Cross_section 55.146360 	# in barn
+Cross_section 62.077892 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 1270.000000
@@ -335,7 +336,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 12 			# in MeV 
-Cross_section 45.794860 	# in barn
+Cross_section 51.550971 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 1060.000000
@@ -377,7 +378,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 13 			# in MeV 
-Cross_section 38.521730 	# in barn
+Cross_section 43.363656 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 894.000000
@@ -419,7 +420,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 14 			# in MeV 
-Cross_section 32.778150 	# in barn
+Cross_section 36.898146 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 763.000000
@@ -461,7 +462,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 15 			# in MeV 
-Cross_section 28.179330 	# in barn
+Cross_section 31.721285 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 656.000000
@@ -503,7 +504,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 16 			# in MeV 
-Cross_section 24.447180 	# in barn
+Cross_section 27.520029 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 570.000000
@@ -545,7 +546,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 17 			# in MeV 
-Cross_section 21.382380 	# in barn
+Cross_section 24.070004 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 498.000000
@@ -587,7 +588,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 18 			# in MeV 
-Cross_section 18.837370 	# in barn
+Cross_section 21.205103 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 438.000000
@@ -629,7 +630,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 19 			# in MeV 
-Cross_section 16.705430 	# in barn
+Cross_section 18.805192 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 387.000000
@@ -671,7 +672,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 20 			# in MeV 
-Cross_section 15.016430 	# in barn
+Cross_section 16.903896 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 345.000000
@@ -713,7 +714,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 22 			# in MeV 
-Cross_section 12.175120 	# in barn
+Cross_section 13.705452 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 276.000000
@@ -755,7 +756,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 24 			# in MeV 
-Cross_section 10.069120 	# in barn
+Cross_section 11.334742 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 225.000000
@@ -797,7 +798,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 26 			# in MeV 
-Cross_section 8.471643 	# in barn
+Cross_section 9.536472 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 186.000000
@@ -839,7 +840,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 28 			# in MeV 
-Cross_section 7.231618 	# in barn
+Cross_section 8.140585 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 155.000000
@@ -881,7 +882,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 30 			# in MeV 
-Cross_section 6.250891 	# in barn
+Cross_section 7.036587 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 131.000000
@@ -923,7 +924,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 35 			# in MeV 
-Cross_section 4.542600 	# in barn
+Cross_section 5.113575 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 88.900000
@@ -965,7 +966,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 40 			# in MeV 
-Cross_section 3.471338 	# in barn
+Cross_section 3.907662 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 63.000000
@@ -1007,7 +1008,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 45 			# in MeV 
-Cross_section 2.751627 	# in barn
+Cross_section 3.097488 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 46.100000
@@ -1049,7 +1050,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 50 			# in MeV 
-Cross_section 2.241665 	# in barn
+Cross_section 2.523427 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 34.800000
@@ -1091,7 +1092,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 55 			# in MeV 
-Cross_section 1.863906 	# in barn
+Cross_section 2.098187 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 26.900000
@@ -1133,7 +1134,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 60 			# in MeV 
-Cross_section 1.574905 	# in barn
+Cross_section 1.772860 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 21.200000
@@ -1175,7 +1176,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 65 			# in MeV 
-Cross_section 1.348015 	# in barn
+Cross_section 1.517452 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 17.100000
@@ -1217,7 +1218,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 70 			# in MeV 
-Cross_section 1.160181 	# in barn
+Cross_section 1.306008 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 13.000000
@@ -1259,7 +1260,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 75 			# in MeV 
-Cross_section 1.014291 	# in barn
+Cross_section 1.141781 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 10.600000
@@ -1301,7 +1302,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 80 			# in MeV 
-Cross_section 0.893889 	# in barn
+Cross_section 1.006245 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 8.830000
@@ -1343,7 +1344,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 85 			# in MeV 
-Cross_section 0.793354 	# in barn
+Cross_section 0.893073 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 7.450000
@@ -1385,7 +1386,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 90 			# in MeV 
-Cross_section 0.708378 	# in barn
+Cross_section 0.797416 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 6.370000
@@ -1427,7 +1428,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 95 			# in MeV 
-Cross_section 0.635825 	# in barn
+Cross_section 0.715744 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 5.520000
@@ -1469,7 +1470,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 100 			# in MeV 
-Cross_section 0.573427 	# in barn
+Cross_section 0.645503 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 4.850000
@@ -1511,7 +1512,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 110 			# in MeV 
-Cross_section 0.472313 	# in barn
+Cross_section 0.531680 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 3.880000
@@ -1553,7 +1554,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 120 			# in MeV 
-Cross_section 0.395073 	# in barn
+Cross_section 0.444731 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 3.260000
@@ -1595,7 +1596,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 130 			# in MeV 
-Cross_section 0.335219 	# in barn
+Cross_section 0.377354 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.860000
@@ -1637,7 +1638,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 140 			# in MeV 
-Cross_section 0.288810 	# in barn
+Cross_section 0.325112 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.610000
@@ -1679,7 +1680,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 150 			# in MeV 
-Cross_section 0.252727 	# in barn
+Cross_section 0.284493 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.470000
@@ -1721,7 +1722,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 160 			# in MeV 
-Cross_section 0.225113 	# in barn
+Cross_section 0.253408 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.400000
@@ -1763,7 +1764,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 180 			# in MeV 
-Cross_section 0.189371 	# in barn
+Cross_section 0.213174 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.440000
@@ -1805,7 +1806,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 200 			# in MeV 
-Cross_section 0.173011 	# in barn
+Cross_section 0.194757 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 2.660000
@@ -1847,7 +1848,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 220 			# in MeV 
-Cross_section 0.170196 	# in barn
+Cross_section 0.191589 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 3.030000
@@ -1889,7 +1890,7 @@ Differential_cross_section 	# in deg and b/sr
 
 
 Energy 250 			# in MeV 
-Cross_section 0.182084 	# in barn
+Cross_section 0.204971 	# in barn
 
 Differential_cross_section 	# in deg and b/sr
 5 3.820000

@@ -22,6 +22,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 Materials *Init_materials(unsigned int *Nbr_Materials, unsigned int *Max_Components, DATA_config *config);
 Materials *List_materials(unsigned int *Nbr_Materials, DATA_config *config);
+int Check_Mixture_Component(int label, const char *name, const Materials *material, unsigned int Nbr_Materials, const char *file_name);
 void Free_Materials_DATA(Materials *material, unsigned int Nbr_Materials);
 
 #endif
