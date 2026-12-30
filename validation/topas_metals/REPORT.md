@@ -6,6 +6,19 @@ The plan, [`PLAN.md`](PLAN.md), was committed (`f233f60`) before any result was 
 named beside it. ± is a standard error. Nothing in the engine was changed.
 MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
 
+**Update, 31 December 2026: the engine figures for copper below are out of date.** Copper's listed cross section was about 4 times
+too high (section A found it) and has been corrected (#241). The slab case was run again on main `0ef3310`, 4 seeds, against the
+same TOPAS runs. Ring, 20 to 50 mm from the axis, MeV per primary; brass as copper and lead, as in TOPAS:
+
+| Arm | Ring | Against Binary cascade |
+|---|---|---|
+| Old copper, control (section 1 of "Three things" gave 1.0% above) | 11.906 ± 0.015 | +0.9% |
+| Corrected copper, line | 8.649 ± 0.007 | -26.7% |
+
+So the agreement of "line" in A came from two errors that cancelled. What is missing is probably single Coulomb scattering at wide
+angles (#183): at 150 MeV Geant4 has 0.258 barn of it beyond 5 degrees, beside 0.491 of nuclear elastic scattering, and the engine has
+none. That is inferred, not tested. With main's own brass, which has zinc, line gives 8.442 ± 0.012 and hold 9.197 ± 0.007. More on #165.
+
 ## The answers
 
 **A. Copper: keep the straight line, not the held value. Neither is right.**
