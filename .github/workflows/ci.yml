@@ -68,7 +68,7 @@ jobs:
           python3 tests/test_let_phases.py run ./MCsquare_portable
           python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_portable
 
-      - name: Nuclear cross sections at the ends of the energy range, none for deuterons and alphas (issues #154, #146)
+      - name: Nuclear cross sections at the ends of the energy range (issue #154)
         run: make test_nuclear_range
 
       - name: Smoke test (1000 primaries)
