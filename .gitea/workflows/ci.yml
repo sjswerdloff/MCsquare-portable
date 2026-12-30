@@ -54,6 +54,14 @@ jobs:
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
 
+      # The sanitizer build is not what users run. Ubuntu's gcc adds checks to optimised builds that change what undefined C does.
+      - name: The engine as users build it (issue 235)
+        run: |
+          make MCsquare_portable
+          python3 tests/test_output_files.py ./MCsquare_portable
+          python3 tests/test_beamlet_fractions.py ./MCsquare_portable
+          python3 tests/test_damaged_data.py ./MCsquare_portable
+
   build-and-test:
     name: Build & Test (macOS ARM64)
     runs-on: macos-latest
