@@ -177,6 +177,9 @@ jobs:
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
+      - name: Several threads simulate exactly the number of primaries asked for (issue 145)
+        run: python3 tests/test_number_of_primaries.py ./MCsquare_arm64
+
       - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
         run: python3 tests/test_let_weight.py run ./MCsquare_arm64 20000 "$(mktemp -d)/case"
 

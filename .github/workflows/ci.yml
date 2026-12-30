@@ -125,6 +125,9 @@ jobs:
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
+      - name: Several threads simulate exactly the number of primaries asked for (issue 145)
+        run: python3 tests/test_number_of_primaries.py ./MCsquare_portable
+
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
 

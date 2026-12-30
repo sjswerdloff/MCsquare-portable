@@ -133,6 +133,7 @@ python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
+python3 tests/test_number_of_primaries.py ./MCsquare_portable
 python3 tests/test_let_weight.py run ./MCsquare_portable
 ```
 
@@ -241,6 +242,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
   made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D
   mode. Structures without an override are used as before.
+- **Number of primaries** (`tests/test_number_of_primaries.py`). With several threads the engine could simulate a few groups of
+  primaries more than asked: up to 240 instead of 160 in the test. The dose was divided by the number really simulated, so
+  it was right. The number is now exact: the one asked for, rounded up to whole groups in each batch.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its
