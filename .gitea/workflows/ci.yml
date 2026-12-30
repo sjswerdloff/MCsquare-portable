@@ -51,6 +51,9 @@ jobs:
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
             test_mixture_components test_aperture test_engine_memory
 
+      - name: The engine's other modes with the sanitizers and the leak report (issue 191)
+        run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
+
   build-and-test:
     name: Build & Test (macOS ARM64)
     runs-on: macos-latest
