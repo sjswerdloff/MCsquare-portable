@@ -305,10 +305,26 @@ void Scenarios_selection_random(DATA_config *config, Materials *material, DATA_C
 void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, DATA_CT **CT_phases, plan_parameters *plan, machine_parameters *machine, DATA_4D_Fields *Fields){
 
   int a,f;
-  int tmp_current_phase, tmp_num_phases;
-  VAR_DATA *tmp_field_ptr;
+  int first_phase = 0;
+  const int total_phases = config->Num_4DCT_phases;
+  VAR_DATA *tmp_field_ptr = NULL;
 
   strcpy(config->output_beams_suffix, "");
+
+  // Without 4D accumulation, a random scenario simulates only the phase drawn for it (ITV like). Scenarios_selection_random
+  // draws it; the other selections draw none and simulate every phase (issues #162 and #164).
+  // The drawn phase is presented as the only one, and accumulated alone so that it is deformed to the reference phase.
+  const int one_phase = (config->Robustness_Mode == 1 && config->Scenario_selection == 1 && config->Current_scenario_type == Uncertainty
+                         && config->Simu_4D_Mode == 1 && config->Dose_4D_Accumulation == 0);
+  if(one_phase){
+    first_phase = config->Current_4D_phase;
+    CT_phases = &CT_phases[first_phase];
+    tmp_field_ptr = Fields->Phase2Ref[0];
+    Fields->Phase2Ref[0] = Fields->Phase2Ref[first_phase];
+    config->Num_4DCT_phases = 1;
+    config->Current_4D_phase = 0;
+    config->Dose_4D_Accumulation = 1;
+  }
 
   if(config->Beamlet_Mode == 1 && config->Beamlet_Parallelization == 1){	// Beamlet mode
     if(config->Simu_4D_Mode == 0) Run_simulation_beamlet(config, material, &ct, plan, machine, Fields);
@@ -344,9 +360,9 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
           else{ 	// 4D mode
             for(a=0; a <config->Num_4DCT_phases; a++){
               if(config->Current_scenario_type == Nominal)
-                printf("\nRobustness simulation (Nominal - Beamlet %d/%d - phase %d/%d) \n", current_spot, config->TotalNbrSpots, a+1, config->Num_4DCT_phases);
+                printf("\nRobustness simulation (Nominal - Beamlet %d/%d - phase %d/%d) \n", current_spot, config->TotalNbrSpots, first_phase+a+1, total_phases);
               else if(config->Current_scenario_type == Uncertainty)
-                printf("\nRobustness simulation (scenario %d/%d - Beamlet %d/%d - phase %d/%d) \n", config->Current_scenario, config->TotalNumScenarios, current_spot, config->TotalNbrSpots, a+1, config->Num_4DCT_phases);
+                printf("\nRobustness simulation (scenario %d/%d - Beamlet %d/%d - phase %d/%d) \n", config->Current_scenario, config->TotalNumScenarios, current_spot, config->TotalNbrSpots, first_phase+a+1, total_phases);
               else
                 printf("\nBeamlet %d / %d  (phase %d) \n", current_spot, config->TotalNbrSpots, a+1);
 
@@ -390,28 +406,11 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
         Run_simulation(config, material, ct, plan, machine, Fields);
       }
       
-      else if(config->Robustness_Mode == 1 && config->Current_scenario_type != Nominal && config->Dose_4D_Accumulation == 0){ // 4D robustness test without phase accumulation (ITV like)
-        if(config->Current_scenario_type == Nominal) printf("\nRobustness simulation (Nominal)\n");
-        else if(config->Current_scenario_type == Uncertainty) printf("\nRobustness simulation (scenario %d/%d - fraction %d/%d)\n", config->Current_scenario, config->TotalNumScenarios, config->Current_fraction, plan->NumberOfFractions);
+      else if(one_phase){ // 4D robustness test without phase accumulation (ITV like)
+        printf("\nRobustness simulation (scenario %d/%d - fraction %d/%d)\n", config->Current_scenario, config->TotalNumScenarios, config->Current_fraction, plan->NumberOfFractions);
         
-        // force accumulation of 1 single phase to enable deformation to reference phase
-        config->Dose_4D_Accumulation = 1;
-        tmp_current_phase = config->Current_4D_phase;
-        config->Current_4D_phase = 0;
-        tmp_num_phases = config->Num_4DCT_phases;
-        config->Num_4DCT_phases = 1;
-        tmp_field_ptr = Fields->Phase2Ref[0];
-        Fields->Phase2Ref[0] = Fields->Phase2Ref[tmp_current_phase];
-        
-        Run_simulation(config, material, CT_phases[tmp_current_phase], plan, machine, Fields);
-        
-        // restore initial config
-        config->Dose_4D_Accumulation = 0;
-        config->Current_4D_phase = tmp_current_phase;
-        config->Num_4DCT_phases = tmp_num_phases;
-        Fields->Phase2Ref[0] = tmp_field_ptr;
-        
-        
+        Run_simulation(config, material, CT_phases[0], plan, machine, Fields);
+
       } // 4D mode condition
       
       else{ 	// regular 4D mode
@@ -441,6 +440,13 @@ void Scenario_simulation(DATA_config *config, Materials *material, DATA_CT *ct, 
 
     if(config->Export_Beam_dose == 1) plan = full_plan;
   } 	  // beamlet mode condition
+
+  if(one_phase){	// restore the configuration: the next fraction uses the same phase
+    config->Dose_4D_Accumulation = 0;
+    config->Current_4D_phase = first_phase;
+    config->Num_4DCT_phases = total_phases;
+    Fields->Phase2Ref[0] = tmp_field_ptr;
+  }
 } 	  // end function
 
 

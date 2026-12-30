@@ -74,6 +74,9 @@ jobs:
       - name: Beamlets and beams that cannot be summed over fractions are refused (issue 150)
         run: python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 
+      - name: The breathing phases of robustness scenarios (issues 162 and 164)
+        run: python3 tests/test_scenario_phases.py ./MCsquare_portable
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
