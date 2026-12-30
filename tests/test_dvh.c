@@ -65,18 +65,18 @@ int main(void){
   bins = read_dvh(path, &first, &last);
   check(bins == 4096 && fabs(last - 50) < 1e-4, "a dose that no int can hold is in the last bin");
 
+  check(Count_output_failures() == 0, "none of these is a failure");
   VAR_SCORING undefined[2][4] = {{1, NAN, 1, 1}, {1, 1, -5, 1}};
   const char *names[2] = {"a dose that is not a number: no curve", "a negative dose: no curve"};
   for(i=0; i<2; i++){
     compute_DVH(Four, 4, undefined[i], 1, path);
-    check(read_dvh(path, &first, &last) == 0, names[i]);
+    check(read_dvh(path, &first, &last) == 0 && Count_output_failures() == i+1, names[i]);
   }
 
-  check(Check_output_files() == 0, "no output file has failed so far");
   FILE *file = Open_output_file(path, "r");
   int c = file == NULL ? 0 : fputc('x', file);
   check(file != NULL && c == EOF && Close_output_file(file, path) == -1, "a failed write is reported when the file is closed");
-  check(Check_output_files() == 1, "and the run then ends with an error");
+  check(Count_output_failures() == 3 && Check_output_files() == 1, "and the run then ends with an error");
 
   printf(Failed ? "FAILED\n" : "PASS: DVH counts\n");
   return Failed;

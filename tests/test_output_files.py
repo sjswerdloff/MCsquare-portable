@@ -56,6 +56,7 @@ class Case:
     check: Callable[[str], list[str]] | None = None
     plan: str = "plan.txt"
     structure: str = "box"
+    also_named: str = ""  # another file that an error must name
     full_after: str = ""  # `full` is one byte less than the merged dose of this case, which runs before
 
 
@@ -67,6 +68,22 @@ def size_is(name: str, size: int) -> Callable[[str], list[str]]:
         return [] if got == size else [f"{name} has {got} bytes, expected {size}: the case tests nothing"]
 
     return check
+
+
+def no_header(name: str, size: int) -> Callable[[str], list[str]]:
+    """The data were cut short at `size`, and no new header says that they are there."""
+
+    def check(out: str) -> list[str]:
+        header = name.replace(".raw", ".mhd")
+        return size_is(name, size)(out) + ([f"{header} was written"] if os.path.exists(os.path.join(out, header)) else [])
+
+    return check
+
+
+def not_merged(out: str) -> list[str]:
+    """There is no merged dose, and the beamlets are still there."""
+    there = [f for f in ("Sparse_Dose.txt", "Sparse_Dose.bin") if os.path.exists(os.path.join(out, f))]
+    return beamlets_kept(out) + ([f"merged although a beamlet is missing: {there}"] if there else [])
 
 
 def beamlet_files(out: str) -> list[str]:
@@ -101,8 +118,8 @@ def cases() -> dict[str, Case]:
     tests["blocked: Robustness_scenarios.txt"] = Case("Robustness_scenarios.txt", ONLY_DOSE + SCENARIOS, there=["Dose_Nominal.raw"])
     tests["blocked: the dose of one scenario"] = Case("Dose_Nominal.raw", ONLY_DOSE + SCENARIOS, there=["Robustness_scenarios.txt"])
 
-    tests["full: Dose.raw"] = Case("Dose.raw", ONLY_DOSE, RAW - 100, check=size_is("Dose.raw", RAW - 100))
-    tests["full: Dose.raw, last byte"] = Case("Dose.raw", ONLY_DOSE, RAW - 1, check=size_is("Dose.raw", RAW - 1))
+    tests["full: Dose.raw"] = Case("Dose.raw", ONLY_DOSE, RAW - 100, check=no_header("Dose.raw", RAW - 100))
+    tests["full: Dose.raw, last byte"] = Case("Dose.raw", ONLY_DOSE, RAW - 1, check=no_header("Dose.raw", RAW - 1))
     tests["full: just enough (control)"] = Case("", ONLY_DOSE, RAW, there=["Dose.raw", "Dose.mhd"])
     tests["full: Dose.dat"] = Case("Dose.dat", ["Dose_ASCII_Output True"], 20000, check=size_is("Dose.dat", 20000))
     tests["full: DVH_box.txt"] = Case("DVH_box.txt", ["Compute_DVH True"], 20000, check=size_is("DVH_box.txt", 20000))
@@ -124,6 +141,10 @@ def cases() -> dict[str, Case]:
     tests["beamlets: merged (control)"] = beamlets("", "Dose", merged("Sparse_Dose"))
     tests["beamlets, blocked: Sparse_Dose.bin"] = beamlets("Sparse_Dose.bin", "Dose", beamlets_kept)
     tests["beamlets, blocked: Sparse_Dose.txt"] = beamlets("Sparse_Dose.txt", "Dose")
+    # One beamlet can't be written. Merged without it, or cut short, the file looks whole and its doses are wrong.
+    first = beamlets("tmp/Beamlet_1/Sparse_Dose.txt", "Dose", not_merged)
+    first.also_named = "Sparse_Dose.txt"
+    tests["beamlets, blocked: the first beamlet"] = first
     # Each beamlet fits, and the two together don't. This never ended.
     tests["beamlets, full: Sparse_Dose.bin"] = beamlets("Sparse_Dose.bin", "Dose", beamlets_kept, BEAMLETS_FULL)
     # One byte is missing. It is still in memory when the last beamlet is copied, and must be on the disk before that is deleted.
@@ -178,6 +199,8 @@ def run(binary: str, root: str, name: str, test: Case) -> list[str]:
         faults.append(f"exit code {r.returncode}, expected {int(bool(test.bad))}")
     if test.bad and not any("unable to write" in line and f"/{test.bad}\"" in line for line in text.splitlines()):
         faults.append(f"no error names {test.bad}")
+    if test.also_named and f'/out/{test.also_named}"' not in text:
+        faults.append(f"no error names {test.also_named} in the output folder")
     if (LAST in text) != bool(test.bad):
         faults.append("the last line does not say that a file failed" if test.bad else "a file failed")
     if ("MC computation time" in text) != test.simulated:

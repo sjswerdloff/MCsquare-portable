@@ -227,6 +227,14 @@ int Close_output_file(FILE *file, const char *path){
 }
 
 
+int Count_output_failures(void){
+  int Count;
+  #pragma omp atomic read
+  Count = Nbr_output_failures;
+  return Count;
+}
+
+
 // Returns 1, with a last message, if any output file of this run failed.
 int Check_output_files(void){
   if(Nbr_output_failures == 0) return 0;

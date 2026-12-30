@@ -42,6 +42,7 @@ int Append_file(FILE *fd_to, const char *from);
 FILE *Open_output_file(const char *path, const char *mode);
 int Close_output_file(FILE *file, const char *path);
 void Report_output_failure(const char *path, const char *reason);
+int Count_output_failures(void);
 int Check_output_files(void);
 void str_replace(char *search , char *replace , char *subject);
 

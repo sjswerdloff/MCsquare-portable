@@ -84,7 +84,7 @@ void compute_DVH(int *ListIndex, int ListSize, VAR_SCORING *Dose, VAR_SCORING Do
   FILE *file = Open_output_file(Output_file, "w");
   if(file == NULL) return;
   if(Undefined > 0){
-    printf("\n Error: the dose is negative or not a number in %d of the %d voxels of \"%s\": the DVH is not defined.\n\n", Undefined, ListSize, Output_file);
+    Report_output_failure(Output_file, "the dose of some voxels is negative or not a number, so the DVH is not defined");
     fprintf(file, "# not defined: the dose is negative or not a number in %d of %d voxels\n", Undefined, ListSize);
   }
   else{
