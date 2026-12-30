@@ -49,7 +49,8 @@ jobs:
           make -k test_transport test_remove_tmp test_material_labels test_angle test_beam_spot test_ion_mass test_energy_grid \
             test_finished_lane test_let_track_end test_let_options test_let_slow_ions test_let_accumulation \
             test_nuclear_range test_secondary_protons_off test_fippel test_copper_elastic test_prompt_gamma \
-            test_mixture_components test_nuclear_files_closed test_dvh test_aperture test_scoring_grid test_grid_faces test_engine_memory
+            test_mixture_components test_nuclear_files_closed test_dvh test_aperture test_scoring_grid test_grid_faces test_particle_buffers \
+            test_engine_memory
 
       - name: The engine's other modes with the sanitizers and the leak report (issue 191)
         run: tests/test_engine_memory_modes.sh ./test_engine_memory_bin
@@ -202,6 +203,9 @@ jobs:
 
       - name: The fixed aperture's geometry and plan tags
         run: make test_aperture
+
+      - name: The engine stops before it overruns a list of particles (issue 130)
+        run: make test_particle_buffers
 
       - name: The whole engine with the address sanitizer (issue 191)
         run: make test_engine_memory

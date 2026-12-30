@@ -216,12 +216,11 @@ static void Aperture_step(Hadron *hadron, Materials *material, Hadron_buffer *ha
     if(hadron->v_type[i] != Unknown && v_interaction_type[i] == 1) hadron->v_T[i] = hadron->v_T[i] - v_dE_hard[i];
   }
 
-  DATA_Scoring tmp;
   int previous_Nbr_hadrons;
   for(i=0; i<VLENGTH; i++){
     if(hadron->v_type[i] != Unknown && v_interaction_type[i] == 2){
       previous_Nbr_hadrons = *Nbr_hadrons;
-      Compute_Nuclear_interaction(i, hadron, material, v_material_label[i], hadron_list, Nbr_hadrons, &tmp, RNG_Stream, config);
+      Compute_Nuclear_interaction(i, hadron, material, v_material_label[i], hadron_list, Nbr_hadrons, NULL, RNG_Stream, config);
       if(hadron->v_type[i] == Unknown) hadron_list[Hadron_ID[i]].type = Unknown;
       for(j=previous_Nbr_hadrons; j<*Nbr_hadrons; j++){
         layer_data[j] = layer_data[Hadron_ID[i]];
@@ -328,10 +327,7 @@ int Simulate_Aperture(Hadron_buffer *hadron_list, ControlPoint_parameters **laye
     for(i=0; i<VLENGTH; i++) count += v_active[i];
     if(count == 0) break;
 
-    if(*Nbr_hadrons + APERTURE_SECONDARIES_PER_STEP * VLENGTH > capacity){
-      printf("\n Error: the aperture's secondaries would overrun the particle buffer (%d of %d)\n", *Nbr_hadrons, capacity);
-      exit(1);
-    }
+    Check_particle_buffer("the aperture's secondaries", *Nbr_hadrons, SECONDARIES_PER_STEP * VLENGTH, capacity);
 
     Aperture_step(&hadron, material, hadron_list, layer_data, field_data, Hadron_ID, Nbr_hadrons, v_zd, v_zu, config, machine, RNG_Stream);
   }
