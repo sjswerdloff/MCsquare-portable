@@ -92,7 +92,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
       // Init particle stacks
       Hadron hadron;
       Init_particles(&hadron);
-      Hadron_buffer HadronToSimulate[150];
+      Hadron_buffer HadronToSimulate[HADRON_BUFFER_CAPACITY];
       int Nbr_HadronToSimulate = 0;
 
       // variables
@@ -131,6 +131,7 @@ void Run_simulation_beamlet(DATA_config *config, Materials *material, DATA_CT **
 	  }
         }
 
+        Check_particle_buffer("the patient's secondaries", Nbr_HadronToSimulate, SECONDARIES_PER_STEP * VLENGTH, HADRON_BUFFER_CAPACITY);
         hadron_step(&hadron, &Tot_scoring, material, ct, HadronToSimulate, &Nbr_HadronToSimulate, RNDstream, config);
       }
 

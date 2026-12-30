@@ -25,9 +25,6 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 // cm: once a particle is closer than this to a wall or a face, its step carries it across.
 #define APERTURE_CROSSING 1e-4
 
-// Secondaries one transport step can add per lane: an elastic proton, or an inelastic proton, deuteron and alpha.
-#define APERTURE_SECONDARIES_PER_STEP 3
-
 int Point_in_aperture_at(double x, double y, double z, const aperture_parameters *a, const machine_parameters *mac);
 double Aperture_wall_safety(double x, double y, double z, const aperture_parameters *a, const machine_parameters *mac);
 int Simulate_Aperture(Hadron_buffer *hadron_list, ControlPoint_parameters **layer_data, field_parameters **field_data, int *Nbr_hadrons, int capacity, DATA_config *config, machine_parameters *machine, Materials *material, VSLStreamStatePtr RNG_Stream);
