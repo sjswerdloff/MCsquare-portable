@@ -131,6 +131,9 @@ jobs:
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py
 
+      - name: Elastic cross sections fit their angular tables (issues 177 and 241)
+        run: python3 tests/test_elastic_tables.py
+
       - name: Several threads simulate exactly the number of primaries asked for (issue 145)
         run: python3 tests/test_number_of_primaries.py ./MCsquare_portable
 

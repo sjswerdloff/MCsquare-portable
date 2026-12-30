@@ -744,7 +744,7 @@ int Nuclear_energy_row(VAR_COMPUTE Energy, VAR_DATA *Energy_List, int Nbr_Energy
 // must agree.
 // Above the element's last energy there are no data. That happens for copper only, whose table ends at 150 MeV while
 // interactions go on to 250 MeV. The value there is the straight line through the last two points, as the table has
-// always had it, but never below zero: for copper the line reaches zero at 209.5 MeV. This is an approximation, not
+// always had it, but never below zero: for copper the line reaches zero at 223.7 MeV. This is an approximation, not
 // data (validation/copper_elastic/REPORT.md).
 VAR_COMPUTE Nuclear_elastic_cross_section(Materials *element, VAR_COMPUTE Energy){
   int index = Nuclear_energy_row(Energy, element->Elastic_Energy_List, element->Nbr_Elastic_Energy);
