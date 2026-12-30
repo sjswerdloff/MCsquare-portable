@@ -15,7 +15,7 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 DATA_config_dictionary *Init_Config(DATA_config *config){
 
-  unsigned int Num_Config_Tags = 77;
+  unsigned int Num_Config_Tags = 78;
 
   DATA_config_dictionary *config_dictionary = (DATA_config_dictionary*) malloc(Num_Config_Tags * sizeof(DATA_config_dictionary));
 
@@ -96,6 +96,7 @@ DATA_config_dictionary *Init_Config(DATA_config *config){
   Add_uint_Config_element("Max_Simulation_time", &config_dictionary[74], &config->Max_Simulation_time, 1, 0, 0, UINT_MAX);
   Add_bool_Config_element("LET_In_Water", &config_dictionary[75], &config->LET_In_Water, 1, 0);
   Add_bool_Config_element("LET_Protons_Only", &config_dictionary[76], &config->LET_Protons_Only, 1, 0);
+  Add_bool_Config_element("LET_Weight_MHD_Output", &config_dictionary[77], &config->LET_Weight_MHD_Output, 1, 0);
 
 
   return config_dictionary;
@@ -585,7 +586,8 @@ int Parse_Config(DATA_config *config, char *file_name){
   config->Water_Material_ID = 17;
   config->Current_Breathing_amplitude = 1.0;
 
-  if(config->LET_ASCII_Output == 1 || config->LET_MHD_Output == 1 || config->LET_Sparse_Output == 1) config->Score_LET = 1;
+  // LET_Weight_MHD_Output on its own also turns the LET scoring on: the weight is the LET's denominator.
+  if(config->LET_ASCII_Output == 1 || config->LET_MHD_Output == 1 || config->LET_Sparse_Output == 1 || config->LET_Weight_MHD_Output == 1) config->Score_LET = 1;
   else config->Score_LET = 0;
 
   if(Check_LET_Config(config) != 0) return 1;
@@ -605,6 +607,23 @@ int Parse_Config(DATA_config *config, char *file_name){
 int Check_LET_Config(DATA_config *config){
 
   if(config->Score_LET == 0) return 0;
+
+  // LET_Weight_MHD_Output writes the denominator of one run. Where several runs are summed before the results are
+  // written, or in beamlet mode, it is not implemented: refused here, before anything is simulated.
+  if(config->LET_Weight_MHD_Output == 1){
+    if(config->Simu_4D_Mode == 1 && config->Dose_4D_Accumulation == 1){
+      printf("\n Error: LET_Weight_MHD_Output is not available with 4D_Dose_Accumulation: the weight of accumulated phases is not implemented.\n\n");
+      return 1;
+    }
+    if(config->Robustness_Mode == 1 && config->Scenario_selection == 1){
+      printf("\n Error: LET_Weight_MHD_Output is not available with Robustness_Mode and Scenario_selection Random: the weight of accumulated fractions is not implemented.\n\n");
+      return 1;
+    }
+    if(config->Beamlet_Mode == 1){
+      printf("\n Error: LET_Weight_MHD_Output is not available with Beamlet_Mode.\n\n");
+      return 1;
+    }
+  }
 
   if(config->LET_Calculation_Method == 0){
     printf("\n Warning: LET_Calculation_Method DepositedEnergy depends on the step length and is biased high before the Bragg peak (validation/let/REPORT.md). Use StopPow.\n\n");
@@ -687,7 +706,8 @@ printf("Dose_MHD_Output = %u \n", config->Dose_MHD_Output);
 printf("Dose_Sparse_Output = %u \n", config->Dose_Sparse_Output);
 printf("LET_ASCII_Output = %u \n", config->LET_ASCII_Output);
 printf("LET_MHD_Output = %u \n", config->LET_MHD_Output);
-printf("LET_Sparse_Output = %u \n\n", config->LET_Sparse_Output);
+printf("LET_Sparse_Output = %u \n", config->LET_Sparse_Output);
+printf("LET_Weight_MHD_Output = %u \n\n", config->LET_Weight_MHD_Output);
 
 printf("Densities_Output = %u \n", config->Densities_Output);
 printf("Materials_Output = %u \n\n", config->Materials_Output);

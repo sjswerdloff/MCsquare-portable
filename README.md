@@ -123,7 +123,11 @@ libomp on macOS:
 make test_transport test_remove_tmp test_material_labels test_angle test_ion_mass test_energy_grid test_finished_lane \
      test_let_track_end test_let_options
 tests/test_long_output_path.sh ./MCsquare_portable
+python3 tests/test_let_weight.py run ./MCsquare_portable
 ```
+
+`test_let_weight.py` runs the whole engine on `LET_Weight_MHD_Output`, which writes the denominator of the
+dose-averaged LET next to `LET.mhd` (described in `config.txt`). It keeps its working folder and prints where.
 
 The validation and analysis tools under `validation/` have their own tests, run with
 [uv](https://docs.astral.sh/uv/):

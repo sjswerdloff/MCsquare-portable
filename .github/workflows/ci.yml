@@ -68,6 +68,9 @@ jobs:
           python3 tests/test_let_phases.py run ./MCsquare_portable
           python3 validation/let/phases_dynamic.py "$(mktemp -d)/case" ./MCsquare_portable
 
+      - name: LET_Weight_MHD_Output writes the LET's denominator and changes no other output
+        run: python3 tests/test_let_weight.py run ./MCsquare_portable 20000 "$(mktemp -d)/case"
+
       - name: Smoke test (1000 primaries)
         run: |
           mkdir -p smoke_test_output
