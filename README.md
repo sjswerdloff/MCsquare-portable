@@ -231,6 +231,11 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
   spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
+- **Image and structure headers** (`tests/test_image_files.py`). Big-endian data (`ElementByteOrderMSB` or
+  `BinaryDataByteOrderMSB` `True`) were read as little-endian and simulated: they are now refused. A structure file name of
+  50 characters or more was written past the end of its buffer: any name now fits. A sparse structure whose header was cut
+  off was skipped as a file of notes, and its DVH was missing: it is now refused, and a text file that is skipped gets a
+  warning. A structure without voxels got a DVH of `nan`: it now gets a warning and no DVH file.
 - **Density overrides in 4D** (`tests/test_overrides_4d.py`). A structure's density override was applied only to the image in
   `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
   made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D

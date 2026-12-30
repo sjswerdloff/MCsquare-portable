@@ -214,12 +214,19 @@ int Parse_MHD_header(char *file_name, MHD_header *header){
       }
     }
 
-    else if(strcmp(read_token, "ElementByteOrderMSB") == 0){
+    // Big-endian data are refused: the engine does not swap bytes, so every value would be read wrong, and simulated
+    // (issue #212). Both tags mean the same; which one a file has depends on what wrote it.
+    else if(strcmp(read_token, "ElementByteOrderMSB") == 0 || strcmp(read_token, "BinaryDataByteOrderMSB") == 0){
+      const char *tag = read_token;
       read_token = strtok(NULL, " \t=\r\n");
-      if(strcmp(read_token, "True") == 0 || strcmp(read_token, "true") == 0) header->ElementByteOrderMSB = 1;
-      else if(strcmp(read_token, "False") == 0 || strcmp(read_token, "false") == 0) header->ElementByteOrderMSB = 0;
+      if(read_token != NULL && (strcmp(read_token, "False") == 0 || strcmp(read_token, "false") == 0)) header->ElementByteOrderMSB = 0;
       else{
-        printf("\n Error: \"%s\" is not a valid value for ElementByteOrderMSB in \"%s\".  The value must be True or False.\n\n", read_token, file_name);
+        if(read_token != NULL && (strcmp(read_token, "True") == 0 || strcmp(read_token, "true") == 0)){
+          printf("\n Error: \"%s\" has %s = True: its data are big-endian, and the engine only reads little-endian data.\n", file_name, tag);
+          printf(" Write the image again with %s = False.\n\n", tag);
+        }
+        else printf("\n Error: \"%s\" is not a valid value for %s in \"%s\".  The value must be True or False.\n\n", read_token != NULL ? read_token : "", tag, file_name);
+        fclose(file_mhd);
         return 0;
       }
     }

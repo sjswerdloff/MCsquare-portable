@@ -11,6 +11,11 @@ The MCsquare software is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR 
 
 
 #include "include/compute_DVH.h"
+#include <errno.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
 
 
 void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseScaling){
@@ -26,16 +31,23 @@ void compute_all_DVH(DATA_config *config, VAR_SCORING *Dose, VAR_SCORING DoseSca
   int i;
   for(i=0; i<config->StructList->Nbr_Structs; i++){
     
-    strcpy(DVH_file_path, config->Output_Directory);
-    strcat(DVH_file_path, "DVH_");
-    strcat(DVH_file_path, config->StructList->Structs[i].Name);
-    strcat(DVH_file_path, config->output_robustness_suffix);
-    strcat(DVH_file_path, config->output_beamlet_suffix);
-    strcat(DVH_file_path, config->output_4D_suffix);
-    strcat(DVH_file_path, config->output_beams_suffix);
-    strcat(DVH_file_path, ".txt");
+    DATA_Struct *Struct = &config->StructList->Structs[i];
 
-    compute_DVH(config->StructList->Structs[i].IndexList, config->StructList->Structs[i].N_Index, Dose, DoseScaling, DVH_file_path);
+    // A DVH is a percentage of the structure's volume: without a voxel it is 0/0. It was written as 4096 lines of
+    // "nan" (issue #212). A file of zeros would say that no part of the structure got any dose, which is not known.
+    if(Struct->N_Index == 0){
+      printf("\n Warning: the structure \"%s\" has no voxel: its DVH is not defined, and no DVH file is written for it.\n\n", Struct->Name);
+      continue;
+    }
+
+    int Length = snprintf(DVH_file_path, sizeof(DVH_file_path), "%sDVH_%s%s%s%s%s.txt", config->Output_Directory, Struct->Name,
+                          config->output_robustness_suffix, config->output_beamlet_suffix, config->output_4D_suffix, config->output_beams_suffix);
+    if(Length < 0 || (size_t)Length >= sizeof(DVH_file_path)){
+      printf("\n Error: the path of the DVH file of the structure \"%s\" is too long: no DVH file is written for it.\n\n", Struct->Name);
+      continue;
+    }
+
+    compute_DVH(Struct->IndexList, Struct->N_Index, Dose, DoseScaling, DVH_file_path);
   }
     
 }
@@ -65,8 +77,14 @@ void compute_DVH(int *ListIndex, int ListSize, VAR_SCORING *Dose, VAR_SCORING Do
   }
 
 
+  // A long structure name can make a file name that the system refuses, in a path that fits.
   FILE *file = NULL;
   file = fopen(Output_file, "w");
+  if(file == NULL){
+    printf("\n Error: unable to write the DVH file \"%s\": %s.\n\n", Output_file, strerror(errno));
+    free(DVH);
+    return;
+  }
   for(i=0; i<NbrBins; i++){
     fprintf(file, "%f\t%lf\n", (i+1)*bin_size, DVH[i]);
   }
