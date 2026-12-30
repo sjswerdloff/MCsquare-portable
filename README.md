@@ -257,6 +257,9 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   the files of the beamlets on a full disk never ended, and beamlets that couldn't be merged were deleted. The engine now
   names each file that failed, still writes the others, and ends with exit code 1. In beamlet mode with
   `Beamlet_Parallelization`, the sparse LET is now also merged if it is the only sparse output.
+- **Beamlets calculated in parallel, on Ubuntu** (`tests/test_output_files.py`). With `Beamlet_Parallelization`, normal builds lost
+  the output folder from the path of each beamlet, so there was no merged result. The path was printed into itself, which C
+  leaves undefined.
 - **Beamlets in one sparse file** (`tests/test_output_files.py`). In beamlet mode without `Beamlet_Parallelization`, a plan name
   with a space, `=` or `#` left only the last beamlet in the file. The header still gave the number of all spots, and the exit
   code was 0. The name no longer matters. If a beamlet can't be written, no other is added after it.
