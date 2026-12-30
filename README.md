@@ -176,7 +176,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   dose is under 1% of the axis. The new cross sections are the sums of the tables, as for the other elements; they are not
   ICRU 63's numbers. **Behind brass the engine now agrees less well with TOPAS, because the old copper value hid another difference:**
   at 200 MeV, behind 20 mm of copper and lead, the energy 20 to 50 mm from the axis is 27% below TOPAS, where it was within 1%.
-  The cause is not known yet, nor whether all of it is the engine's (issue #183).
+  **Most of that is TOPAS's.** Coulomb and nuclear scattering partly cancel, and Geant4 adds them as separate processes. With
+  elastic scattering from ENDF/B-VIII.0 in their place, the energy there is about 8.9 MeV per proton (8.2 to 9.9), against 8.65 from
+  the engine and 11.8 from TOPAS. The engine is close partly by luck: it has too many scatters beyond 5 degrees (issue #243) and no
+  single ones below. Copper from 150 to 200 MeV is an estimate. See `validation/topas_metals/REPORT.md`.
 - **Elastic scattering on copper above 150 MeV** (`make test_copper_elastic`). Copper's elastic table ends at
   150 MeV, and above that upstream reads past its end, for the cross section and for the angles. In brass, which is
   mostly copper, what came out depended on the memory after the table; in our builds the inelastic share of its nuclear
