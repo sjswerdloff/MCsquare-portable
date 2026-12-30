@@ -132,6 +132,7 @@ python3 tests/test_scenario_phases.py ./MCsquare_portable
 python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
 python3 tests/test_overrides_4d.py ./MCsquare_portable
+python3 tests/test_output_files.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 python3 tests/test_number_of_primaries.py ./MCsquare_portable
 python3 tests/test_let_weight.py run ./MCsquare_portable
@@ -242,6 +243,16 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit code 0. Phases
   made from the image in `CT_File` got its density but not its material. The engine now refuses an override in every 4D
   mode. Structures without an override are used as before.
+- **Results that can't be written** (`tests/test_output_files.py`). An output file that couldn't be opened crashed the run. One
+  that couldn't be written to its end, on a full disk for example, was left short, with no message and exit code 0. Merging
+  the files of the beamlets on a full disk never ended, and beamlets that couldn't be merged were deleted. The engine now
+  names each file that failed, still writes the others, and ends with exit code 1. In beamlet mode with
+  `Beamlet_Parallelization`, the sparse LET is now also merged if it is the only sparse output.
+- **Beamlets in one sparse file** (`tests/test_output_files.py`). In beamlet mode without `Beamlet_Parallelization`, a plan name
+  with a space, `=` or `#` left only the last beamlet in the file. The header still gave the number of all spots, and the exit
+  code was 0. The name no longer matters. If a beamlet can't be written, no other is added after it.
+- **Counts of a DVH** (`make test_dvh`). They stopped at 2^24, 16.8 million voxels in one bin. Smaller structures get the same
+  DVH as before. A structure with a dose that is not a number gets a DVH file that says so, without a curve.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **Number of primaries** (`tests/test_number_of_primaries.py`). With several threads the engine could simulate a few groups of

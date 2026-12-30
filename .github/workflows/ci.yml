@@ -101,6 +101,9 @@ jobs:
       - name: A density override with an imported 4DCT is refused (issue 211)
         run: python3 tests/test_overrides_4d.py ./MCsquare_portable
 
+      - name: A result that can't be written ends the run with an error (issue 223)
+        run: python3 tests/test_output_files.py ./MCsquare_portable
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 
@@ -121,6 +124,9 @@ jobs:
 
       - name: The readers of nuclear data close their files (issue 194)
         run: make test_nuclear_files_closed
+
+      - name: A DVH counts more than 2^24 voxels (issue 223)
+        run: make test_dvh
 
       - name: Stopping power tables and electron densities of all materials (issue 176)
         run: python3 tests/test_stopping_tables.py

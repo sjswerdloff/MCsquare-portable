@@ -792,7 +792,7 @@ plan_parameters* read_plan_parameters(char* plan_name, DATA_config *config, mach
       if(strcmp(read_token, "#PlanName") == 0){
 	fgets(read, 500, plan_file);
 	read_token = strtok(read, "\t\r\n");
-	if(read_token != NULL) strcpy(plan->PlanName, read_token);
+	if(read_token != NULL) snprintf(plan->PlanName, sizeof(plan->PlanName), "%s", read_token);	// a label: a long one is cut (issue #223)
       }
       else if(strcmp(read_token, "#NumberOfFractions") == 0){
 	fgets(read, 500, plan_file);
