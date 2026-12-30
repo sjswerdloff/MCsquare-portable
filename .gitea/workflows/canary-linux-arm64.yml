@@ -1,0 +1,63 @@
+# An early leak check on Linux ARM64. Only Linux reports memory that was never freed, and the x86 machine that runs
+# "C tests (Linux gcc)" has a long queue. This one is a warning, not a replacement: x86 and ARM differ on conversions that
+# C leaves undefined, so the x86 job stays the required one.
+#
+# The runner (label ubuntu-arm-latest) is a container on the Mac Studio that other repositories use too:
+# - nothing is installed in it: the job brings its own gcc and make, in the job's temporary folder, which the runner clears;
+# - the job keeps to 6 cores.
+# To keep the Studio quiet for a while, disable this workflow on the repository's Actions page, and enable it afterwards.
+
+name: Canary Linux ARM64
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: canary-linux-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  leaks:
+    name: Leaks and sanitizers (Linux ARM64)
+    runs-on: ubuntu-arm-latest
+    timeout-minutes: 40
+    env:
+      MICROMAMBA_URL: https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-linux-aarch64
+      MICROMAMBA_SHA256: 5f052d6b83c48b49cadd4a1819600835e8d9d33052879a9b68c9880de90e4b07
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Compiler in the job's temporary folder
+        run: |
+          tools="${RUNNER_TEMP:?}/mcsquare-tools"
+          mkdir "$tools"
+          echo "TOOLS=$tools" >> "$GITHUB_ENV"
+          curl --fail --show-error --silent --location --output "$tools/micromamba" "$MICROMAMBA_URL"
+          echo "$MICROMAMBA_SHA256  $tools/micromamba" | sha256sum --check
+          chmod +x "$tools/micromamba"
+          MAMBA_ROOT_PREFIX="$tools/root" "$tools/micromamba" create --yes --quiet --prefix "$tools/env" \
+            --override-channels --channel conda-forge gcc=16.2.0 make=4.4.1
+          echo "$tools/env/bin" >> "$GITHUB_PATH"
+          echo "LD_LIBRARY_PATH=$tools/env/lib" >> "$GITHUB_ENV"
+
+      - name: The leak report works
+        run: |
+          gcc --version; make --version
+          printf '#include <stdlib.h>\nint main(void){ volatile char *p = malloc(7); p = 0; return p != 0; }\n' > "$TOOLS/leak.c"
+          gcc -O0 -fsanitize=address "$TOOLS/leak.c" -o "$TOOLS/leak"
+          if "$TOOLS/leak" > "$TOOLS/leak.log" 2>&1; then
+            echo "A program that loses memory passed, so this job could not see a leak."; exit 1
+          fi
+          grep "LeakSanitizer: detected memory leaks" "$TOOLS/leak.log"
+
+      - name: The whole engine with the sanitizers
+        run: taskset --cpu-list 0-5 make test_engine_memory
+
+      - name: The engine's other modes with the sanitizers and the leak report
+        run: taskset --cpu-list 0-5 tests/test_engine_memory_modes.sh ./test_engine_memory_bin
