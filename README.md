@@ -131,6 +131,7 @@ python3 tests/test_beamlet_fractions.py ./MCsquare_portable
 python3 tests/test_scenario_phases.py ./MCsquare_portable
 python3 tests/test_image_files.py ./MCsquare_portable
 python3 tests/test_4d_inputs.py ./MCsquare_portable
+python3 tests/test_overrides_4d.py ./MCsquare_portable
 python3 tests/test_stopping_tables.py
 ```
 
@@ -222,6 +223,10 @@ Apart from portability, this fork fixes defects found while porting. Each has a 
   it; a sparse one could get an override with random values. The engine now stops if a structure image can't be read, or if
   its grid size differs from that of the CT it overrides or of the dose its DVH is made from. It ignores a structure's voxel
   spacing and origin, as before, but now warns if they differ. `Compute_DVH` without structures gives a warning, not a crash.
+- **Density overrides with an imported 4DCT** (`tests/test_overrides_4d.py`). A structure's density override was applied only
+  to the image in `CT_File`. The phases read from `./4DCT` never got it, and the dose was calculated without it, with exit
+  code 0. A mask fits one image and the engine does not move it to the other phases, so it now refuses an override together
+  with an imported 4DCT. Structures without an override are used as before.
 - **Recoil protons from hydrogen** (`make test_secondary_protons_off`). They were transported even with
   `Simulate_Secondary_Protons False`. With the switch on, the default, the dose is unchanged.
 - **No dose at all** (`tests/test_no_dose.py`). A simulation that scored nothing, or a dose that is not a number, wrote its

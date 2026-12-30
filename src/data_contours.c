@@ -206,6 +206,30 @@ int Check_struct_grids(DATA_config *config, DATA_CT *ct){
 }
 
 
+// An override is applied where the image in CT_File is read (Read_CT_MHD), and nowhere else. The phases of an imported
+// 4DCT never got it: the dose was calculated on the unchanged phases without a word (issue #211). A mask is drawn on one
+// image; the engine is not told which, and the anatomy moves between the phases, so it does not apply the mask to them
+// either. Returns 1 to refuse the run if a structure has an override. Call it before the phases are read.
+int Refuse_overrides_on_imported_4DCT(DATA_config *config){
+
+  if(config->StructList == NULL) return 0;
+
+  int i;
+  for(i=0; i<config->StructList->Nbr_Structs; i++){
+    DATA_Struct *Struct = &config->StructList->Structs[i];
+    if(Struct->Override != 0){
+      printf("\n Error: the structure \"%s\" has a density override, and the 4DCT is imported from \"./4DCT\".\n", Struct->Name);
+      printf(" An override is only applied to the image in CT_File, never to imported phases: the dose would be calculated without it.\n");
+      printf(" The mask of a structure fits one image, and the engine does not move it to the other phases.\n");
+      printf(" Take the override out of the structure, or write it into the image of each phase.\n\n");
+      return 1;
+    }
+  }
+
+  return 0;
+}
+
+
 
 void display_structs_information(DATA_StructList *StructList){
 

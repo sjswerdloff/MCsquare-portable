@@ -95,6 +95,9 @@ jobs:
       - name: 4D phases and motion fields that don't belong together are refused (issues 210 and 214)
         run: python3 tests/test_4d_inputs.py ./MCsquare_portable
 
+      - name: A density override with an imported 4DCT is refused (issue 211)
+        run: python3 tests/test_overrides_4d.py ./MCsquare_portable
+
       - name: Simulate_Secondary_Protons False also stops hydrogen recoils (issue 152)
         run: make test_secondary_protons_off
 

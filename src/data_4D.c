@@ -65,6 +65,9 @@ DATA_CT **Import_4DCT(DATA_config *config, DATA_4D_Fields *Fields){
   int i;
   DATA_CT **CT =  NULL;
 
+  // Nothing here applies a density override to the phases (issue #211). Nothing is allocated yet.
+  if(Refuse_overrides_on_imported_4DCT(config) != 0) return NULL;
+
   // count number of phases.
   int Num_phases = Count_numbered_images("./4DCT", "CT_", ".mhd");
   if(Num_phases < 0) return NULL;
