@@ -427,6 +427,9 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
   // simulated. The test and the addition used to be separate, so that several threads could all get the last group (issue #145).
   unsigned long Num_reserved_primaries = 0;
 
+  // The primaries that were really simulated, counted where they are generated. The dose is divided by this number.
+  unsigned long Num_simulated_primaries = 0;
+
   char progress_message[50];
 
   VAR_SCORING *ptr_dose_scoring[config->Num_Threads];
@@ -437,7 +440,7 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
   VAR_SCORING *ptr_LET_denominator[config->Num_Threads];
 
   // Parallelisation
-  #pragma omp parallel shared(config, material, ct, plan, machine, Fields, Num_reserved_primaries, Tot_scoring, ptr_energy_scoring, ptr_PG_scoring, ptr_PG_spectrum, ptr_LET_scoring, ptr_LET_denominator, progress_message)
+  #pragma omp parallel shared(config, material, ct, plan, machine, Fields, Num_reserved_primaries, Num_simulated_primaries, Tot_scoring, ptr_energy_scoring, ptr_PG_scoring, ptr_PG_spectrum, ptr_LET_scoring, ptr_LET_denominator, progress_message)
   {
     int tid = omp_get_thread_num();
 
@@ -462,6 +465,7 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
 
     // variables
     int i, count, stop = 0;
+    unsigned long Num_simulated_thread = 0;	// by this thread
     float progress_binning = 10.0;
     float progress_interval = progress_binning * Num_primaries / 100;
     float progress_next = progress_interval;
@@ -482,6 +486,7 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
 	  }
 
 	  else if(Reserve_primaries(&Num_reserved_primaries, Num_primaries) == 1){
+	    Num_simulated_thread += VLENGTH;
 
 	    //Generate_particle(&hadron, i, BeamPOSx, BeamPOSy, BeamPOSz, PEnergy*UMeV);
 	    Generate_PBS_particle(HadronToSimulate, &Nbr_HadronToSimulate, ct->Length, plan, machine, RNDstream, config, material);
@@ -517,6 +522,9 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
 
       hadron_step(&hadron, &scoring, material, ct, HadronToSimulate, &Nbr_HadronToSimulate, RNDstream, config);
     }
+
+    #pragma omp atomic
+    Num_simulated_primaries += Num_simulated_thread;
 
     if(tid == 0 && display_progress == 1){
       Display_simulation_progression(config, " 100.0 %% \n");
@@ -606,7 +614,13 @@ unsigned long Simulation_loop(DATA_config *config, Materials *material, DATA_CT 
 
   }  // end of Parallelization
 
-  // Every group that starts below Num_primaries was simulated, whole.
-  return (Num_primaries + VLENGTH - 1) / VLENGTH * VLENGTH;
+  // Every group that starts below Num_primaries, whole. Another number means that the groups were not shared out properly.
+  unsigned long Num_expected = (Num_primaries + VLENGTH - 1) / VLENGTH * VLENGTH;
+  if(Num_simulated_primaries != Num_expected){
+    printf("\n Error: %lu primaries were simulated instead of %lu. This is a fault in the engine: the output files are not a result.\n\n", Num_simulated_primaries, Num_expected);
+    exit(1);
+  }
+
+  return Num_simulated_primaries;
 
 }

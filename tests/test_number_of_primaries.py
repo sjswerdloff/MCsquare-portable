@@ -7,9 +7,15 @@ could pass the same test, and each of them simulated the last group. How often d
 likely: 10 batches of one group each, where all threads want the same group at the same moment. Before the fix 50 of 60 such
 runs simulated too many, up to 240 instead of 160 (8 threads, macOS arm64).
 
+The number that the engine reports is not enough: if it were not the number simulated, the dose would be scaled wrongly, and
+the report would look right. So the Energy map is summed too. Nuclear interactions are off, and the water is deeper than the
+range, so it must hold the energy of the beam, 150 MeV per primary. One group too many in one batch of ten gives 165 MeV.
+
 One thread can't show the fault. It is the control: it must give the same number.
 """
 
+import array
+import math
 import os
 import re
 import subprocess
@@ -26,14 +32,18 @@ RUNS = 20
 CASES = [(160, 1, 1), (160, 8, RUNS), (161, 8, RUNS), (1000, 8, 5)]
 
 
-def simulated(binary: str, root: str, primaries: int, threads: int) -> int:
-    """Runs the engine and returns the number of primaries that it reports."""
+BEAM_MEV, LIMIT_MEV = 150.0, 10.0
+
+
+def simulated(binary: str, root: str, primaries: int, threads: int) -> tuple[int, float]:
+    """Runs the engine. Returns the number of primaries that it reports, and the energy in the grid in MeV per primary."""
     out = tempfile.mkdtemp(prefix="out_", dir=root)
     config = [
         f"Num_Threads {threads}", "RNG_Seed 7", f"Num_Primaries {primaries}", f"CT_File {root}/4DCT/CT_1.mhd", f"Output_Directory {out}",
         f"HU_Density_Conversion_File {root}/HU_Density.txt", f"HU_Material_Conversion_File {root}/HU_Material.txt",
         f"BDL_Machine_Parameter_File {os.getcwd()}/BDL/BDL_default_DN.txt", f"BDL_Plan_File {root}/plan.txt",
         "Compute_stat_uncertainty True", "Stat_uncertainty 0.0", "Simulate_Nuclear_Interactions False",
+        "Energy_MHD_Output True",
     ]  # fmt: skip
     path = os.path.join(out, "config.txt")
     with open(path, "w") as f:
@@ -43,7 +53,10 @@ def simulated(binary: str, root: str, primaries: int, threads: int) -> int:
     found = re.search(r"Nbr primaries simulated: (\d+)", r.stdout)
     if r.returncode != 0 or found is None:
         sys.exit(f"FAIL: the engine did not finish (exit code {r.returncode})\n{(r.stdout + r.stderr)[-2000:]}")
-    return int(found.group(1))
+    energy = array.array("f")
+    with open(os.path.join(out, "Energy.raw"), "rb") as f:
+        energy.frombytes(f.read())
+    return int(found.group(1)), math.fsum(energy) / 1e6
 
 
 def main(binary: str) -> int:
@@ -52,12 +65,13 @@ def main(binary: str) -> int:
     with tempfile.TemporaryDirectory(prefix="mcsq_primaries.") as root:
         case.make(root, os.getcwd(), 500, 7)
         for primaries, threads, runs in CASES:
-            got = [simulated(binary, root, primaries, threads) for _ in range(runs)]
+            results = [simulated(binary, root, primaries, threads) for _ in range(runs)]
+            got, energies = [n for n, _ in results], [mev for _, mev in results]
             each = primaries // BATCHES
             expected = {BATCHES * -(-each // group) * group for group in GROUPS}
-            ok = len(set(got)) == 1 and got[0] in expected
+            ok = len(set(got)) == 1 and got[0] in expected and all(abs(mev - BEAM_MEV) < LIMIT_MEV for mev in energies)
             failures += not ok
-            print(f"{'ok' if ok else 'FAIL'}: {primaries} asked, {threads} threads, {runs} runs: simulated {sorted(set(got))}")
+            print(f"{'ok' if ok else 'FAIL'}: {primaries} asked, {threads} threads, {runs} runs: simulated {sorted(set(got))}, {min(energies):.1f} to {max(energies):.1f} MeV each")
     print("FAILED" if failures else f"PASS: number of primaries, {len(CASES)} cases")
     return 1 if failures else 0
 
