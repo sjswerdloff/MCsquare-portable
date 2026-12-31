@@ -27,7 +27,8 @@ Ideal pencil beam of 150 MeV, setups "water" and "ti" of `README.md`, whole dept
   engine is 5.7, 7.4, 5.2% above Geant4 and 5.4, 7.3, 6.6% above the evaluation.
 - Moliere theory as calculated here (0.1069, 0.2305, 1.5445 mm; corrected after the review of PR #252) is 6.6, 5.7, 3.1% above Cora's Geant4 and
   6.4, 5.6, 4.5% above the evaluation. The engine is -0.9, +1.6, +2.1% from Moliere. So in water the three references differ among themselves by
-  more than the engine differs from the nearest one.- **Cora's Geant4 and evaluation widths are probably too narrow near the surface.** Both use the physics list `g4em-standard_opt0` for small
+  more than the engine differs from the nearest one.
+- **Cora's Geant4 and evaluation widths are probably too narrow near the surface.** Both use the physics list `g4em-standard_opt0` for small
   angles (the evaluation replaces only scatters above 1.25 degrees). It moves a proton straight for the whole step and turns it at the end, the
   same fault as the engine's (#251). So the two are not independent signs that the engine is too wide. Not tested yet; details on #183.
 - Behind titanium the engine goes from +2.9% (3.1 cm) to -3.5% (13.5 cm) against Geant4, and from +4.3% to +1.1% against the evaluation
