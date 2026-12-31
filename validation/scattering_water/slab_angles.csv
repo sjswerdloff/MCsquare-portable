@@ -1,0 +1,7 @@
+slab,beam_MeV,energy_at_slab_MeV,thickness_cm,moliere_fano_hanson_mrad,engine_formula_mrad,dM_mrad,formula_over_moliere_percent,dM_over_moliere_percent,constant_that_would_match_MeV
+range shifter,100,100.0,3.4034,24.428,25.826,25.003,5.72,2.35,17.31
+titanium,100,84.59,1.0,53.451,51.79,53.386,-3.11,-0.12,18.89
+range shifter,150,150.0,3.4034,14.772,15.8,15.216,6.96,3.01,17.11
+titanium,150,138.87,1.0,28.842,28.291,28.991,-1.91,0.52,18.66
+range shifter,200,200.0,3.4034,10.875,11.713,11.232,7.71,3.28,16.99
+titanium,200,190.92,1.0,20.62,20.382,20.787,-1.16,0.81,18.51

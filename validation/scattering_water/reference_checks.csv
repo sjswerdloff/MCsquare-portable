@@ -1,0 +1,428 @@
+check,case,mine,published,difference_percent
+"X_S g/cm2, Gottschalk Table 2",water,46.87928,46.88,-0.0
+"X_S g/cm2, Gottschalk Table 2",aluminium,28.74754,28.75,-0.01
+"X_S g/cm2, Gottschalk Table 2",copper,14.62128,14.62,0.01
+"X_S g/cm2, Gottschalk Table 2",lead,6.625403,6.62,0.08
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.001,1.556369,1.556,0.02
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.001,1.422389,1.422,0.03
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.001,1.013633,1.01,0.36
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.001,158.5082,158.51,-0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.001,1.00813,1.004,0.41
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.001,1.00391,1.004,-0.01
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.01,4.933706,4.932,0.03
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.01,4.508987,4.507,0.04
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.01,3.721064,3.71,0.3
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.01,157.6802,157.68,0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.01,3.669681,3.658,0.32
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.01,3.695378,3.658,1.02
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.1,16.00497,16.003,0.01
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.1,14.62718,14.627,0.0
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.1,13.51225,13.486,0.19
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.1,149.2323,149.22,0.01
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.1,13.24692,13.214,0.25
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.1,13.42585,13.214,1.6
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.2,23.34746,23.351,-0.02
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.2,21.33758,21.342,-0.02
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.2,20.29153,20.26,0.16
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.2,139.4452,139.42,0.02
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.2,19.88219,19.836,0.23
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.2,20.18166,19.836,1.74
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.5,41.5445,41.558,-0.03
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.5,37.96813,37.979,-0.03
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.5,37.35862,37.342,0.04
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.5,106.5947,106.52,0.07
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.5,36.69905,36.631,0.19
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.5,37.32928,36.631,1.91
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.9,78.37295,78.48,-0.14
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.9,71.62619,71.729,-0.14
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.9,71.16632,71.24,-0.1
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.9,43.15939,42.99,0.39
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.9,70.87773,70.843,0.05
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.9,72.25761,70.843,2.0
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",aluminium,22.39813,22.372,0.12
+"theta_FR mrad, Gottschalk Table 4",aluminium x/R 0.97,99.38498,99.804,-0.42
+"theta_IC mrad, Gottschalk Table 4",aluminium x/R 0.97,90.82939,91.212,-0.42
+"theta_dM mrad, Gottschalk Table 4",aluminium x/R 0.97,89.32451,89.663,-0.38
+"energy out MeV, Gottschalk Table 4",aluminium x/R 0.97,22.2164,21.83,1.77
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.97,89.86113,90.068,-0.23
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",aluminium x/R 0.97,91.69898,90.068,1.81
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.001,2.303828,2.304,-0.01
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.001,2.160752,2.161,-0.01
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.001,1.54038,1.536,0.29
+"energy out MeV, Gottschalk Table 4",copper x/R 0.001,158.5077,158.51,-0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.001,1.54798,1.545,0.19
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.001,1.549156,1.545,0.27
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.01,7.303249,7.301,0.03
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.01,6.849691,6.847,0.04
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.01,5.654288,5.639,0.27
+"energy out MeV, Gottschalk Table 4",copper x/R 0.01,157.6757,157.67,0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.01,5.672867,5.664,0.16
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.01,5.702679,5.664,0.68
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.1,23.69468,23.697,-0.01
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.1,22.22315,22.223,0.0
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.1,20.53338,20.498,0.17
+"energy out MeV, Gottschalk Table 4",copper x/R 0.1,149.1901,149.14,0.03
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.1,20.55622,20.535,0.1
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.1,20.71702,20.535,0.89
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.2,34.5696,34.588,-0.05
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.2,32.4227,32.438,-0.05
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.2,30.83858,30.809,0.1
+"energy out MeV, Gottschalk Table 4",copper x/R 0.2,139.3701,139.25,0.09
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.2,30.87726,30.855,0.07
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.2,31.13763,30.855,0.92
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.5,61.53552,61.635,-0.16
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.5,57.71395,57.806,-0.16
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.5,56.79339,56.854,-0.11
+"energy out MeV, Gottschalk Table 4",copper x/R 0.5,106.4817,106.08,0.38
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.5,57.02353,57.059,-0.06
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.5,57.55171,57.059,0.86
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.9,116.027,117.125,-0.94
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.9,108.8213,109.844,-0.93
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.9,108.1284,109.092,-0.88
+"energy out MeV, Gottschalk Table 4",copper x/R 0.9,43.35605,42.22,2.69
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.9,109.722,110.652,-0.84
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.9,110.8379,110.652,0.17
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",copper,26.39923,26.258,0.54
+"theta_FR mrad, Gottschalk Table 4",copper x/R 0.97,146.0936,149.897,-2.54
+"theta_IC mrad, Gottschalk Table 4",copper x/R 0.97,137.0207,140.578,-2.53
+"theta_dM mrad, Gottschalk Table 4",copper x/R 0.97,134.8432,138.069,-2.34
+"energy out MeV, Gottschalk Table 4",copper x/R 0.97,23.17132,21.14,9.61
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.97,137.6816,140.987,-2.34
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",copper x/R 0.97,139.134,140.987,-1.31
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.001,3.836502,3.834,0.07
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.001,3.761474,3.759,0.07
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.001,2.685891,2.675,0.41
+"energy out MeV, Gottschalk Table 4",lead x/R 0.001,158.5057,158.51,-0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.001,2.640508,2.638,0.1
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.001,2.642876,2.638,0.18
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.01,12.16257,12.157,0.05
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.01,11.92471,11.921,0.03
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.01,9.855562,9.828,0.28
+"energy out MeV, Gottschalk Table 4",lead x/R 0.01,157.6551,157.65,0.0
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.01,9.883916,9.878,0.06
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.01,9.908627,9.878,0.31
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.1,39.48347,39.478,0.01
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.1,38.71132,38.71,0.0
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.1,35.80145,35.733,0.19
+"energy out MeV, Gottschalk Table 4",lead x/R 0.1,148.9827,148.96,0.02
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.1,36.2363,36.222,0.04
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.1,36.3576,36.222,0.37
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.2,57.6478,57.657,-0.02
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.2,56.52043,56.532,-0.02
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.2,53.8048,53.733,0.13
+"energy out MeV, Gottschalk Table 4",lead x/R 0.2,138.9547,138.91,0.03
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.2,54.58332,54.568,0.03
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.2,54.77672,54.568,0.38
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.5,102.9384,103.006,-0.07
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.5,100.9253,101.001,-0.07
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.5,99.37797,99.39,-0.01
+"energy out MeV, Gottschalk Table 4",lead x/R 0.5,105.4605,105.27,0.18
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.5,101.2358,101.274,-0.04
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.5,101.6213,101.274,0.34
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.9,196.2492,197.736,-0.75
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.9,192.4113,193.886,-0.76
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.9,191.1332,192.484,-0.7
+"energy out MeV, Gottschalk Table 4",lead x/R 0.9,42.01354,40.97,2.55
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.9,196.0374,197.44,-0.71
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.9,196.8431,197.44,-0.3
+"range g/cm2 at 158.6 MeV, Gottschalk Table 4",lead,36.24887,36.057,0.53
+"theta_FR mrad, Gottschalk Table 4",lead x/R 0.97,249.5769,255.996,-2.51
+"theta_IC mrad, Gottschalk Table 4",lead x/R 0.97,244.6961,251.011,-2.52
+"theta_dM mrad, Gottschalk Table 4",lead x/R 0.97,240.4877,246.151,-2.3
+"energy out MeV, Gottschalk Table 4",lead x/R 0.97,21.9235,19.95,9.89
+"Moliere fano mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.97,247.2465,253.086,-2.31
+"Moliere bethe mrad, Gottschalk Table 4 theta_Hanson",lead x/R 0.97,248.2972,253.086,-1.89
+"Moliere fano B, Gottschalk Table 1 (B = 4.5)",beryllium,4.760733,4.5,5.79
+"Moliere fano mrad, Gottschalk Table 1",beryllium,0.0262441,0.025,4.98
+"Moliere bethe B, Gottschalk Table 1 (B = 4.5)",beryllium,nan,4.5,nan
+"Moliere bethe mrad, Gottschalk Table 1",beryllium,nan,0.025,nan
+"Moliere fano B, Gottschalk Table 1 (B = 4.5)",water,4.448427,4.5,-1.15
+"Moliere fano mrad, Gottschalk Table 1",water,0.05033893,0.051,-1.3
+"Moliere bethe B, Gottschalk Table 1 (B = 4.5)",water,2.932989,4.5,-34.82
+"Moliere bethe mrad, Gottschalk Table 1",water,0.03945478,0.051,-22.64
+"Moliere fano B, Gottschalk Table 1 (B = 4.5)",air,4.635193,4.5,3.0
+"Moliere fano mrad, Gottschalk Table 1",air,0.0573819,0.056,2.47
+"Moliere bethe B, Gottschalk Table 1 (B = 4.5)",air,3.186155,4.5,-29.2
+"Moliere bethe mrad, Gottschalk Table 1",air,0.0465021,0.056,-16.96
+"Moliere fano B, Gottschalk Table 1 (B = 4.5)",copper,4.527368,4.5,0.61
+"Moliere fano mrad, Gottschalk Table 1",copper,0.1680544,0.167,0.63
+"Moliere bethe B, Gottschalk Table 1 (B = 4.5)",copper,4.249579,4.5,-5.56
+"Moliere bethe mrad, Gottschalk Table 1",copper,0.1636368,0.167,-2.01
+"Moliere fano B, Gottschalk Table 1 (B = 4.5)",lead,4.518645,4.5,0.41
+"Moliere fano mrad, Gottschalk Table 1",lead,0.4834164,0.483,0.09
+"Moliere bethe B, Gottschalk Table 1 (B = 4.5)",lead,4.442932,4.5,-1.27
+"Moliere bethe mrad, Gottschalk Table 1",lead,0.4807751,0.483,-0.46
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 1.50 cm,13.97169,13.939,0.23
+"Moliere fano against measured, Verbeek",lucite 100 MeV 1.50 cm,13.97169,14.3,-2.3
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 1.50 cm,14.36582,13.939,3.06
+"Moliere bethe against measured, Verbeek",lucite 100 MeV 1.50 cm,14.36582,14.3,0.46
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 1.50 cm,14.31189,13.939,2.68
+"theta_dM against measured, Verbeek",lucite 100 MeV 1.50 cm,14.31189,14.3,0.08
+"engine formula against measured, Verbeek",lucite 100 MeV 1.50 cm,15.26347,14.3,6.74
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 2.50 cm,19.45762,19.398,0.31
+"Moliere fano against measured, Verbeek",lucite 100 MeV 2.50 cm,19.45762,19.3,0.82
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 2.50 cm,20.06084,19.398,3.42
+"Moliere bethe against measured, Verbeek",lucite 100 MeV 2.50 cm,20.06084,19.3,3.94
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 2.50 cm,19.93691,19.398,2.78
+"theta_dM against measured, Verbeek",lucite 100 MeV 2.50 cm,19.93691,19.3,3.3
+"engine formula against measured, Verbeek",lucite 100 MeV 2.50 cm,20.82735,19.3,7.91
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 3.00 cm,22.17127,22.093,0.35
+"Moliere fano against measured, Verbeek",lucite 100 MeV 3.00 cm,22.17127,22.1,0.32
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 3.00 cm,22.88219,22.093,3.57
+"Moliere bethe against measured, Verbeek",lucite 100 MeV 3.00 cm,22.88219,22.1,3.54
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 3.00 cm,22.70709,22.093,2.78
+"theta_dM against measured, Verbeek",lucite 100 MeV 3.00 cm,22.70709,22.1,2.75
+"engine formula against measured, Verbeek",lucite 100 MeV 3.00 cm,23.55963,22.1,6.6
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 4.00 cm,27.98657,27.849,0.49
+"Moliere fano against measured, Verbeek",lucite 100 MeV 4.00 cm,27.98657,27.4,2.14
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 4.00 cm,28.93659,27.849,3.91
+"Moliere bethe against measured, Verbeek",lucite 100 MeV 4.00 cm,28.93659,27.4,5.61
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 4.00 cm,28.60794,27.849,2.73
+"theta_dM against measured, Verbeek",lucite 100 MeV 4.00 cm,28.60794,27.4,4.41
+"engine formula against measured, Verbeek",lucite 100 MeV 4.00 cm,29.39496,27.4,7.28
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 5.00 cm,35.18539,34.902,0.81
+"Moliere fano against measured, Verbeek",lucite 100 MeV 5.00 cm,35.18539,34.1,3.18
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 5.00 cm,36.44593,34.902,4.42
+"Moliere bethe against measured, Verbeek",lucite 100 MeV 5.00 cm,36.44593,34.1,6.88
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 100 MeV 5.00 cm,35.83176,34.902,2.66
+"theta_dM against measured, Verbeek",lucite 100 MeV 5.00 cm,35.83176,34.1,5.08
+"engine formula against measured, Verbeek",lucite 100 MeV 5.00 cm,36.61751,34.1,7.38
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 2.16 cm,10.49111,10.47,0.2
+"Moliere fano against measured, Verbeek",lucite 160 MeV 2.16 cm,10.49111,10.9,-3.75
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 2.16 cm,10.75122,10.47,2.69
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 2.16 cm,10.75122,10.9,-1.36
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 2.16 cm,10.80414,10.47,3.19
+"theta_dM against measured, Verbeek",lucite 160 MeV 2.16 cm,10.80414,10.9,-0.88
+"engine formula against measured, Verbeek",lucite 160 MeV 2.16 cm,11.43928,10.9,4.95
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 3.00 cm,12.74344,12.716,0.22
+"Moliere fano against measured, Verbeek",lucite 160 MeV 3.00 cm,12.74344,12.9,-1.21
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 3.00 cm,13.08135,12.716,2.87
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 3.00 cm,13.08135,12.9,1.41
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 3.00 cm,13.13315,12.716,3.28
+"theta_dM against measured, Verbeek",lucite 160 MeV 3.00 cm,13.13315,12.9,1.81
+"engine formula against measured, Verbeek",lucite 160 MeV 3.00 cm,13.71897,12.9,6.35
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 4.44 cm,16.25726,16.218,0.24
+"Moliere fano against measured, Verbeek",lucite 160 MeV 4.44 cm,16.25726,16.6,-2.06
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 4.44 cm,16.72171,16.218,3.11
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 4.44 cm,16.72171,16.6,0.73
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 4.44 cm,16.76028,16.218,3.34
+"theta_dM against measured, Verbeek",lucite 160 MeV 4.44 cm,16.76028,16.6,0.97
+"engine formula against measured, Verbeek",lucite 160 MeV 4.44 cm,17.24089,16.6,3.86
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 5.00 cm,17.56824,17.523,0.26
+"Moliere fano against measured, Verbeek",lucite 160 MeV 5.00 cm,17.56824,17.6,-0.18
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 5.00 cm,18.08128,17.523,3.19
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 5.00 cm,18.08128,17.6,2.73
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 5.00 cm,18.11083,17.523,3.35
+"theta_dM against measured, Verbeek",lucite 160 MeV 5.00 cm,18.11083,17.6,2.9
+"engine formula against measured, Verbeek",lucite 160 MeV 5.00 cm,18.54705,17.6,5.38
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.00 cm,19.88986,19.83,0.3
+"Moliere fano against measured, Verbeek",lucite 160 MeV 6.00 cm,19.88986,19.7,0.96
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.00 cm,20.49055,19.83,3.33
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 6.00 cm,20.49055,19.7,4.01
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.00 cm,20.4981,19.83,3.37
+"theta_dM against measured, Verbeek",lucite 160 MeV 6.00 cm,20.4981,19.7,4.05
+"engine formula against measured, Verbeek",lucite 160 MeV 6.00 cm,20.85263,19.7,5.85
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.42 cm,20.86901,20.803,0.32
+"Moliere fano against measured, Verbeek",lucite 160 MeV 6.42 cm,20.86901,21.0,-0.62
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.42 cm,21.50726,20.803,3.39
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 6.42 cm,21.50726,21.0,2.42
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 6.42 cm,21.50305,20.803,3.37
+"theta_dM against measured, Verbeek",lucite 160 MeV 6.42 cm,21.50305,21.0,2.4
+"engine formula against measured, Verbeek",lucite 160 MeV 6.42 cm,21.82273,21.0,3.92
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 9.00 cm,27.22884,27.105,0.46
+"Moliere fano against measured, Verbeek",lucite 160 MeV 9.00 cm,27.22884,26.6,2.36
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 9.00 cm,28.11877,27.105,3.74
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 9.00 cm,28.11877,26.6,5.71
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 9.00 cm,27.99843,27.105,3.3
+"theta_dM against measured, Verbeek",lucite 160 MeV 9.00 cm,27.99843,26.6,5.26
+"engine formula against measured, Verbeek",lucite 160 MeV 9.00 cm,28.10511,26.6,5.66
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 12.00 cm,36.87218,36.539,0.91
+"Moliere fano against measured, Verbeek",lucite 160 MeV 12.00 cm,36.87218,35.6,3.57
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 12.00 cm,38.16727,36.539,4.46
+"Moliere bethe against measured, Verbeek",lucite 160 MeV 12.00 cm,38.16727,35.6,7.21
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 160 MeV 12.00 cm,37.71759,36.539,3.23
+"theta_dM against measured, Verbeek",lucite 160 MeV 12.00 cm,37.71759,35.6,5.95
+"engine formula against measured, Verbeek",lucite 160 MeV 12.00 cm,37.6311,35.6,5.71
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 3.00 cm,9.182882,9.166,0.18
+"Moliere fano against measured, Verbeek",lucite 220 MeV 3.00 cm,9.182882,9.4,-2.31
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 3.00 cm,9.394879,9.166,2.5
+"Moliere bethe against measured, Verbeek",lucite 220 MeV 3.00 cm,9.394879,9.4,-0.05
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 3.00 cm,9.487632,9.166,3.51
+"theta_dM against measured, Verbeek",lucite 220 MeV 3.00 cm,9.487632,9.4,0.93
+"engine formula against measured, Verbeek",lucite 220 MeV 3.00 cm,9.959754,9.4,5.95
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 5.00 cm,12.37616,12.351,0.2
+"Moliere fano against measured, Verbeek",lucite 220 MeV 5.00 cm,12.37616,12.5,-0.99
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 5.00 cm,12.69462,12.351,2.78
+"Moliere bethe against measured, Verbeek",lucite 220 MeV 5.00 cm,12.69462,12.5,1.56
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 5.00 cm,12.79987,12.351,3.63
+"theta_dM against measured, Verbeek",lucite 220 MeV 5.00 cm,12.79987,12.5,2.4
+"engine formula against measured, Verbeek",lucite 220 MeV 5.00 cm,13.16572,12.5,5.33
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 10.00 cm,19.23235,19.177,0.29
+"Moliere fano against measured, Verbeek",lucite 220 MeV 10.00 cm,19.23235,19.0,1.22
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 10.00 cm,19.79653,19.177,3.23
+"Moliere bethe against measured, Verbeek",lucite 220 MeV 10.00 cm,19.79653,19.0,4.19
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 10.00 cm,19.88851,19.177,3.71
+"theta_dM against measured, Verbeek",lucite 220 MeV 10.00 cm,19.88851,19.0,4.68
+"engine formula against measured, Verbeek",lucite 220 MeV 10.00 cm,19.94058,19.0,4.95
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 15.00 cm,26.14561,26.035,0.42
+"Moliere fano against measured, Verbeek",lucite 220 MeV 15.00 cm,26.14561,25.6,2.13
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 15.00 cm,26.9751,26.035,3.61
+"Moliere bethe against measured, Verbeek",lucite 220 MeV 15.00 cm,26.9751,25.6,5.37
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 15.00 cm,26.98306,26.035,3.64
+"theta_dM against measured, Verbeek",lucite 220 MeV 15.00 cm,26.98306,25.6,5.4
+"engine formula against measured, Verbeek",lucite 220 MeV 15.00 cm,26.70371,25.6,4.31
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 20.00 cm,34.83245,34.562,0.78
+"Moliere fano against measured, Verbeek",lucite 220 MeV 20.00 cm,34.83245,33.7,3.36
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 20.00 cm,36.01609,34.562,4.21
+"Moliere bethe against measured, Verbeek",lucite 220 MeV 20.00 cm,36.01609,33.7,6.87
+"theta_dM against Moliere/Fano/Hanson, Verbeek",lucite 220 MeV 20.00 cm,35.79192,34.562,3.56
+"theta_dM against measured, Verbeek",lucite 220 MeV 20.00 cm,35.79192,33.7,6.21
+"engine formula against measured, Verbeek",lucite 220 MeV 20.00 cm,35.19184,33.7,4.43
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 0.70 cm,19.46718,19.414,0.27
+"Moliere fano against measured, Verbeek",aluminium 100 MeV 0.70 cm,19.46718,19.9,-2.17
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 0.70 cm,19.76724,19.414,1.82
+"Moliere bethe against measured, Verbeek",aluminium 100 MeV 0.70 cm,19.76724,19.9,-0.67
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 0.70 cm,19.74855,19.414,1.72
+"theta_dM against measured, Verbeek",aluminium 100 MeV 0.70 cm,19.74855,19.9,-0.76
+"engine formula against measured, Verbeek",aluminium 100 MeV 0.70 cm,20.16577,19.9,1.34
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 1.50 cm,31.84568,31.763,0.26
+"Moliere fano against measured, Verbeek",aluminium 100 MeV 1.50 cm,31.84568,31.7,0.46
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 1.50 cm,32.39225,31.763,1.98
+"Moliere bethe against measured, Verbeek",aluminium 100 MeV 1.50 cm,32.39225,31.7,2.18
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 1.50 cm,32.28165,31.763,1.63
+"theta_dM against measured, Verbeek",aluminium 100 MeV 1.50 cm,32.28165,31.7,1.83
+"engine formula against measured, Verbeek",aluminium 100 MeV 1.50 cm,31.95619,31.7,0.81
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 2.50 cm,48.5051,48.383,0.25
+"Moliere fano against measured, Verbeek",aluminium 100 MeV 2.50 cm,48.5051,47.0,3.2
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 2.50 cm,49.40697,48.383,2.12
+"Moliere bethe against measured, Verbeek",aluminium 100 MeV 2.50 cm,49.40697,47.0,5.12
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 2.50 cm,48.94822,48.383,1.17
+"theta_dM against measured, Verbeek",aluminium 100 MeV 2.50 cm,48.94822,47.0,4.15
+"engine formula against measured, Verbeek",aluminium 100 MeV 2.50 cm,47.64213,47.0,1.37
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 3.00 cm,60.13542,59.987,0.25
+"Moliere fano against measured, Verbeek",aluminium 100 MeV 3.00 cm,60.13542,57.7,4.22
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 3.00 cm,61.299,59.987,2.19
+"Moliere bethe against measured, Verbeek",aluminium 100 MeV 3.00 cm,61.299,57.7,6.24
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 100 MeV 3.00 cm,60.40658,59.987,0.7
+"theta_dM against measured, Verbeek",aluminium 100 MeV 3.00 cm,60.40658,57.7,4.69
+"engine formula against measured, Verbeek",aluminium 100 MeV 3.00 cm,58.61771,57.7,1.59
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 0.70 cm,11.92882,11.896,0.28
+"Moliere fano against measured, Verbeek",aluminium 160 MeV 0.70 cm,11.92882,12.4,-3.8
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 0.70 cm,12.08473,11.896,1.59
+"Moliere bethe against measured, Verbeek",aluminium 160 MeV 0.70 cm,12.08473,12.4,-2.54
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 0.70 cm,12.16559,11.896,2.27
+"theta_dM against measured, Verbeek",aluminium 160 MeV 0.70 cm,12.16559,12.4,-1.89
+"engine formula against measured, Verbeek",aluminium 160 MeV 0.70 cm,12.52507,12.4,1.01
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 1.50 cm,18.55113,18.503,0.26
+"Moliere fano against measured, Verbeek",aluminium 160 MeV 1.50 cm,18.55113,18.9,-1.85
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 1.50 cm,18.82569,18.503,1.74
+"Moliere bethe against measured, Verbeek",aluminium 160 MeV 1.50 cm,18.82569,18.9,-0.39
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 1.50 cm,18.93495,18.503,2.33
+"theta_dM against measured, Verbeek",aluminium 160 MeV 1.50 cm,18.93495,18.9,0.18
+"engine formula against measured, Verbeek",aluminium 160 MeV 1.50 cm,18.87314,18.9,-0.14
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 3.50 cm,31.98201,31.905,0.24
+"Moliere fano against measured, Verbeek",aluminium 160 MeV 3.50 cm,31.98201,31.7,0.89
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 3.50 cm,32.51626,31.905,1.92
+"Moliere bethe against measured, Verbeek",aluminium 160 MeV 3.50 cm,32.51626,31.7,2.57
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 3.50 cm,32.59645,31.905,2.17
+"theta_dM against measured, Verbeek",aluminium 160 MeV 3.50 cm,32.59645,31.7,2.83
+"engine formula against measured, Verbeek",aluminium 160 MeV 3.50 cm,31.45278,31.7,-0.78
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 5.00 cm,42.3344,42.242,0.22
+"Moliere fano against measured, Verbeek",aluminium 160 MeV 5.00 cm,42.3344,41.4,2.26
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 5.00 cm,43.08121,42.242,1.99
+"Moliere bethe against measured, Verbeek",aluminium 160 MeV 5.00 cm,43.08121,41.4,4.06
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 5.00 cm,43.0281,42.242,1.86
+"theta_dM against measured, Verbeek",aluminium 160 MeV 5.00 cm,43.0281,41.4,3.93
+"engine formula against measured, Verbeek",aluminium 160 MeV 5.00 cm,41.04047,41.4,-0.87
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 6.00 cm,50.54799,50.436,0.22
+"Moliere fano against measured, Verbeek",aluminium 160 MeV 6.00 cm,50.54799,49.0,3.16
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 6.00 cm,51.46998,50.436,2.05
+"Moliere bethe against measured, Verbeek",aluminium 160 MeV 6.00 cm,51.46998,49.0,5.04
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 160 MeV 6.00 cm,51.22639,50.436,1.57
+"theta_dM against measured, Verbeek",aluminium 160 MeV 6.00 cm,51.22639,49.0,4.54
+"engine formula against measured, Verbeek",aluminium 160 MeV 6.00 cm,48.63836,49.0,-0.74
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 1.50 cm,13.39568,13.36,0.27
+"Moliere fano against measured, Verbeek",aluminium 220 MeV 1.50 cm,13.39568,13.8,-2.93
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 1.50 cm,13.57374,13.36,1.6
+"Moliere bethe against measured, Verbeek",aluminium 220 MeV 1.50 cm,13.57374,13.8,-1.64
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 1.50 cm,13.72071,13.36,2.7
+"theta_dM against measured, Verbeek",aluminium 220 MeV 1.50 cm,13.72071,13.8,-0.57
+"engine formula against measured, Verbeek",aluminium 220 MeV 1.50 cm,13.74229,13.8,-0.42
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 3.00 cm,20.11219,20.061,0.26
+"Moliere fano against measured, Verbeek",aluminium 220 MeV 3.00 cm,20.11219,20.4,-1.41
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 3.00 cm,20.41015,20.061,1.74
+"Moliere bethe against measured, Verbeek",aluminium 220 MeV 3.00 cm,20.41015,20.4,0.05
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 3.00 cm,20.60267,20.061,2.7
+"theta_dM against measured, Verbeek",aluminium 220 MeV 3.00 cm,20.60267,20.4,0.99
+"engine formula against measured, Verbeek",aluminium 220 MeV 3.00 cm,20.07207,20.4,-1.61
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 6.00 cm,31.55257,31.478,0.24
+"Moliere fano against measured, Verbeek",aluminium 220 MeV 6.00 cm,31.55257,31.3,0.81
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 6.00 cm,32.06865,31.478,1.88
+"Moliere bethe against measured, Verbeek",aluminium 220 MeV 6.00 cm,32.06865,31.3,2.46
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 6.00 cm,32.26776,31.478,2.51
+"theta_dM against measured, Verbeek",aluminium 220 MeV 6.00 cm,32.26776,31.3,3.09
+"engine formula against measured, Verbeek",aluminium 220 MeV 6.00 cm,30.65504,31.3,-2.06
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 9.00 cm,43.57198,43.473,0.23
+"Moliere fano against measured, Verbeek",aluminium 220 MeV 9.00 cm,43.57198,42.6,2.28
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 9.00 cm,44.33113,43.473,1.97
+"Moliere bethe against measured, Verbeek",aluminium 220 MeV 9.00 cm,44.33113,42.6,4.06
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 9.00 cm,44.40765,43.473,2.15
+"theta_dM against measured, Verbeek",aluminium 220 MeV 9.00 cm,44.40765,42.6,4.24
+"engine formula against measured, Verbeek",aluminium 220 MeV 9.00 cm,41.66657,42.6,-2.19
+"Moliere fano against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 11.00 cm,53.68,53.562,0.22
+"Moliere fano against measured, Verbeek",aluminium 220 MeV 11.00 cm,53.68,52.2,2.84
+"Moliere bethe against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 11.00 cm,54.65305,53.562,2.04
+"Moliere bethe against measured, Verbeek",aluminium 220 MeV 11.00 cm,54.65305,52.2,4.7
+"theta_dM against Moliere/Fano/Hanson, Verbeek",aluminium 220 MeV 11.00 cm,54.50015,53.562,1.75
+"theta_dM against measured, Verbeek",aluminium 220 MeV 11.00 cm,54.50015,52.2,4.41
+"engine formula against measured, Verbeek",aluminium 220 MeV 11.00 cm,50.92329,52.2,-2.45
+"width: X_c^2 of an even slab, exact c z^3 / 3",known answer,3.43e-05,3.43e-05,-0.0
+"width: b of an even slab, exact",known answer,6.340045,6.340044811459242,0.0
+"width: X_c^2 over the Fermi-Eyges integral, against its value at 1 cm",water 150 MeV 1.0 cm,0.09219305,0.092193053227,0.0
+"width: X_c^2 over the Fermi-Eyges integral, against its value at 1 cm",water 150 MeV 5.0 cm,0.09219314,0.092193053227,0.0
+"width: X_c^2 over the Fermi-Eyges integral, against its value at 1 cm",water 150 MeV 10.0 cm,0.09219315,0.092193053227,0.0
+"width: X_c^2 over the Fermi-Eyges integral, against its value at 1 cm",water 150 MeV 15.0 cm,0.09219315,0.092193053227,0.0
+"width: Gaussian shape through pixels and fit, cm",fit profile,0.03999691,0.04,-0.01
+"width: Gaussian shape through pixels and fit, cm",fit 2.5,0.03999691,0.04,-0.01
+"width: Hanson's width, stack code against one-slab code",water 100 MeV 1.1 cm,0.006829488,0.006829513,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 100 MeV 1.1 cm,0.06799905,0.067941,0.09
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 100 MeV 1.1 cm,0.06747732,0.067941,-0.68
+"width: Hanson's width, stack code against one-slab code",water 100 MeV 7.7 cm,0.1688457,0.168846,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 100 MeV 7.7 cm,1.69662,1.694961,0.1
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 100 MeV 7.7 cm,1.685266,1.694961,-0.57
+"width: Hanson's width, stack code against one-slab code",water 150 MeV 1.1 cm,0.004551899,0.004551905,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 150 MeV 1.1 cm,0.04534528,0.045285,0.13
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 150 MeV 1.1 cm,0.04498629,0.045285,-0.66
+"width: Hanson's width, stack code against one-slab code",water 150 MeV 5.1 cm,0.05036795,0.05036796,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 150 MeV 5.1 cm,0.5069856,0.506562,0.08
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 150 MeV 5.1 cm,0.5033921,0.506562,-0.63
+"width: Hanson's width, stack code against one-slab code",water 150 MeV 10.1 cm,0.15343,0.15343,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 150 MeV 10.1 cm,1.544546,1.543042,0.1
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 150 MeV 10.1 cm,1.534057,1.543042,-0.58
+"width: Hanson's width, stack code against one-slab code",water 150 MeV 15.7 cm,0.3394854,0.3394855,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 150 MeV 15.7 cm,3.416662,3.416398,0.01
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 150 MeV 15.7 cm,3.394649,3.416398,-0.64
+"width: Hanson's width, stack code against one-slab code",water 200 MeV 1.1 cm,0.003444776,0.003444777,-0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 200 MeV 1.1 cm,0.03430521,0.034257,0.14
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 200 MeV 1.1 cm,0.03403848,0.034257,-0.64
+"width: Hanson's width, stack code against one-slab code",water 200 MeV 25.7 cm,0.548463,0.548463,0.0
+"width: Moliere shape, profile fit, mm, against Cyril's direct value",water 200 MeV 25.7 cm,5.519988,5.517736,0.04
+"width: Hanson's width (Gaussian), profile fit, mm, against Cyril's direct value",water 200 MeV 25.7 cm,5.484495,5.517736,-0.6
