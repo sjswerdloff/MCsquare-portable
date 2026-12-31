@@ -27,23 +27,58 @@ jobs:
     runs-on: ubuntu-arm-latest
     timeout-minutes: 40
     env:
+      GCC_VERSION: "16"
+      MAKE_VERSION: "4"
       MICROMAMBA_URL: https://github.com/mamba-org/micromamba-releases/releases/download/2.10.0-1/micromamba-linux-aarch64
       MICROMAMBA_SHA256: 5f052d6b83c48b49cadd4a1819600835e8d9d33052879a9b68c9880de90e4b07
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The job's folder has another name in every run, and gcc records where it was installed. So the cache holds the downloaded
+      # packages and the list of them, not the installed compiler. A new version, or a new name for the key, starts a new cache.
+      - name: Cached compiler packages
+        id: packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .canary-packages
+          key: canary-linux-arm64-gcc${{ env.GCC_VERSION }}-make${{ env.MAKE_VERSION }}-micromamba2.10.0-1
+
       - name: Compiler in the job's temporary folder
+        env:
+          CACHED: ${{ steps.packages.outputs.cache-hit }}
         run: |
-          tools="${RUNNER_TEMP:?}/mcsquare-tools"
-          mkdir "$tools"
+          tools="${RUNNER_TEMP:?}/mcsquare-tools"; packages="$PWD/.canary-packages"
+          export MAMBA_ROOT_PREFIX="$tools/root" CONDA_PKGS_DIRS="$tools/packages"
+          mkdir -p "$tools/packages" "$packages"
           echo "TOOLS=$tools" >> "$GITHUB_ENV"
-          curl --fail --show-error --silent --location --output "$tools/micromamba" "$MICROMAMBA_URL"
-          echo "$MICROMAMBA_SHA256  $tools/micromamba" | sha256sum --check
+          if [ "$CACHED" != true ]; then
+            curl --fail --show-error --silent --location --output "$packages/micromamba" "$MICROMAMBA_URL"
+          fi
+          echo "$MICROMAMBA_SHA256  $packages/micromamba" | sha256sum --check
+          cp "$packages/micromamba" "$tools/micromamba"
           chmod +x "$tools/micromamba"
-          MAMBA_ROOT_PREFIX="$tools/root" "$tools/micromamba" create --yes --quiet --prefix "$tools/env" \
-            --override-channels --channel conda-forge gcc=16.2.0 make=4.4.1
-          echo "$tools/env/bin" >> "$GITHUB_PATH"
+          if [ "$CACHED" = true ]; then
+            echo "From the cache, without the network:"
+            tar -xf "$packages/packages.tar" -C "$tools/packages"
+            "$tools/micromamba" create --yes --quiet --offline --prefix "$tools/env" --file "$packages/packages.txt"
+          else
+            echo "From conda-forge:"
+            "$tools/micromamba" create --yes --quiet --prefix "$tools/env" \
+              --override-channels --channel conda-forge "gcc=$GCC_VERSION" "make=$MAKE_VERSION"
+            "$tools/micromamba" env export --explicit --md5 --prefix "$tools/env" > "$packages/packages.txt"
+            # with their folders, which are named after the channel: micromamba looks for them there
+            (cd "$tools/packages" && find . -name '*.conda' > "$tools/files.txt" && tar -cf "$packages/packages.tar" -T "$tools/files.txt")
+          fi
+          # Every package on the list must be in the archive, or a later run could not install without the network.
+          listed=$(grep -c '^https' "$packages/packages.txt"); files=$(tar -tf "$packages/packages.tar" | wc -l)
+          echo "$listed packages listed, $files in the archive, $(du -sh "$packages" | cut -f1)"
+          [ "$listed" -gt 0 ] && [ "$listed" -eq "$files" ]
+          # Only these two on the path. The packages also bring zstd, and the cache is looked up under another version when zstd is
+          # there at the end of the job (saving) but not at its start (looking): it was then never found.
+          mkdir "$tools/bin"
+          ln -s "$tools/env/bin/gcc" "$tools/env/bin/make" "$tools/bin/"
+          echo "$tools/bin" >> "$GITHUB_PATH"
           echo "LD_LIBRARY_PATH=$tools/env/lib" >> "$GITHUB_ENV"
 
       - name: The leak report works
