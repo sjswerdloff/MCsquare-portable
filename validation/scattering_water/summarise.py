@@ -34,9 +34,9 @@ def widths(fit: str) -> None:
     """Water, range shifter and titanium at the default step limit."""
     for group in ("water", "rs", "ti"):
         rows = read(f"widths_{group}.csv", fit)
-        reference = "moliere_mm" if group == "water" else "dM_mm"
+        reference = "moliere_mm"
         print(f"\n### {group} (fit {fit}; reference {reference})\n")
-        print("| MeV | Depth cm | As is mm | Trial mm | Trial / as is | As is / ref | Trial / ref | Formula / ref |\n|---|---|---|---|---|---|---|---|")
+        print("| MeV | Depth cm | As is mm | Trial mm | Trial / as is | As is / ref | Trial / ref | Formula / ref | dM / ref | Constant MeV |\n|---|---|---|---|---|---|---|---|---|---|")
         for energy in ("100", "150", "200"):
             part = [r for r in rows if r["energy_MeV"] == energy]
             if not part:
@@ -49,7 +49,8 @@ def widths(fit: str) -> None:
                     print(
                         f"| {energy} | {z}{mark} | {float(r['asis_mm']):.4g} | {float(r['trial_mm']):.4g} | "
                         f"{float(r['trial_over_asis_percent']):+.2f} ± {float(r['err_percent']):.2f}% | {pct(r['asis_mm'], r[reference])} | "
-                        f"{pct(r['trial_mm'], r[reference])} | {pct(r['formula_mm'], r[reference])} |"
+                        f"{pct(r['trial_mm'], r[reference])} | {pct(r['formula_mm'], r[reference])} | {pct(r['dM_mm'], r[reference])} | "
+                        f"{18.3 * float(r[reference]) / float(r['formula_mm']):.1f} |"
                     )
 
 
@@ -121,6 +122,7 @@ def field() -> None:
 if __name__ == "__main__":
     chosen = sys.argv[1] if len(sys.argv) > 1 else "profile"
     widths(chosen)
-    steps(chosen)
-    nuclear(chosen)
-    field()
+    if "widths" not in sys.argv:
+        steps(chosen)
+        nuclear(chosen)
+        field()

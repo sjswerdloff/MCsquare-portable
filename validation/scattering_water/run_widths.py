@@ -13,8 +13,18 @@ import os
 import sys
 
 import numpy as np
-from reference import water_moliere
-from water_engine import DY, FITS, HERE, Run, bands, expected_sigma, measure, predicted
+from water_engine import (
+    DY,
+    FITS,
+    HERE,
+    Run,
+    bands,
+    expected_sigma,
+    expected_sigma_shape,
+    measure,
+    predicted,
+    predicted_moliere,
+)
 
 SEEDS = (1, 2, 3, 4)
 ENERGIES = (100, 150, 200)
@@ -37,8 +47,7 @@ def case_rows(setup: str, energy: int, d_max: float, nuclear: bool, work: str) -
     """All depths of one case: both builds, both fits, and the calculated widths through the same fit."""
     engine_formula = predicted(setup, energy, "engine")
     references = {"formula": engine_formula, "dM": predicted(setup, energy, "dM")}
-    if setup == "water":
-        references["moliere"] = water_moliere(energy)
+    moliere = predicted_moliere(setup, energy)
     found: dict = {}
     depth_energy: dict[int, list[float]] = {}
     plan = bands(setup, energy)
@@ -70,8 +79,11 @@ def case_rows(setup: str, energy: int, d_max: float, nuclear: bool, work: str) -
                     "err_percent": round(100 * float(np.hypot(ea / a, et / t)), 3),
                     "depth_energy_rel": round(float(np.mean(depth_energy.get(k, [np.nan]))) / top, 4),
                 }  # fmt: skip
-                for name in ("formula", "moliere", "dM"):
-                    row[f"{name}_mm"] = f"{10 * expected_sigma(references[name], k, pixel, fit):.6g}" if name in references else ""
+                for name in ("formula", "dM"):
+                    row[f"{name}_mm"] = f"{10 * expected_sigma(references[name], k, pixel, fit):.6g}"
+                # Moliere theory: its real shape through the same fit (the reference), and a Gaussian of Hanson's width.
+                row["moliere_mm"] = f"{10 * expected_sigma_shape(moliere, k, pixel, fit):.6g}"
+                row["moliere_hanson_mm"] = f"{10 * expected_sigma(moliere, k, pixel, fit):.6g}"
                 rows.append(row)
     return sorted(rows, key=lambda r: (r["fit"], r["voxel"]))
 

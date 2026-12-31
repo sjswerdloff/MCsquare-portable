@@ -15,8 +15,12 @@ and 54-56): A0 = <angle^2>, A1 = <x angle>, A2 = <x^2>. The width of the beam at
 
 Energy against depth comes from the engine's own stopping-power tables, so that only the scattering differs.
 Not included: energy straggling, nuclear interactions, and the fact that an energy map weights protons by energy loss.
+
+For WATER ALONE the reference is Moliere theory itself (lower half of this file): water_moliere() gives the width from
+the whole thickness at once, and moliere_shape() the real, not quite Gaussian, shape for the fit.
 """
 
+import functools
 import os
 
 import numpy as np
@@ -189,6 +193,7 @@ def moliere(material: str, energy: float, thickness_cm: float, variant: str = "f
         beta2 = middle * (middle + 2 * PROTON) / (middle + PROTON) ** 2
         pc2 = middle * (middle + 2 * PROTON)
         p_v = middle * (middle + 2 * PROTON) / (middle + PROTON)
+        step_c, step_cl = 0.0, 0.0  # this step's share of chi_c^2, and the same times the logarithm of the screening angle
         for z, a, w in elements:
             charge2 = z * z if variant == "fano" else z * (z + 1)
             piece = w * 4 * np.pi * AVOGADRO * ALPHA**2 * HBAR_C**2 * charge2 / a * rho * dz / p_v**2
@@ -197,33 +202,108 @@ def moliere(material: str, energy: float, thickness_cm: float, variant: str = "f
             if variant == "fano":
                 d = np.log(1130 * z ** (-4 / 3) / (1 / beta2 - 1)) + U_IN.get(z, 5.8) - beta2 / 2
                 log_a -= d / z
-            chi_c2 += piece
-            log_sum += piece * log_a
+            step_c += piece
+            step_cl += piece * log_a
+        chi_c2 += step_c
+        log_sum += step_cl
         e -= dz * rho * np.interp(middle, e_table, s_table)
         b = np.log(chi_c2 / 1.167) - log_sum / chi_c2
         big = _reduced_thickness(b) if b > 1.0 else np.nan
         theta = np.sqrt(chi_c2 * (big - 1.2) / 2) if big > 1.2 else np.nan
-        out.append(((k + 1) * dz, e, theta, big))
-    return {name: np.array(v) for name, v in zip(("z", "E", "theta", "B"), zip(*out, strict=True), strict=True)}
+        out.append(((k + 1) * dz, e, theta, big, (k + 0.5) * dz, step_c, step_cl))
+    return {name: np.array(v) for name, v in zip(("z", "E", "theta", "B", "t", "c", "cl"), zip(*out, strict=True), strict=True)}
 
 
-def water_moliere(energy: float, variant: str = "fano") -> dict[str, np.ndarray]:
-    """A pencil beam in water with the scattering power taken from Moliere theory: z, E, A0, A1, A2.
+def width_parameters(t: np.ndarray, c: np.ndarray, cl: np.ndarray, z: float) -> tuple[float, float]:
+    """Moliere's two parameters for the sideways POSITION at depth z, from the scattering in the layers above it.
 
-    T(z) is the growth of Hanson's angle squared with the thickness of the slab above z (Gottschalk 2010, Eq. 11),
-    which is the right scattering power for a single material. It is then put through the Fermi-Eyges integrals.
-    The first 2 micrometres, where Moliere theory does not hold (B below 4.5), are taken as a straight line from zero.
+    A deflection chi at depth t moves the proton by chi (z - t) at depth z. So the position follows the same law as the
+    angle, with every layer's share c of chi_c^2 weighted by (z - t)^2, and its screening angle multiplied by (z - t):
+        X_c^2 = sum c (z - t)^2,      ln X_a^2 = sum c (z - t)^2 [ln chi_a^2 + ln (z - t)^2] / X_c^2.
+    t, c, cl: middle of each layer, its c, and c times ln chi_a^2 (as moliere() returns them).
+    Returns X_c^2 (cm2) and b = ln(X_c^2 / (1.167 X_a^2)). The logarithm is taken once, for the whole thickness: it
+    is NOT a local scattering power (a first version here integrated the growth of Hanson's angle squared as if it
+    were one, and gave widths 2.3 to 2.7% too small; found by Cyril in the review of PR #252).
+    """
+    above = t < z
+    lever2 = (z - t[above]) ** 2
+    xc2 = float(np.sum(c[above] * lever2))
+    log_xa2 = float(np.sum(cl[above] * lever2 + c[above] * lever2 * np.log(lever2))) / xc2
+    return xc2, float(np.log(xc2 / 1.167) - log_xa2)
+
+
+@functools.lru_cache(maxsize=8)
+def water_moliere(energy: float, variant: str = "fano", grid_cm: float = 0.01) -> dict[str, np.ndarray]:
+    """A pencil beam in water by Moliere theory, every grid_cm of depth: z, E, A0, A2, and Xc2, B for the shape.
+
+    A0 is Hanson's angle squared. A2 is Hanson's width squared of the POSITION distribution, X_c^2 (B - 1.2) / 2, with
+    X_c and B from width_parameters(). Depth 0 has zero width; below grid_cm the width is taken as a straight line.
     """
     m = moliere("water", energy, 1.02 * csda_range("water", energy), variant)
-    ok = np.isfinite(m["theta"]) & (m["B"] >= 4.5)
-    z = np.concatenate([[0.0], m["z"][ok]])
-    a0 = np.maximum.accumulate(np.concatenate([[0.0], m["theta"][ok] ** 2]))
-    e = np.concatenate([[energy], m["E"][ok]])
-    dz = np.diff(z)
-    t = np.diff(a0) / dz
-    a1 = np.zeros_like(z)
-    a2 = np.zeros_like(z)
-    for i in range(len(dz)):
-        a2[i + 1] = a2[i] + (2 * a1[i] + (a0[i] + t[i] / 3 * dz[i]) * dz[i]) * dz[i]
-        a1[i + 1] = a1[i] + (a0[i] + t[i] / 2 * dz[i]) * dz[i]
-    return {"z": z, "E": e, "A0": a0, "A1": a1, "A2": a2}
+    dz = m["z"][0]
+    every = max(1, round(grid_cm / dz))
+    rows = [(0.0, float(energy), 0.0, 0.0, 0.0, np.nan)]
+    for i in range(every - 1, len(m["z"]), every):
+        xc2, b = width_parameters(m["t"], m["c"], m["cl"], float(m["z"][i]))
+        big = _reduced_thickness(b)
+        rows.append((float(m["z"][i]), float(m["E"][i]), float(m["theta"][i] ** 2), xc2 * (big - 1.2) / 2, xc2, big))
+    out = {name: np.array(v) for name, v in zip(("z", "E", "A0", "A2", "Xc2", "B"), zip(*rows, strict=True), strict=True)}
+    out["B"][0] = out["B"][1]
+    return out
+
+
+def stack_moliere(layers: tuple[tuple[str | None, float], ...], energy: float, start_cm: float, grid_cm: float = 0.01) -> dict[str, np.ndarray]:
+    """The same width for a STACK of layers (material or None for empty space, thickness in cm): z, A2, Xc2, B.
+
+    z counts from start_cm (the phantom's entrance face) and the grid begins there. Every layer above a depth adds its
+    scattering with its own screening angle and its own distance to that depth, as in width_parameters(); a gap only
+    adds distance. For water alone this is water_moliere(). The stack ends where the proton falls below 1 MeV.
+    """
+    t, c, cl = [], [], []
+    front, e, end = 0.0, float(energy), 0.0
+    for material, thickness in layers:
+        if material is not None:
+            m = moliere(material, e, thickness)
+            t.append(front + m["t"])
+            c.append(m["c"])
+            cl.append(m["cl"])
+            e, end = float(m["E"][-1]), front + float(m["z"][-1])
+            if m["z"][-1] < thickness - 1e-9:
+                break
+        front += thickness
+        end = max(end, front)
+    t, c, cl = np.concatenate(t), np.concatenate(c), np.concatenate(cl)
+    rows = []
+    for z in np.arange(start_cm, end, grid_cm):
+        if not np.any(t < z):
+            rows.append((z - start_cm, 0.0, 0.0, np.nan))
+            continue
+        xc2, b = width_parameters(t, c, cl, float(z))
+        big = _reduced_thickness(b)
+        rows.append((z - start_cm, xc2 * (big - 1.2) / 2, xc2, big))
+    out = {name: np.array(v) for name, v in zip(("z", "A2", "Xc2", "B"), zip(*rows, strict=True), strict=True)}
+    out["B"] = np.where(np.isfinite(out["B"]), out["B"], out["B"][np.isfinite(out["B"])][0])
+    return out
+
+
+def moliere_shape(reduced: np.ndarray, big: float) -> np.ndarray:
+    """Moliere's distribution with its first two corrections (Gottschalk, arXiv:1804.00022, Eq. 21-23), not normalised.
+
+    reduced: the radius divided by X_c sqrt(B) (or the angle by chi_c sqrt(B)). f = f0 + f1 / B + f2 / B^2, with
+    f_n = 1/n! integral y dy J0(reduced y) exp(-y^2/4) [(y^2/4) ln(y^2/4)]^n, here by direct summation over y.
+    """
+    table_x, f0, f1, f2 = _shape_tables()
+    return np.interp(reduced, table_x, f0 + f1 / big + f2 / big**2)
+
+
+@functools.lru_cache(maxsize=1)
+def _shape_tables() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """The three functions of moliere_shape() on a grid of the reduced radius from 0 to 14, worked out once."""
+    from scipy.special import j0
+
+    y = (np.arange(6000) + 0.5) * 0.003  # to y = 18, where exp(-y^2/4) is 1e-35
+    u = y**2 / 4
+    weight = y * np.exp(-u) * 0.003
+    table_x = np.linspace(0.0, 14.0, 1401)
+    bessel = j0(np.outer(table_x, y))
+    return table_x, bessel @ weight, bessel @ (weight * u * np.log(u)), bessel @ (weight * (u * np.log(u)) ** 2) / 2

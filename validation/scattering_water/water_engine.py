@@ -26,7 +26,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "scattering_verbeek2021"))
 from extract import fit_map, pixel_gauss
-from reference import MATERIALS, REPO, stopping, transport
+from reference import MATERIALS, REPO, moliere_shape, stack_moliere, stopping, transport
 
 BINARY = {"asis": os.path.join(HERE, "work", "MCsquare_asis"), "trial": os.path.join(HERE, "work", "MCsquare_trial")}
 THREADS = 8
@@ -67,6 +67,12 @@ def predicted(setup: str, energy: float, formula: str = "engine") -> dict[str, n
     r = transport(stack, energy, formula)
     keep = r["z"] >= offset - 1e-9
     return {k: v[keep] for k, v in r.items()} | {"z": r["z"][keep] - offset}
+
+
+def predicted_moliere(setup: str, energy: float) -> dict[str, np.ndarray]:
+    """Moliere theory for the same stack (reference.stack_moliere): z from the phantom's entrance face, A2, Xc2, B."""
+    stack, offset = layers(setup, 40.0)
+    return stack_moliere(tuple(stack), energy, offset)
 
 
 def range_voxel(setup: str, energy: float) -> int:
@@ -172,7 +178,13 @@ def write_beam(d: str, r: Run, iso_mm: tuple[float, float, float]) -> None:
 
 
 def run_engine(d: str, r: Run) -> np.ndarray:
-    """Writes the inputs in d, runs the engine, returns the energy map as an array [z, depth from the far end, x]."""
+    """Writes the inputs in d, runs the engine, returns the energy map as an array [z, depth from the far end, x].
+
+    With NO_ENGINE=1 in the environment no engine is started: a run that is not there is an error. Use it to redo the
+    tables from finished runs.
+    """
+    if os.environ.get("NO_ENGINE") == "1":
+        raise RuntimeError(f"NO_ENGINE is set and this run is missing: {d}")
     os.makedirs(os.path.join(d, "out"), exist_ok=True)
     ny = r.depth_voxels
     number = np.zeros(ny, dtype=np.int8)
@@ -245,3 +257,31 @@ def expected_sigma(moments: dict[str, np.ndarray], k: int, pixel_cm: float, name
         m += np.outer(g, g)
     cut, profile = FITS[name]
     return fit_map(m, pixel_cm, float(np.sqrt(np.mean(sigma**2))), cut, profile)[0]
+
+
+_SHAPE_MAPS: dict = {}  # the last map made by expected_sigma_shape
+
+
+def expected_sigma_shape(moments: dict[str, np.ndarray], k: int, pixel_cm: float, name: str) -> float:
+    """As expected_sigma, but with Moliere's real shape (reference.moliere_shape) in place of Gaussians.
+
+    moments: from reference.water_moliere (z, A2, Xc2, B). Each pixel is sampled at 3 x 3 points. The fit of a Gaussian
+    to this shape is a little wider than Hanson's width, more so for the 4 sigma fit than for the 2.5 sigma one.
+    """
+    z = (k + (np.arange(20) + 0.5) / 20) * DY
+    key = (id(moments), k, pixel_cm)
+    if key not in _SHAPE_MAPS:  # the same map serves both fits
+        sub = (np.arange(PIXELS * 3) + 0.5) / 3 - PIXELS / 2
+        r = np.hypot(sub[:, None], sub[None, :]) * pixel_cm
+        m = np.zeros((PIXELS, PIXELS))
+        for zi in z:
+            xc2 = max(float(np.interp(zi, moments["z"], moments["Xc2"])), 1e-24)
+            big = float(np.interp(zi, moments["z"], moments["B"]))
+            fine = moliere_shape(r / np.sqrt(xc2 * big), big) / (xc2 * big)
+            m += fine.reshape(PIXELS, 3, PIXELS, 3).sum(axis=(1, 3))
+        _SHAPE_MAPS.clear()
+        _SHAPE_MAPS[key] = m
+    m = _SHAPE_MAPS[key]
+    guess = float(np.sqrt(np.mean(np.maximum(np.interp(z, moments["z"], moments["A2"]), 1e-24))))
+    cut, profile = FITS[name]
+    return fit_map(m, pixel_cm, guess, cut, profile)[0]
