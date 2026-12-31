@@ -1,0 +1,49 @@
+control,setting,value,error,reference,difference_percent,error_percent
+no slab,"100 MeV, sigma at 110 cm as an angle, mrad",0.3985,,0,,
+no slab,"160 MeV, sigma at 110 cm as an angle, mrad",0.2562,,0,,
+no slab,"220 MeV, sigma at 110 cm as an angle, mrad",0.1944,,0,,
+"known angle, exit","100 MeV 1.5 cm, fit profile",14.2984,0.0048,14.3,-0.01,0.03
+"known angle, paper","100 MeV 1.5 cm, fit profile",14.2978,0.0043,14.2998,-0.01,0.03
+"known angle, exit","100 MeV 1.5 cm, fit 2.5",14.3008,0.0012,14.3,0.01,0.01
+"known angle, paper","100 MeV 1.5 cm, fit 2.5",14.3009,0.0012,14.2998,0.01,0.01
+"known angle, exit","100 MeV 5.0 cm, fit profile",34.0818,0.0159,34.1,-0.05,0.05
+"known angle, paper","100 MeV 5.0 cm, fit profile",34.0781,0.0147,34.0946,-0.05,0.04
+"known angle, exit","100 MeV 5.0 cm, fit 2.5",34.1016,0.0053,34.1,0.0,0.02
+"known angle, paper","100 MeV 5.0 cm, fit 2.5",34.0957,0.0049,34.0946,0.0,0.01
+"known angle, exit","220 MeV 3.0 cm, fit profile",9.4063,0.0032,9.4,0.07,0.03
+"known angle, paper","220 MeV 3.0 cm, fit profile",9.4051,0.0029,9.3995,0.06,0.03
+"known angle, exit","220 MeV 3.0 cm, fit 2.5",9.4008,0.0013,9.4,0.01,0.01
+"known angle, paper","220 MeV 3.0 cm, fit 2.5",9.4002,0.001,9.3995,0.01,0.01
+"known angle, exit","220 MeV 20.0 cm, fit profile",33.7213,0.0101,33.7,0.06,0.03
+"known angle, paper","220 MeV 20.0 cm, fit profile",33.6042,0.0093,33.5894,0.04,0.03
+"known angle, exit","220 MeV 20.0 cm, fit 2.5",33.6956,0.0026,33.7,-0.01,0.01
+"known angle, paper","220 MeV 20.0 cm, fit 2.5",33.586,0.0018,33.5894,-0.01,0.01
+pixels x 1.6,100 MeV 1.5 cm,14.7132,0.0034,14.7197,-0.04,0.16
+depth voxels 2.5 mm,100 MeV 1.5 cm,14.7835,0.0145,14.7197,0.43,0.19
+other planes,100 MeV 1.5 cm,14.7054,0.0224,14.7197,-0.1,0.22
+D_Max 0.5 mm,100 MeV 1.5 cm,15.0696,0.0129,14.7197,2.38,0.18
+nuclear off,100 MeV 1.5 cm,14.7234,0.0167,14.7197,0.03,0.2
+pixels x 1.6,100 MeV 5.0 cm,36.0043,0.0293,36.0368,-0.09,0.18
+depth voxels 2.5 mm,100 MeV 5.0 cm,36.1293,0.032,36.0368,0.26,0.18
+other planes,100 MeV 5.0 cm,35.9856,0.0224,36.0368,-0.14,0.17
+D_Max 0.5 mm,100 MeV 5.0 cm,36.5075,0.0063,36.0368,1.31,0.16
+nuclear off,100 MeV 5.0 cm,35.9287,0.0297,36.0368,-0.3,0.18
+pixels x 1.6,160 MeV 5.0 cm,18.2989,0.0134,18.3218,-0.13,0.16
+depth voxels 2.5 mm,160 MeV 5.0 cm,18.3149,0.0133,18.3218,-0.04,0.16
+other planes,160 MeV 5.0 cm,18.2882,0.0307,18.3218,-0.18,0.22
+D_Max 0.5 mm,160 MeV 5.0 cm,18.486,0.0175,18.3218,0.9,0.17
+nuclear off,160 MeV 5.0 cm,18.2999,0.0224,18.3218,-0.12,0.18
+pixels x 1.6,220 MeV 20.0 cm,35.0801,0.0758,35.097,-0.05,0.24
+depth voxels 2.5 mm,220 MeV 20.0 cm,34.984,0.0421,35.097,-0.32,0.16
+other planes,220 MeV 20.0 cm,35.1331,0.0948,35.097,0.1,0.29
+D_Max 0.5 mm,220 MeV 20.0 cm,35.1788,0.0599,35.097,0.23,0.2
+nuclear off,220 MeV 20.0 cm,34.9418,0.0555,35.097,-0.44,0.19
+"range from the table, g/cm2",lucite 100 MeV,7.8402,0,7.93,-1.13,0.0
+"range R80 of the engine, g/cm2",lucite 100 MeV,7.8366,0,7.93,-1.18,0.0
+"range from the table, g/cm2",lucite 160 MeV,17.9486,0,18.14,-1.05,0.0
+"range R80 of the engine, g/cm2",lucite 160 MeV,17.9444,0,18.14,-1.08,0.0
+"range from the table, g/cm2",lucite 220 MeV,31.076,0,31.39,-1.0,0.0
+"range R80 of the engine, g/cm2",lucite 220 MeV,31.0675,0,31.39,-1.03,0.0
+"range from the table, g/cm2",aluminium 100 MeV,10.0223,0,10.01,0.12,0.0
+"range from the table, g/cm2",aluminium 160 MeV,22.7403,0,22.72,0.09,0.0
+"range from the table, g/cm2",aluminium 220 MeV,39.1806,0,39.16,0.05,0.0
