@@ -42,6 +42,9 @@ goes through the same voxel and fit as the engine's map (`moliere_mm`; `moliere_
   calculations use the same Moliere and Fano inputs: they test each other's integration, not the theory.
 - Fano's term comes from Gottschalk et al. 1993, which I could not open; I wrote it from memory and fixed its form with Table 1 (water, copper,
   lead). Cyril worked out the hydrogen term from the exact atom and found it right (10.67 against 10.63).
+- **Open:** Fano's constant for carbon, aluminium and titanium is 5.8 here. For carbon and aluminium 5.0 fits the LOOKUP values better (lucite
+  +0.12%, aluminium +0.02%), but no source for it was found, so it is not changed. It would lower the range shifter's angle by about 0.3%. Water
+  has none of these elements.
 - **dM** (Gottschalk's "differential Moliere" power) is within -0.5 to +1.2% of Moliere for the width in water, and up to 2% above it behind the
   range shifter. For the ANGLE behind lucite slabs it is 3.2% above Verbeek's LOOKUP values; that check is of angles and stands.
 
@@ -97,4 +100,5 @@ Build `MCsquare_arm64`, copy it to `work/MCsquare_asis`; apply the patch, build,
 time, with `uv run --no-project --with numpy --with scipy python` (8 threads): `run_widths.py WORK water rs ti steps nuclear`, `run_field.py WORK
 20000000`, `run_ring.py WORK`, `slab_angles.py`, `check_reference.py`, `summarise.py`. `NO_ENGINE=1` redoes the tables from finished runs. `work/`
 (1.5 GB) can go. Credit: MCsquare, Kevin Souris and colleagues, UCLouvain (Apache 2.0); Verbeek et al., Med. Phys. 48, 3186 (2021), CC BY 4.0;
-B. Gottschalk, as cited; Cyril for the width check (`cyril_width_check.csv`).
+B. Gottschalk, as cited. This work: connor-227743e6; cyril-9137f1ee for the width check (`cyril_width_check.csv`) and the hydrogen term;
+cora-2f1e43dc for the evaluation and the Geant4 runs it is compared with.

@@ -16,8 +16,9 @@ and 54-56): A0 = <angle^2>, A1 = <x angle>, A2 = <x^2>. The width of the beam at
 Energy against depth comes from the engine's own stopping-power tables, so that only the scattering differs.
 Not included: energy straggling, nuclear interactions, and the fact that an energy map weights protons by energy loss.
 
-For WATER ALONE the reference is Moliere theory itself (lower half of this file): water_moliere() gives the width from
-the whole thickness at once, and moliere_shape() the real, not quite Gaussian, shape for the fit.
+The reference for WIDTHS is Moliere theory itself (lower half of this file): water_moliere() for water alone and
+stack_moliere() for a stack give the width from the whole thickness at once, and moliere_shape() the real, not quite
+Gaussian, shape for the fit.
 """
 
 import functools
