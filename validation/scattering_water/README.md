@@ -6,8 +6,8 @@ within 0.3%. **The draw is the smallest of three faults, and they partly cancel:
 
 1. **The formula has no term for thickness.** With its one constant, 18.3 MeV, it is 15 to 17% wider than Moliere theory at 1 cm of water, 7 to 9%
    at 5 cm and 2 to 5% at the peak. No single constant can match: 15.8 MeV would fit at 1 cm, 16.9 at 5 cm, 17.4 to 17.9 at the peak.
-2. **A step moves the proton straight and turns it at the end,** so the sideways shift made inside a step is lost (read in `src/compute_hadron.c`
-   and seen as step dependence; not proved by a separate test). This narrows the beam in both builds: the trial build is still 10% under the
+2. **A step moves the proton straight and turns it at the end,** so the sideways shift made inside a step is lost (read in `src/compute_hadron.c`,
+   where the random hinge only chooses where the energy goes, and seen as step dependence; not proved by a separate test). This narrows the beam in both builds: the trial build is still 10% under the
    formula at 1 cm and 2% at 5 cm, and it still widens by 7.8% at 1 cm when the step limit is quartered. So the trial removes the step
    dependence only where the width is an angle times a distance (behind the range shifter); in water half of it stays.
 3. **The shape of the draw** (#244): a further 9 to 12% at 1 cm in the unchanged engine.
@@ -77,7 +77,7 @@ Angle behind the slab alone, formula against Moliere: range shifter +5.7, +7.0, 
 
 ## For #183: see `RING_183.md`
 Energy 20 to 50 mm from the axis at 150 MeV: water 3.352 ± 0.005 MeV per proton, titanium 2.461 ± 0.009; the trial draw changes neither clearly.
-The engine's central width in water is 5 to 7.5% above Cora's Geant4 and evaluation; she used this setup, so that part is shared, not independent.
+The engine's central width in water is 5 to 7.5% above Cora's Geant4 and evaluation; Cora used this setup, so that part is shared, not independent.
 
 ## What each number would also fit (the trap)
 - **"As is" is near Moliere at 2 cm.** That is where a formula 13% too wide meets steps 10% too narrow. It is not evidence that either is right.

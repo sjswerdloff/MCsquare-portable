@@ -21,8 +21,8 @@ Ideal pencil beam of 150 MeV, setups "water" and "ti" of `README.md`, whole dept
 
 ## Central widths against Cora's tables on #183 (150 MeV, profile fit)
 
-- Water at 1.9 / 3.1 / 10.1 cm: the engine is 6.0, 7.5, 5.2% above her Geant4 and 5.0, 7.5, 6.6% above her evaluation. Moliere as calculated
-  here is 4.3, 3.3, 0.7% above her Geant4.
+- Water at 1.9 / 3.1 / 10.1 cm: the engine is 6.0, 7.5, 5.2% above Cora's Geant4 and 5.0, 7.5, 6.6% above Cora's evaluation. Moliere as
+  calculated here is 4.3, 3.3, 0.7% above Cora's Geant4.
 - Behind titanium the engine goes from +2.9% (3.1 cm) to -3.5% (13.5 cm) against Geant4, and from +4.3% to +1.1% against the evaluation.
-- Cora used this setup and this fit. Agreement on the setup is therefore shared, not independent, and her "Moliere" and "engine" columns are
-  this work's numbers.
+- Cora used this setup and this fit. Agreement on the setup is therefore shared, not independent, and the "Moliere" and "engine" columns
+  on #183 are this work's numbers.
