@@ -1,0 +1,7 @@
+setup,engine,grid_width_cm,seeds,ring_MeV_per_proton,ring_error,total_MeV_per_proton,total_error
+water,as is,12.7,4,3.3517,0.0045,144.058,0.007
+water,trial,12.7,4,3.3484,0.001,144.044,0.009
+water,"as is, wide",25.3,4,3.3478,0.0051,144.089,0.011
+ti,as is,12.7,4,2.4613,0.0091,143.551,0.008
+ti,trial,12.7,4,2.4769,0.0023,143.544,0.004
+ti,"as is, wide",25.3,3,2.4583,0.005,143.553,0.018
