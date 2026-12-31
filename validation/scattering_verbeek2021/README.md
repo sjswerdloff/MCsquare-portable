@@ -107,6 +107,14 @@ the material only through the radiation length. Against the measurements it is a
 experiment was an alloy with 4.5% magnesium; the paper gives 0.1% for that. The radiation lengths in the engine's files are the usual ones
 (40.55 and 24.01 g/cm2).
 
+The paper's own theory values say the same. They are Moliere/Fano/Hanson angles (`mfh_mrad` in `paper_cases.csv`), a theory without a constant tuned
+to one material, and they don't share the experiment's errors. Averages over the 18 and 14 slabs:
+
+| | Engine / measured | Engine / theory | Formula / measured | Formula / theory |
+|---|---|---|---|---|
+| Lucite | +4.2% | +4.2% | +5.7% | +5.8% |
+| Aluminium | -2.3% | -2.6% | -0.4% | -0.6% |
+
 A source comment says that 18.3 MeV was "tuned by Sheng Huang at UPenn facility (October 2016)", and lists other values: 16.5 MeV to match Geant4
 and 20.3 MeV to match PENELOPE (`src/include/compute_EM_interaction.h`). We don't know against which material 18.3 was tuned.
 
@@ -147,6 +155,9 @@ engine as it is. For aluminium the same correction brings the engine closer to t
 - **TOPAS is not a neutral judge here:** against the same measurements it is 7% too narrow to 0.2% too wide for lucite.
 - The points share the experiment's systematic error, so their average is less certain than 18 independent points would be. The paper gives
   1.8% as its average uncertainty, for all sources together.
+- **Beam energy.** The runs use exactly 100, 160 and 220 MeV. The paper used the beam's actual mean energy and doesn't print it. By the formula, a beam
+  1 MeV lower scatters 1.1 to 2.6% more at 100 MeV, and 0.4 to 1.5% more at 160 and 220 MeV. That can't explain the 6% between lucite and
+  aluminium, because both were measured with the same beams.
 - The paper had no other measurements to compare its lucite angles with.
 - **Range.** The engine's range in lucite is 1.0 to 1.2% shorter than the paper's; in aluminium it agrees within 0.12%. The composition and density of lucite are the
   paper's, but the stopping powers are the weighted sum of those of H, C and O, not those of the compound with I = 74 eV. With stopping powers
