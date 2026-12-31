@@ -6,6 +6,43 @@ The plan, [`PLAN.md`](PLAN.md), was committed (`f233f60`) before any result was 
 named beside it. ± is a standard error. Nothing in the engine was changed.
 MCsquare is the work of Kevin Souris and colleagues at UCLouvain.
 
+**Update, 31 December 2026: the engine figures for copper below are out of date.** Copper's listed cross section was about 4 times
+too high (section A found it) and has been corrected (#241). The slab case was run again on main `0ef3310`, 4 seeds, against the
+same TOPAS runs. Ring, 20 to 50 mm from the axis, MeV per primary; brass as copper and lead, as in TOPAS:
+
+| Arm | Ring | Against Binary cascade |
+|---|---|---|
+| Old copper, control (section 1 of "Three things" gave 1.0% above) | 11.906 ± 0.015 | +0.9% |
+| Corrected copper, line | 8.649 ± 0.007 | -26.7% |
+
+So the old copper value hid another difference, and the agreement of "line" in A was an accident. With main's own brass, which has
+zinc, line gives 8.442 ± 0.012 and hold 9.197 ± 0.007.
+
+**Most of the new gap is TOPAS's, not the engine's (#183).** The engine's tables hold Coulomb and nuclear scattering together, with
+the cancelling between them: ENDF/B-VIII.0's "nuclear plus interference" part and Coulomb scattering add up to the tables within 0.4%
+(oxygen, calcium, iron and copper, 10 to 150 MeV, 5 to 30 degrees). Geant4 makes the two as separate processes, so nothing can
+cancel. For copper beyond 5 degrees at 150 MeV it has 0.49 + 0.26 = 0.75 barn; ENDF has 0.39 (Cu-63) and 0.42 (Cu-65), the engine 0.47.
+Measurements show the cancelling: near 145 MeV, scattering at about 4 degrees falls to about half of Coulomb scattering alone in
+carbon, aluminium and iron (Steinberg et al. 1964, EXFOR O0237).
+
+The same slab was then run in Geant4 with the elastic scattering of oxygen, copper and lead taken from the evaluation instead:
+
+| Elastic scattering | Ring |
+|---|---|
+| Geant4's own (repeats the TOPAS case, 11.795) | 11.785 ± 0.022 |
+| Evaluation, from 1.25 degrees up | 8.924 ± 0.012 |
+| The same, times 0.75 and times 1.35 from 5 degrees up | 8.209 ± 0.014 and 9.888 ± 0.016 |
+| The engine | 8.649 ± 0.007 |
+
+0.75 and 1.35 stand for the spread of the measurements around the evaluation. The engine is close partly by luck: it has too many
+scatters beyond 5 degrees, because it draws straight lines between table rows 5 degrees apart (#243), and no single scatters below.
+By depth it is 0.92 to 1.05 times the evaluation from 20 to 158 mm in the water, and 0.75 in the first 20 mm, which hold 1.5% of the ring.
+
+**Not established:** copper from 150 to 200 MeV, which is nearly all of the brass. The evaluation stops at 150 MeV and was carried up
+with iron's trend; for nickel at 178 and 192 MeV, measurements are 0.7 to 1.4 times that method out to 12 degrees, and further off beyond
+16. Nonelastic reactions are Binary cascade's; Bertini gives 1.2 MeV more in TOPAS. The programs and all numbers are on #183 and will
+be added here with the same study for titanium and water.
+
 ## The answers
 
 **A. Copper: keep the straight line, not the held value. Neither is right.**
