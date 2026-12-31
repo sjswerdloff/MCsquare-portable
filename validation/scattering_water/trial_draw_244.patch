@@ -1,0 +1,51 @@
+diff --git a/src/compute_aperture.c b/src/compute_aperture.c
+index 3e1d85c..4b4a87d 100644
+--- a/src/compute_aperture.c
++++ b/src/compute_aperture.c
+@@ -175,7 +175,11 @@ static void Aperture_step(Hadron *hadron, Materials *material, Hadron_buffer *ha
+   Compute_MS_Fippel(hadron, v_step, v_X0, v_MS);
+ 
+   ALIGNED_(64) VAR_COMPUTE v_theta[VLENGTH];
+-  rand_normal_zero(RNG_Stream, v_theta, v_MS);
++  // TRIAL for issue #244: the space angle of a two-dimensional normal deflection (Rayleigh), mean square v_MS^2 as before.
++  rand_uniform(RNG_Stream, v_theta);
++  for (int i = 0; i < VLENGTH; i++) {
++      v_theta[i] = v_MS[i] * sqrt(-log(v_theta[i]));
++  }
+ 
+   ALIGNED_(64) VAR_COMPUTE v_phi[VLENGTH];
+   rand_uniform(RNG_Stream, v_phi);
+diff --git a/src/compute_hadron.c b/src/compute_hadron.c
+index 9d4dd28..db522b9 100644
+--- a/src/compute_hadron.c
++++ b/src/compute_hadron.c
+@@ -253,7 +253,11 @@ void hadron_step(Hadron *hadron, DATA_Scoring *scoring, Materials *material, DAT
+   //v_MS[vALL] = (config->MCS_const*UMeV * hadron->v_charge[vALL] / (hadron->v_beta2[vALL]*hadron->v_gamma[vALL]*MC2_PRO)) * sqrt(v_step[vALL]/v_X0[vALL]);
+ 
+   ALIGNED_(64) VAR_COMPUTE v_theta[VLENGTH];
+-  rand_normal_zero(RNG_Stream, v_theta, v_MS);							// deviation angle (theta)
++  // TRIAL for issue #244: the space angle of a two-dimensional normal deflection (Rayleigh), mean square v_MS^2 as before.
++  rand_uniform(RNG_Stream, v_theta);
++  for (int i = 0; i < VLENGTH; i++) {
++      v_theta[i] = v_MS[i] * sqrt(-log(v_theta[i]));						// deviation angle (theta)
++  }
+ 
+   ALIGNED_(64) VAR_COMPUTE v_phi[VLENGTH];					// déviation angle (phi)
+   rand_uniform(RNG_Stream, v_phi);
+diff --git a/src/compute_semi_infinite_slab.c b/src/compute_semi_infinite_slab.c
+index 94467a1..f35f7de 100644
+--- a/src/compute_semi_infinite_slab.c
++++ b/src/compute_semi_infinite_slab.c
+@@ -140,7 +140,11 @@ void SemiInfiniteSlab_step(Hadron *hadron, Materials *material, Hadron_buffer *h
+   Compute_MS_Fippel(hadron, v_step, v_X0, v_MS);
+ 
+   ALIGNED_(64) VAR_COMPUTE v_theta[VLENGTH];
+-  rand_normal_zero(RNG_Stream, v_theta, v_MS);
++  // TRIAL for issue #244: the space angle of a two-dimensional normal deflection (Rayleigh), mean square v_MS^2 as before.
++  rand_uniform(RNG_Stream, v_theta);
++  for (int i = 0; i < VLENGTH; i++) {
++      v_theta[i] = v_MS[i] * sqrt(-log(v_theta[i]));
++  }
+ 
+   ALIGNED_(64) VAR_COMPUTE v_phi[VLENGTH];
+   rand_uniform(RNG_Stream, v_phi);
